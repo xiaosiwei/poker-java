@@ -1,0 +1,63 @@
+package com.nt.job;
+
+import com.nt.common.enums.ChargeStatusEnum;
+import com.nt.repository.wallet.AppUserWalletChargeRepository;
+import com.nt.repository.wallet.domain.AppUserWalletChargeDO;
+import com.nt.service.WalletChargeService;
+import com.nt.utils.StringBizUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.logging.log4j.ThreadContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+
+@Component
+@Slf4j
+@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+public class WalletChargeJob {
+
+    @Autowired
+    private AppUserWalletChargeRepository appUserWalletChargeRepository;
+
+    @Autowired
+    private WalletChargeService walletChargeService;
+
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    /**
+     * 【每秒执行一次】定时处理用户的充值数据
+     */
+    @Scheduled(cron = "0/1 * * * * ?")
+    @Async("cdsJobPool")
+    public void doJob() {
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
+        if (!running.compareAndSet(false, true)) {
+            log.warn("【Wallet充值】上一个任务正在执行中, 本次调度直接忽略");
+            return;
+        }
+        log.warn("【Wallet充值】开始执行....");
+        try {
+            List<AppUserWalletChargeDO> chargeList = appUserWalletChargeRepository.listByStatus(ChargeStatusEnum.INIT.code());
+            if (CollectionUtils.isEmpty(chargeList)) {
+                return;
+            }
+            for (AppUserWalletChargeDO chargeDO : chargeList) {
+                try {
+                    walletChargeService.doCharge(chargeDO);
+                } catch (Throwable t) {
+                    log.error("【Wallet充值】充值异常, chargeId=" + chargeDO.getId(), t);
+                }
+            }
+        } finally {
+            running.set(false);
+        }
+    }
+
+}

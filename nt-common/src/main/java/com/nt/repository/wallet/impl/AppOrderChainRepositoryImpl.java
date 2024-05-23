@@ -1,0 +1,90 @@
+package com.nt.repository.wallet.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.OrderChainStatusEnum;
+import com.nt.model.bo.OrderChainBO;
+import com.nt.repository.wallet.AppOrderChainRepository;
+import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.mapper.AppOrderChainMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+
+@Repository
+@Slf4j
+public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper, AppOrderChainDO> implements AppOrderChainRepository {
+
+    @Override
+    public AppOrderChainDO getByOrderNo(Long orderNo) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getOrderNo, orderNo);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
+    @Override
+    public boolean updateStatusById(Long id, String transHash, Integer oldStatus, Integer newStatus, String remark) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getId, id);
+        wrapper.eq(AppOrderChainDO::getStatus, oldStatus);
+        AppOrderChainDO update = new AppOrderChainDO();
+        update.setStatus(newStatus);
+        update.setUpdateTime(LocalDateTime.now());
+        if (StringUtils.isNotBlank(remark)) {
+            update.setRemark(remark);
+        }
+
+        if (StringUtils.isNotBlank(transHash)) {
+            update.setTransHash(transHash);
+        }
+        return this.update(update, wrapper);
+    }
+
+    @Override
+    public List<OrderChainBO> getMinProcessingId() {
+        return baseMapper.getMinProcessingId();
+    }
+
+    @Override
+    public int countProcessingByQueueId(Long queueId) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getQueueId, queueId);
+        wrapper.in(AppOrderChainDO::getStatus, Arrays.asList(OrderChainStatusEnum.WAIT_SUBMIT.getCode(),
+                OrderChainStatusEnum.WAIT_CONFIRM.getCode()));
+        return (int) this.count(wrapper);
+    }
+
+    @Override
+    public List<AppOrderChainDO> listByToAddrAndType(String toAddr, Integer type, Integer status, Integer limit) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getToAddr, toAddr);
+        wrapper.eq(AppOrderChainDO::getOrderType, type);
+        if (null != status) {
+            wrapper.eq(AppOrderChainDO::getStatus, status);
+        }
+        wrapper.orderByDesc(AppOrderChainDO::getId);
+        wrapper.last("LIMIT " + limit);
+        return list(wrapper);
+
+    }
+
+    @Override
+    public List<AppOrderChainDO> listByUserIdAndType(Long userId, Integer type, Integer status, Integer limit) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getUserId, userId);
+        wrapper.eq(AppOrderChainDO::getOrderType, type);
+        if (null != status) {
+            wrapper.eq(AppOrderChainDO::getStatus, status);
+        }
+        wrapper.ge(AppOrderChainDO::getCreateTime, LocalDateTime.now().minusDays(3)); //只查询最近三天的数据
+        wrapper.orderByDesc(AppOrderChainDO::getId);
+        wrapper.last("LIMIT " + limit);
+        return list(wrapper);
+    }
+
+}

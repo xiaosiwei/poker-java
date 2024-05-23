@@ -1,0 +1,20 @@
+package com.nt.common.constants;
+
+import java.math.BigDecimal;
+
+public abstract class AppConstant {
+
+    public static final int SUCCESS_CODE = 200; //请求成功统一编码
+    public static final int UNKNOW_ERROR_CODE = 500; //系统未知异常错误码
+
+    public static final String SUCCESS_MESS = "success"; //请求成功统一描述
+
+    public static final String ERROR_MESSAGE = "fail"; //请求成功统一编码
+
+    public static final String UNKNOW_ERROR__MESSAGE = "unknow fail"; //请求成功统一编码
+
+    public static final BigDecimal TEN_POW_18 = new BigDecimal("1000000000000000000");
+
+    public static final BigDecimal USDT_APPROVE_AMOUNT = BigDecimal.valueOf(10000000000000000L);
+
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nt.repository.user.mapper.AppUserMapper">
+
+
+    <select id="listIdByType" resultType="java.lang.Long">
+        SELECT id
+        FROM nt_app_user
+        WHERE user_type = #{userType}
+          AND deleted = 0
+            LIMIT #{offset}
+            , #{limit};
+    </select>
+
+    <select id="existAddr" resultType="java.lang.String">
+        SELECT public_address
+        FROM nt_app_user
+        WHERE deleted = 0
+        AND public_address IN
+        <foreach collection="publicAddressList" item="publicAddress" open="(" separator="," close=")">
+            #{publicAddress}
+        </foreach>
+    </select>
+</mapper>

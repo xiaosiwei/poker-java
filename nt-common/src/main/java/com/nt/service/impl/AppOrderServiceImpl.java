@@ -1,0 +1,145 @@
+package com.nt.service.impl;
+
+import com.alibaba.fastjson2.JSON;
+import com.nt.common.enums.OrderChainStatusEnum;
+import com.nt.common.enums.OrderChainType;
+import com.nt.common.exception.APIRuntimeException;
+import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.OrderChainBO;
+import com.nt.repository.wallet.AppOrderChainRepository;
+import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.service.AppOrderService;
+import com.nt.utils.SimpleSnowflake;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+/**
+ * @Author tutu
+ * @Date 2024/2/12
+ **/
+@Slf4j
+@Service
+public class AppOrderServiceImpl implements AppOrderService {
+
+    @Resource
+    private AppOrderChainRepository appOrderChainRepository;
+
+    /**
+     * 创建一笔订单
+     *
+     * @param userId    用户ID
+     * @param orderType 订单类型
+     * @param bizObj    自定义业务对象
+     * @return 订单号
+     */
+    @Override
+    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj) {
+        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT);
+    }
+
+    @Override
+    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, OrderChainStatusEnum status) {
+        AppOrderChainDO orderChainDO = new AppOrderChainDO();
+        orderChainDO.setOrderNo(SimpleSnowflake.nextId());
+        orderChainDO.setFromAddr(fromAddr);
+        orderChainDO.setToAddr(toAddr);
+        orderChainDO.setQueueId(queueId);
+        orderChainDO.setOrderType(orderType.getCode());
+        orderChainDO.setUserId(userId);
+        orderChainDO.setBizParam(null == bizObj ? null : JSON.toJSONString(bizObj));
+        orderChainDO.setStatus(status.getCode());
+        appOrderChainRepository.save(orderChainDO);
+        return orderChainDO.getOrderNo();
+    }
+
+    /**
+     * 更新订单状态（更新失败会抛出 RuntimeException）
+     *
+     * @param orderNo 订单号
+     * @param status  期望更新的订单状态
+     */
+    @Override
+    public boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status) {
+        return updateStatus(orderNo, transHash, status, "");
+    }
+
+    @Override
+    public boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status, String remark) {
+        AppOrderChainDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
+        if (null == orderChainDO) {
+            throw new RuntimeException("invalid order no!!!");
+        }
+        if (!appOrderChainRepository.updateStatusById(orderChainDO.getId(), transHash, orderChainDO.getStatus(), status.getCode(), remark)) {
+            throw new RuntimeException("order status update fail!!!");
+        }
+        return true;
+    }
+
+    @Override
+    public boolean orderFail(Long orderNo, String remark) {
+        if (StringUtils.isBlank(remark)) {
+            throw new RuntimeException("Remark mustn't be blank!!!");
+        }
+
+        return updateStatus(orderNo, "", OrderChainStatusEnum.FAIL, remark);
+    }
+
+    @Override
+    public boolean orderException(Long orderNo, String remark) {
+        return updateStatus(orderNo, "", OrderChainStatusEnum.EXCEPTION, remark);
+    }
+
+    /**
+     * 查询订单状态（订单号不存在则异常）
+     *
+     * @param orderNo 订单号
+     * @return 订单状态枚举
+     */
+    @Override
+    public OrderChainStatusEnum getOrderStatus(Long orderNo) {
+        AppOrderChainDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
+        if (null == orderChainDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ORDER);
+        }
+        return OrderChainStatusEnum.byCode(orderChainDO.getStatus());
+    }
+
+    /**
+     * 获取当前队列处理中的订单
+     * @return （队列ID，订单ID）
+     */
+    @Override
+    public List<OrderChainBO> getMinProcessingId() {
+        return appOrderChainRepository.getMinProcessingId();
+    }
+
+    @Override
+    public AppOrderChainDO getById(Long orderChainId) {
+        return appOrderChainRepository.getById(orderChainId);
+    }
+
+    @Override
+    public AppOrderChainDO getByOrderNo(Long orderNo) {
+        return appOrderChainRepository.getByOrderNo(orderNo);
+    }
+
+    @Override
+    public int countProcessingByQueueId(Long guildId) {
+        return appOrderChainRepository.countProcessingByQueueId(guildId);
+    }
+
+    @Override
+    public List<AppOrderChainDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
+        return appOrderChainRepository.listByUserIdAndType(userId, chainType.getCode(), status == null ? null : status.getCode(), limit);
+    }
+
+    @Override
+    public List<AppOrderChainDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
+        return appOrderChainRepository.listByToAddrAndType(toAddr, chainType.getCode(), status == null ? null : status.getCode(), limit);
+    }
+
+}

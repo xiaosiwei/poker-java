@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: nt-telegram
+  profiles:
+    active: @profile.active@
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+  jackson:
+    time-zone: UTC
+  task:
+    execution:
+      pool:
+        core-size: 20
+        max-size: 40
+        queue-capacity: 300
+      thread-name-prefix: NT-T
+server:
+  port: 8763
+  servlet:
+    context-path: /nt-telegram
+
+logging:
+  config: classpath:log4j2.xml

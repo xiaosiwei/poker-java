@@ -1,0 +1,29 @@
+package com.nt.common.enums;
+
+public enum RedisLockTypeEnum {
+
+    TELEGRAM_CHAT_ID(0, "nt:telegram:update:chat_id:%s", "TG消息更新处理锁-会话维度"),
+    ;
+
+    private final Integer code;
+    private final String key;
+    private final String remark;
+
+    RedisLockTypeEnum(Integer code, String key, String remark) {
+        this.code = code;
+        this.key = key;
+        this.remark = remark;
+    }
+
+    public Integer getCode() {
+        return code;
+    }
+
+    public String getKey() {
+        return key;
+    }
+
+    public String getRemark() {
+        return remark;
+    }
+}

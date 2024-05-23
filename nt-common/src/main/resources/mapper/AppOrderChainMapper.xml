@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nt.repository.wallet.mapper.AppOrderChainMapper">
+
+
+    <select id="getMinProcessingId" resultType="com.nt.model.bo.OrderChainBO">
+        SELECT min(id)  AS id, queue_id AS queueId
+        FROM cds_app_order_chain
+        WHERE status IN (10, 20) AND deleted = 0
+        GROUP BY queue_id
+    </select>
+</mapper>

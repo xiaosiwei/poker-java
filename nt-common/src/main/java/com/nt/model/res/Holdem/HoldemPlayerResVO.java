@@ -1,0 +1,61 @@
+package com.nt.model.res.Holdem;
+
+import com.nt.common.enums.game.PlayerStatus;
+import com.nt.model.bo.game.holdem.HoldemCardBO;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class HoldemPlayerResVO {
+    @ApiModelProperty("玩家ID")
+    private Long id;
+    @ApiModelProperty("玩家性别：1=男，2=女")
+    private Integer sex;
+
+    @ApiModelProperty("玩家用户头像")
+    private String avatar;
+
+    @ApiModelProperty("玩家用户名称")
+    private String name;
+    @ApiModelProperty("用户ID")
+    private Long userId;
+    /**
+     * 只有房间进行到该场次，玩家才能正常游戏，否则就是等待状态
+     */
+    @ApiModelProperty("房间ID")
+    private Long roomId;
+    @ApiModelProperty("参加的本房间游戏场次")
+    private Integer roomGameRound;
+    @ApiModelProperty("当前游戏ID索引")
+    private Long gameId;
+    @ApiModelProperty("游戏类型")
+    private Integer gameType;
+    @ApiModelProperty("游戏规模")
+    private Integer gameScale;
+    @ApiModelProperty("用户入池可用额度")
+    private BigDecimal chipAmount;
+    @ApiModelProperty("是否弃权 0:没弃权；1:弃权")
+    private Integer folded;
+    @ApiModelProperty("持卡")
+    private List<HoldemCardBO> holdCards;
+    @ApiModelProperty("持卡数: 如果holdCards为空，但此字段值为2，则给展示2张")
+    private Integer holdCardNum;
+    @ApiModelProperty("当前总注额")
+    private BigDecimal currentBet;
+    @ApiModelProperty("座位号")
+    private Integer seatNo;
+    /**
+     * @see PlayerStatus
+     */
+    @ApiModelProperty("玩家状态")
+    private Integer status;
+}

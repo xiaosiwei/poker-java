@@ -1,0 +1,84 @@
+package com.nt.utils;
+
+import com.alibaba.fastjson2.JSON;
+import lombok.extern.slf4j.Slf4j;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import org.apache.commons.collections4.MapUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Slf4j
+public class HttpUtil {
+
+    private static OkHttpClient okHttpClient;
+
+    public static String doPostJSON(String url, String json) {
+        return doPostJSON(url, json, null);
+    }
+
+    public static String doPostJSON(String url, String json, Map<String, String> headers) {
+        RequestBody requestBody = RequestBody.create(MediaType.parse("application/json; charset=utf-8"), json);
+
+        Request.Builder requestBuilder = new Request.Builder();
+        if (null != headers && !headers.isEmpty()) {
+            headers.forEach(requestBuilder::header);
+        }
+        Request request = requestBuilder.url(url).post(requestBody).build();
+        try (okhttp3.Response response = getClient().newCall(request).execute()) {
+            log.info("网络请求完成，URL={}, jsonParams={}, response={}", url, json, response.body() == null ? "null" : response.body().toString());
+            if (response.isSuccessful()) {
+                return response.body().string();
+            }
+            throw new RuntimeException("HTTP请求返回的CODE不为成功");
+        } catch (Exception e) {
+            log.error("网络请求异常", e);
+            throw new RuntimeException("网络请求失败!!!");
+        }
+    }
+
+    public static String doGet(String url, Map<String, Object> params, Map<String, String> headers) {
+        Request.Builder requestBuilder = new Request.Builder();
+        if (null != headers && !headers.isEmpty()) {
+            headers.forEach(requestBuilder::header);
+        }
+
+        if (MapUtils.isNotEmpty(params)) {
+            List<String> paramsList = new ArrayList<>();
+            params.forEach((field, val) -> {
+                paramsList.add(field + "=" + val);
+            });
+            String paramStr = String.join("&", paramsList);
+            url = url.concat("?").concat(paramStr);
+        }
+        Request request = requestBuilder.url(url).get().build();
+        try (okhttp3.Response response = getClient().newCall(request).execute()) {
+            log.info("网络请求完成，URL={}, headers={} response={}",
+                    url, headers == null ? "NULL" : JSON.toJSONString(headers),
+                    response.body() == null ? "null" : response.body().toString());
+            if (response.isSuccessful()) {
+                return response.body().string();
+            }
+            throw new RuntimeException("HTTP请求返回的CODE不为成功");
+        } catch (Exception e) {
+            log.error("网络请求异常", e);
+            throw new RuntimeException("网络请求失败!!!");
+        }
+    }
+
+    private static OkHttpClient getClient() {
+        if (okHttpClient == null) {
+            synchronized (OkHttpClient.class) {
+                if (null == okHttpClient) {
+                    okHttpClient = SpringContext.getBean(OkHttpClient.class);
+                }
+            }
+        }
+        return okHttpClient;
+    }
+}
+

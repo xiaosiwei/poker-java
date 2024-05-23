@@ -1,0 +1,47 @@
+package com.nt.repository.telegram.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.repository.telegram.mapper.AppTelegramBotMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+@Slf4j
+public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapper, AppTelegramBotDO> implements AppTelegramBotRepository {
+
+    @Override
+    public AppTelegramBotDO getByUserId(Long userId) {
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getUserId, userId);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
+    @Override
+    public List<AppTelegramBotDO> listByStatus(Integer status) {
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getStatus, status);
+        return list(wrapper);
+    }
+
+    @Override
+    public AppTelegramBotDO getByCallbackKey(String callbackKey) {
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getCallbackKey, callbackKey);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
+    @Override
+    public AppTelegramBotDO getByUsername(String username) {
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getUsername, username);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+}

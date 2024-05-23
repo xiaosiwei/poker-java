@@ -1,0 +1,128 @@
+// Copyright (C) 2023 Meituan
+// All rights reserved
+package com.nt.common.exception;
+
+import com.nt.common.enums.IEnumItem;
+
+/**
+ * @author xiaosiwei
+ * @version 1.0
+ * @created 2023/3/2 下午3:13
+ **/
+public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
+    //通用的枚举类型
+    enum APIEnum implements IResponseStatusMsg {
+        // 通用码
+        SUCCESS(0, "成功"),
+
+        /*
+         * 1~999 系统保留, 通用状态码
+         */
+
+        /*
+         * 1000~1999 通用的服务器异常,thrift RPC之间不进行这类code传递，直接抛异常, 影响API成功率统计
+         */
+        FAILED(1001, "失败"),
+        SERVER_ERROR(1002, "SERVER INTERNAL ERROR"),
+        JSON_PARSE_FAILED(1007, "json转换异常"),
+
+        PARAM_CAN_NOT_EMPTY(2000, "参数不能为空"),
+        PARAM_ERROR(2001, "request param error"),
+        OBJECT_NULL(2010, "实体为空"),
+        GAME_SERVER_NOT_FOUND(2016, "无效的游戏服务器"),
+        ACCOUNT_INFO_EXIST(2019, "账号信息已存在，请检查是否重复"),
+        ACCOUNT_ROLE_NUM_EXCEED(2010, "角色数超过6个"),
+        STATUS_ERROR(2011, "Status Error."),
+        SIMULATOR_ID_DUPLICATE(2012, "模拟器重复"),
+        TRADE_SAME(2013, "存在相同数据交易"),
+
+        LOGIN_REQUIRED(3003, "登录已失效，请重新登录"),
+        USER_EXPIRE(3004, "token expire"),
+        USER_AUTH_FAIL_ROOT(3005, "小伙子你想干嘛"),
+        USER_AUTH_FAIL(3006, "越权访问!!"),
+        ACCOUNT_AUTH_FAIL(3007, "账户越权!!"),
+
+        WALLET_OP_FAIL(4000, "Wallet Op Error."),
+        WALLET_SUB_FAIL(4001, "Wallet Sub Error."),
+        WALLET_ADD_FAIL(4002, "Wallet Add Error."),
+        WALLET_NOT_ENOUGH(4003, "Your Wallet amount not enough!"),
+
+        INVALID_CODE(4004, "invalid redeem code"),
+
+        INVALID_ACTIVITY(4005, "invalid activity"),
+
+        INVALID_VIP(4006, "Your vip level is too low to participate in the activity."),
+
+        ALREADY_REDEEM(4007, "You have already participated in this activity, and you can't redeem rewards again."),
+
+        REDEEM_FAIL(4008, "request failed, please try again later."),
+
+        UN_SUPPORTED_WALLET_TYPE(4009, "un supported wallet type"),
+
+        WITHDRAW_LIMIT_EXE(4010, "the withdrawal amount is not within the specified range"),
+
+        INVALID_ORDER(4011, "invalid order"),
+
+        INVALID_NAME_OR_CODE(4012, "The name or code is already used by another guild"),
+
+        GUILD_BUSI(4013, "The guild is currently busy, please try again later."),
+
+        MATIC_FEE_NOT_ENOUGH(4014, "The balance of your in-app wallet is insufficient to cover the transaction fees."),
+
+        MATIC_TO_LOW(4015, "The amount you withdraw must be greater than or equal to 1."),
+
+        D09_TO_LOW(4016, "The amount you withdraw must be greater than or equal to 1000."),
+
+        BOT_ALREADY_EXIST(4017, "This user already has a bot!!!!!!"),
+
+        BOT_NOT_EXIST(4018, "Bot not exist!!!!!!"),
+
+        USER_DISABLE(4019, "Can not login!!!!!!"),
+
+        WALLET_BUSY(4020, "The current recharge channel is quite busy, please try again later!"),
+
+        GAME_ROOM_NOT_EXIST(5001, "Room not exist!"),
+        GAME_TABLE_NOT_EXIST(5001, "Table not exist!"),
+        GAME_BUYIN_AMOUNT_ERROR(5002, "BuyIn Amount Invalid!!"),
+        HOLDEM_TYPE_NOT_EXIST(5003, "Valid Game Type ID!"),
+        HOLDEM_PLAYER_INIT_ERROR(5004, "Player init error!"),
+
+        ALREADY_SET_PAY_PWD(5005, "You have already set pay password!!!"),
+
+        ERROR_PAY_PWD(5005, "Pay password is not correct!!!"),
+
+        FUCK_MSG(9999, "FUCK!!!"),
+        ;
+
+        /**
+         * 异常编码
+         */
+        private Integer code;
+
+        /**
+         * 异常提示
+         */
+        private String message;
+
+        APIEnum(Integer code, String message) {
+            this.code = code;
+            this.message = message;
+        }
+
+        public Integer getCode() {
+            return code;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public static boolean isSuccess(Integer code) {
+            return SUCCESS.equalByCode(code);
+        }
+    }
+
+    Integer getCode();
+
+    String getMessage();
+}

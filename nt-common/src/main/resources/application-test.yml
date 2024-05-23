@@ -1,0 +1,48 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://103.146.159.28:3306/cds?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
+    username: root
+    password: Woshini@88
+  druid:
+    test-on-borrow: false
+    test-while-idle: true
+    test-on-return: false
+    validation-query: select 1
+  redis:
+    open: true
+    database: 4
+    host: 127.0.0.1
+    port: 6666
+    password: Woshini@88
+    connect-timeout: 10000
+    timeout: 10000
+    jedis:
+      pool:
+        max-active: 500
+        max-wait: -1
+        max-idle: 30
+        min-idle: 10
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*Mapper.xml
+  configuration:
+    cache-enabled: false
+    use-generated-keys: true
+    log-impl: org.apache.ibatis.logging.log4j2.Log4j2Impl
+    # 字段名称下划线转驼峰命名
+    map-underscore-to-camel-case: true
+
+cds:
+  schedule:
+    enable: true
+
+chain:
+  endpoint: https://go.getblock.io/dcd369f15c58459aa2f6afc87dc72869
+  wallet:
+    work:
+      dir: /usr/local/wallet_work
+
+# telegram相关配置 Artist
+telegram:
+  username: d09_test_bot
+  token: 6532843379:AAGzgvbjZpVFK4K0X3LL_wSIlqo6U8YdaXQ

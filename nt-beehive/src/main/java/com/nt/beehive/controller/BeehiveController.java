@@ -1,0 +1,61 @@
+package com.nt.beehive.controller;
+
+import com.nt.beehive.service.BeehiveService;
+import com.nt.common.response.RespModel;
+import com.nt.model.req.beehive.CloseChannelReqVO;
+import com.nt.model.req.beehive.IsLiveReqVO;
+import com.nt.model.req.beehive.IsLivesReqVO;
+import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.res.beehive.IsLivesResVO;
+import com.nt.utils.SimpleSnowflake;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
+import javax.annotation.Resource;
+
+/**
+ * @Author tutu
+ * @Date 2024/5/22
+ **/
+@Slf4j
+@RestController
+@RequestMapping("/api/beehive")
+@Api(value = "蜂巢接口", tags = "beehive")
+public class BeehiveController {
+
+    @Resource
+    private BeehiveService beehiveService;
+
+    @PostMapping("/msg/send")
+    @ApiOperation(value = "发送实时消息")
+    public RespModel msgSend(@RequestBody SendMessageReqVO reqVO) {
+        //如果ID为空则生成一个ID
+        if (null == reqVO.getMessageId()) {
+            reqVO.setMessageId(SimpleSnowflake.nextId());
+        }
+        beehiveService.msgSend(reqVO);
+        return RespModel.success(null);
+    }
+
+    @PostMapping("/close/channel")
+    @ApiOperation(value = "断开连接")
+    public RespModel closeChannel(@RequestBody CloseChannelReqVO reqVO) {
+        beehiveService.closeChannel(reqVO.getUserIds());
+        return RespModel.success(null);
+    }
+
+    @PostMapping("/live")
+    @ApiOperation(value = "用户是否在线")
+    public RespModel isLive(@RequestBody IsLiveReqVO reqVO) {
+        return RespModel.success(beehiveService.isLive(reqVO));
+    }
+
+    @PostMapping("/lives")
+    @ApiOperation(value = "用户是否在线（批量）")
+    public RespModel isLives(@RequestBody IsLivesReqVO reqVO) {
+        return RespModel.success(beehiveService.isLives(reqVO.getUserIds()));
+    }
+
+}

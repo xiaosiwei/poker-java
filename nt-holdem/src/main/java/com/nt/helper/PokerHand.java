@@ -1,0 +1,187 @@
+package com.nt.helper;
+
+import com.nt.demo.poker.model.Card;
+import lombok.Data;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Data
+public class PokerHand implements Comparable<PokerHand> {
+    private final List<Card> cards;
+    private final HandRank rank;
+
+    public enum HandRank {
+        HIGH_CARD, ONE_PAIR, TWO_PAIR, THREE_OF_A_KIND, STRAIGHT, FLUSH, FULL_HOUSE, FOUR_OF_A_KIND, STRAIGHT_FLUSH, ROYAL_FLUSH
+    }
+
+    @Override
+    public int compareTo(PokerHand other) {
+        // First compare hand ranks
+        int rankComparison = this.rank.compareTo(other.rank);
+        if (rankComparison != 0) {
+            return rankComparison;
+        }
+
+        // Handle specific comparison logic based on hand rank
+        switch (this.rank) {
+            case ROYAL_FLUSH:
+            case STRAIGHT_FLUSH:
+            case FLUSH:
+            case STRAIGHT:
+                // For these ranks, compare the highest card
+                return compareHighestCard(this.cards, other.cards);
+            case FOUR_OF_A_KIND:
+                // For Four of a Kind, compare the rank of the four cards
+                return compareFourOfAKind(this.cards, other.cards);
+            case FULL_HOUSE:
+                // For Full House, compare the rank of the three cards forming the set
+                return compareFullHouse(this.cards, other.cards);
+            case THREE_OF_A_KIND:
+                // For Three of a Kind, compare the rank of the three cards forming the set
+                return compareThreeOfAKind(this.cards, other.cards);
+            case TWO_PAIR:
+                // For Two Pair, compare the ranks of the higher pairs first, then lower pairs, and then kickers
+                return compareTwoPair(this.cards, other.cards);
+            case ONE_PAIR:
+                // For One Pair, compare the rank of the pair, then kickers
+                return compareOnePair(this.cards, other.cards);
+            case HIGH_CARD:
+                // For High Card, compare the highest card
+                return compareHighestCard(this.cards, other.cards);
+            default:
+                return 0;
+        }
+    }
+
+    private int compareHighestCard(List<Card> thisCards, List<Card> otherCards) {
+        List<Card.Rank> thisRanks = getSortedRanks(thisCards);
+        List<Card.Rank> otherRanks = getSortedRanks(otherCards);
+
+        for (int i = 0; i < thisRanks.size(); i++) {
+            int rankComparison = thisRanks.get(i).compareTo(otherRanks.get(i));
+            if (rankComparison != 0) {
+                return rankComparison;
+            }
+        }
+        return 0; // If all ranks are equal, it's a tie
+    }
+
+    private int compareFourOfAKind(List<Card> thisCards, List<Card> otherCards) {
+        int thisFourRank = findNOfAKindRank(thisCards, 4);
+        int otherFourRank = findNOfAKindRank(otherCards, 4);
+        return Integer.compare(thisFourRank, otherFourRank);
+    }
+
+    private int compareFullHouse(List<Card> thisCards, List<Card> otherCards) {
+        int thisThreeRank = findNOfAKindRank(thisCards, 3);
+        int otherThreeRank = findNOfAKindRank(otherCards, 3);
+        return Integer.compare(thisThreeRank, otherThreeRank);
+    }
+
+    private int compareThreeOfAKind(List<Card> thisCards, List<Card> otherCards) {
+        int thisThreeRank = findNOfAKindRank(thisCards, 3);
+        int otherThreeRank = findNOfAKindRank(otherCards, 3);
+        return Integer.compare(thisThreeRank, otherThreeRank);
+    }
+
+    private int compareTwoPair(List<Card> thisCards, List<Card> otherCards) {
+        List<Card.Rank> thisRanks = getSortedRanks(thisCards);
+        List<Card.Rank> otherRanks = getSortedRanks(otherCards);
+
+        int thisHigherPairRank = findNOfAKindRank(thisCards, 2);
+        int otherHigherPairRank = findNOfAKindRank(otherCards, 2);
+
+        List<Card.Rank> remainingThisRanks = thisRanks.stream()
+                .filter(rank -> rank.ordinal() != thisHigherPairRank)
+                .collect(Collectors.toList());
+        List<Card.Rank> remainingOtherRanks = otherRanks.stream()
+                .filter(rank -> rank.ordinal() != otherHigherPairRank)
+                .collect(Collectors.toList());
+
+        int thisLowerPairRank = findNOfAKindRank(thisCards, 2, thisHigherPairRank);
+        int otherLowerPairRank = findNOfAKindRank(otherCards, 2, otherHigherPairRank);
+
+        // Compare higher pairs first
+        int higherPairComparison = Integer.compare(thisHigherPairRank, otherHigherPairRank);
+        if (higherPairComparison != 0) {
+            return higherPairComparison;
+        }
+
+        // If higher pairs are equal, compare lower pairs
+        int lowerPairComparison = Integer.compare(thisLowerPairRank, otherLowerPairRank);
+        if (lowerPairComparison != 0) {
+            return lowerPairComparison;
+        }
+
+        // If both Two Pairs have the same ranks for both pairs, compare the kickers
+        List<Card.Rank> thisKickers = getKickers(thisRanks, thisHigherPairRank, thisLowerPairRank);
+        List<Card.Rank> otherKickers = getKickers(otherRanks, otherHigherPairRank, otherLowerPairRank);
+
+        for (int i = 0; i < thisKickers.size(); i++) {
+            int kickerComparison = thisKickers.get(i).compareTo(otherKickers.get(i));
+            if (kickerComparison != 0) {
+                return kickerComparison;
+            }
+        }
+
+        // If all ranks are equal, it's a tie
+        return 0;
+    }
+
+
+    private int compareOnePair(List<Card> thisCards, List<Card> otherCards) {
+        int thisPairRank = findNOfAKindRank(thisCards, 2);
+        int otherPairRank = findNOfAKindRank(otherCards, 2);
+        if (thisPairRank != otherPairRank) {
+            return Integer.compare(thisPairRank, otherPairRank);
+        }
+
+        // If pairs are equal, compare kickers
+        List<Card.Rank> thisKickers = getKickers(getSortedRanks(thisCards), thisPairRank);
+        List<Card.Rank> otherKickers = getKickers(getSortedRanks(otherCards), otherPairRank);
+
+        for (int i = 0; i < thisKickers.size(); i++) {
+            int kickerComparison = thisKickers.get(i).compareTo(otherKickers.get(i));
+            if (kickerComparison != 0) {
+                return kickerComparison;
+            }
+        }
+
+        // If all kickers are equal, it's a tie
+        return 0;
+    }
+
+
+    private List<Card.Rank> getSortedRanks(List<Card> cards) {
+        return cards.stream()
+                .map(Card::getRank)
+                .sorted(Comparator.reverseOrder())
+                .collect(Collectors.toList());
+    }
+
+    private int findNOfAKindRank(List<Card> cards, int n) {
+        return findNOfAKindRank(cards, n, -1);
+    }
+
+    private int findNOfAKindRank(List<Card> cards, int n, int excludeRank) {
+        Map<Card.Rank, Long> rankCounts = cards.stream()
+                .filter(card -> card.getRank().ordinal() != excludeRank)
+                .collect(Collectors.groupingBy(Card::getRank, Collectors.counting()));
+
+        for (Map.Entry<Card.Rank, Long> entry : rankCounts.entrySet()) {
+            if (entry.getValue() == n) {
+                return entry.getKey().ordinal();
+            }
+        }
+        return -1; // No set of n found
+    }
+
+    private List<Card.Rank> getKickers(List<Card.Rank> ranks, int... excludedRanks) {
+        Set<Integer> excludedSet = Arrays.stream(excludedRanks).boxed().collect(Collectors.toSet());
+        return ranks.stream()
+                .filter(rank -> !excludedSet.contains(rank.ordinal()))
+                .limit(3) // Limit to 3 kickers
+                .collect(Collectors.toList());
+    }
+}

@@ -1,0 +1,101 @@
+package com.nt.service.impl;
+
+import com.nt.common.enums.TelegramBotStatusEnum;
+import com.nt.common.exception.APIRuntimeException;
+import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.service.AppTelegramBotService;
+import com.nt.utils.SimpleSnowflake;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+@Slf4j
+@Service
+public class AppTelegramBotServiceImpl implements AppTelegramBotService {
+
+    @Resource
+    private AppTelegramBotRepository appTelegramBotRepository;
+
+    @Override
+    public List<AppTelegramBotDO> listAllByStatus(TelegramBotStatusEnum statusEnum) {
+        return appTelegramBotRepository.listByStatus(statusEnum.code());
+    }
+
+    @Override
+    public AppTelegramBotDO addBot(Long userId, String name, String username, String token) {
+
+        AppTelegramBotDO telegramBotDO = appTelegramBotRepository.getByUserId(userId);
+
+        if (null != telegramBotDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BOT_ALREADY_EXIST);
+        }
+        telegramBotDO = new AppTelegramBotDO();
+        telegramBotDO.setName(name);
+        telegramBotDO.setUsername(username);
+        telegramBotDO.setToken(token);
+        telegramBotDO.setUserId(userId);
+        telegramBotDO.setCallbackKey("NTBOT" + SimpleSnowflake.nextId());
+        telegramBotDO.setStatus(TelegramBotStatusEnum.ENABLE.code());
+        telegramBotDO.setThreadNum(3); //默认三个线程处理
+        appTelegramBotRepository.save(telegramBotDO);
+        return telegramBotDO;
+    }
+
+    @Override
+    public AppTelegramBotDO getByUserId(Long userId) {
+        return appTelegramBotRepository.getByUserId(userId);
+    }
+
+    @Override
+    public AppTelegramBotDO getByUsername(String username) {
+        return appTelegramBotRepository.getByUsername(username);
+    }
+
+    @Override
+    public AppTelegramBotDO updateById(Long id, Long userId, String name, String username, String token) {
+        AppTelegramBotDO telegramBotDO = appTelegramBotRepository.getByUserId(userId);
+        if (null == telegramBotDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BOT_NOT_EXIST);
+        }
+        telegramBotDO.setId(telegramBotDO.getId());
+        telegramBotDO.setUserId(userId);
+        telegramBotDO.setName(name);
+        telegramBotDO.setUsername(username);
+        telegramBotDO.setToken(token);
+        appTelegramBotRepository.updateById(telegramBotDO);
+        return telegramBotDO;
+    }
+
+    @Override
+    public void chanStatusByUserId(Long userId, TelegramBotStatusEnum statusEnum) {
+        AppTelegramBotDO telegramBotDO = appTelegramBotRepository.getByUserId(userId);
+        if (null == telegramBotDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BOT_NOT_EXIST);
+        }
+        AppTelegramBotDO updated = new AppTelegramBotDO();
+        updated.setId(telegramBotDO.getId());
+        updated.setStatus(statusEnum.code());
+        appTelegramBotRepository.updateById(updated);
+    }
+
+    @Override
+    public void changeStatusById(Long id, TelegramBotStatusEnum statusEnum) {
+        AppTelegramBotDO telegramBotDO = appTelegramBotRepository.getById(id);
+        if (null == telegramBotDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BOT_NOT_EXIST);
+        }
+        AppTelegramBotDO updated = new AppTelegramBotDO();
+        updated.setId(telegramBotDO.getId());
+        updated.setStatus(statusEnum.code());
+        appTelegramBotRepository.updateById(updated);
+    }
+
+    @Override
+    public AppTelegramBotDO getByCallbackKey(String callbackKey) {
+        return appTelegramBotRepository.getByCallbackKey(callbackKey);
+    }
+}

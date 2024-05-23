@@ -1,0 +1,65 @@
+package com.nt.service;
+
+import com.nt.common.enums.OrderChainStatusEnum;
+import com.nt.common.enums.OrderChainType;
+import com.nt.model.bo.OrderChainBO;
+import com.nt.repository.wallet.domain.AppOrderChainDO;
+
+import java.util.List;
+
+/**
+ * @Author tutu
+ * @Date 2024/2/12
+ **/
+public interface AppOrderService {
+
+    /**
+     * 创建一笔订单
+     *
+     * @param userId    用户ID
+     * @param queueId   队列ID
+     * @param orderType 订单类型
+     * @param fromAddr  来源地址
+     * @param toAddr    目标地址
+     * @param bizObj    自定义业务对象
+     * @return 订单号
+     */
+    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj);
+
+    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr,
+                     String toAddr, Object bizObj, OrderChainStatusEnum status);
+
+    /**
+     * 更新订单状态（更新失败会抛出 RuntimeException）
+     *
+     * @param orderNo 订单号
+     * @param status  期望更新的订单状态
+     */
+    boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status);
+
+    boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status, String remark);
+
+    boolean orderFail(Long orderNo, String remark);
+
+    boolean orderException(Long orderNo, String remark);
+
+    /**
+     * 查询订单状态（订单号不存在则异常）
+     *
+     * @param orderNo 订单号
+     * @return 订单状态枚举
+     */
+    OrderChainStatusEnum getOrderStatus(Long orderNo);
+
+    List<OrderChainBO> getMinProcessingId();
+
+    AppOrderChainDO getById(Long orderChainId);
+
+    AppOrderChainDO getByOrderNo(Long orderNo);
+
+    int countProcessingByQueueId(Long guildId);
+
+    List<AppOrderChainDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
+
+    List<AppOrderChainDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
+}

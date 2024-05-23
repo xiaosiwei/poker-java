@@ -1,0 +1,95 @@
+package com.nt.utils;
+
+import com.alibaba.fastjson2.JSON;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+
+
+@Slf4j
+public class HexUtils {
+
+    public static Long trans16To10(String hexStr) {
+        return hexStr.startsWith("0x")
+                ? Long.parseLong(hexStr.substring(2), 16) : Long.parseLong(hexStr, 16);
+    }
+
+    public static BigDecimal trans16ToDecimal(String hexStr) {
+        String str = hexStr.startsWith("0x") ? hexStr.substring(2) : hexStr;
+        return new BigDecimal(new BigInteger(str, 16));
+    }
+
+    public static String hexToString(String hexStr) {
+        String temp = hexStr.startsWith("0x") ? hexStr.substring(2) : hexStr;
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < temp.length(); i += 2) {
+            String str = temp.substring(i, i + 2);
+            output.append((char) Integer.parseInt(str, 16));
+        }
+        return output.toString();
+    }
+
+    public static String stringToHex(String source){
+        byte[] bytes = source.getBytes(StandardCharsets.UTF_8);
+        StringBuilder hexBuilder = new StringBuilder(2 * bytes.length);
+        for(byte b : bytes) {
+            String hex = Integer.toHexString(b & 0xFF);
+            if(hex.length() == 1) {
+                hexBuilder.append('0'); // 在低位的16进制前面补0，确保总是两位数
+            }
+            hexBuilder.append(hex);
+        }
+        return hexBuilder.toString();
+    }
+
+    public static <T> T getCallData(String input, Class<T> desClass) {
+        if (StringUtils.isBlank(input)) {
+            return null;
+        }
+        try {
+            String source = HexUtils.hexToString(input);
+            source = source.replaceFirst("data:,", "");
+            if (JSON.isValid(source)) {
+                log.info("获取到的符合要求的铭文数据为: {}", source);
+                return JSON.parseObject(source, desClass);
+            }
+        } catch (Throwable r) {
+            log.error("解析铭文数据异常，数据=" + input, r);
+        }
+        return null;
+    }
+
+    public static List<String> split(String str, int chunkSize) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < str.length(); i += chunkSize) {
+            // 当最后一部分小于chunkSize时，就只取剩余的部分。
+            result.add(str.substring(i, Math.min(str.length(), i + chunkSize)));
+        }
+        return result;
+    }
+
+    public static String getLastNDigits(String str, int num) {
+        String digits = Arrays.stream(str.split(""))
+                .filter(StringUtils::isNumeric)
+                .collect(Collectors.joining(""));
+        return digits.substring(Math.max(0, digits.length() - num));
+    }
+
+//    public static void main(String[] args) {
+//        System.out.println(getLastNDigits("jksdhfja2sh32d19fjk3h42", 5));
+//    }
+
+
+    public static String trimZero(String str) {
+        return str.replaceFirst("^0+", "");
+    }
+
+}
