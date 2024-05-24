@@ -2,10 +2,10 @@ package com.nt.service.impl;
 
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.model.bo.ChainAddrBO;
-import com.nt.repository.wallet.AppChargeWalletRepository;
-import com.nt.repository.wallet.domain.AppChargeWalletDO;
-import com.nt.service.AppChargeWalletService;
-import com.nt.utils.InnerWalletUtils;
+import com.nt.repository.chain.ChainUserWalletRepository;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.service.ChainUserWalletService;
+import com.nt.utils.NtWalletUtils;
 import com.nt.utils.TronWalletGenerator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,19 +15,19 @@ import java.math.BigDecimal;
 
 @Slf4j
 @Service
-public class AppChargeWalletServiceImpl implements AppChargeWalletService {
+public class ChainUserWalletServiceImpl implements ChainUserWalletService {
 
     @Resource
-    private AppChargeWalletRepository chargeWalletRepository;
+    private ChainUserWalletRepository chargeWalletRepository;
 
 
     @Override
-    public AppChargeWalletDO getByUserId(Long userId, ProtocolTypeEnum protocolType) {
-        AppChargeWalletDO walletDO = chargeWalletRepository.getByUserIdAndProtocol(userId, protocolType.code());
+    public ChainUserWalletDO getByUserId(Long userId, ProtocolTypeEnum protocolType) {
+        ChainUserWalletDO walletDO = chargeWalletRepository.getByUserIdAndProtocol(userId, protocolType.code());
         if (null == walletDO) {
             if (ProtocolTypeEnum.ERC.equals(protocolType)) {
-                ChainAddrBO ercWallet = InnerWalletUtils.create(userId);
-                walletDO = new AppChargeWalletDO();
+                ChainAddrBO ercWallet = NtWalletUtils.create(userId);
+                walletDO = new ChainUserWalletDO();
                 walletDO.setUserId(userId);
                 walletDO.setWalletDir(ercWallet.getWalletDir());
                 walletDO.setPassword(ercWallet.getPassword());
@@ -39,7 +39,7 @@ public class AppChargeWalletServiceImpl implements AppChargeWalletService {
             } else {
                 try{
                     TronWalletGenerator.TronWallet wallet = TronWalletGenerator.generateTronWallet();
-                    walletDO = new AppChargeWalletDO();
+                    walletDO = new ChainUserWalletDO();
                     walletDO.setUserId(userId);
                     walletDO.setWalletDir("");
                     walletDO.setPassword("");
@@ -59,7 +59,7 @@ public class AppChargeWalletServiceImpl implements AppChargeWalletService {
     }
 
     @Override
-    public AppChargeWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType) {
+    public ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType) {
         return chargeWalletRepository.getByAddrAndProtocol(addr, protocolType.code());
     }
 

@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("cds_app_order_chain")
+@TableName("nt_app_order_chain")
 public class AppOrderChainDO extends BaseDO {
 
     @ApiModelProperty("订单号")

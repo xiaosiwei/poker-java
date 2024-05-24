@@ -8,10 +8,10 @@ import com.nt.handler.AbstractEventLogHandler;
 import com.nt.model.bo.ChargeUsdtOrderBO;
 import com.nt.model.bo.UsdtTransferEventBO;
 import com.nt.repository.wallet.AppUserWalletChargeRepository;
-import com.nt.repository.wallet.domain.AppChargeWalletDO;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.repository.chain.domain.ChainEventLogDO;
-import com.nt.service.AppChargeWalletService;
+import com.nt.service.ChainUserWalletService;
 import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
 import com.nt.service.AppUserService;
@@ -59,7 +59,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
     protected ChainNumberCache chainNumberCache;
 
     @Resource
-    protected AppChargeWalletService chargeWalletService;
+    protected ChainUserWalletService chargeWalletService;
 
     @Resource
     private Erc20Request erc20Request;
@@ -104,7 +104,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         ProtocolTypeEnum protocolType = ChainEventType.ERC_USDT_TRANS.equals(eventBO.getEventType()) ?
                 ProtocolTypeEnum.ERC : ProtocolTypeEnum.TRC;
 
-        AppChargeWalletDO walletDO = chargeWalletService.getByAddress(eventBO.getTo(), protocolType);
+        ChainUserWalletDO walletDO = chargeWalletService.getByAddress(eventBO.getTo(), protocolType);
         if (null == walletDO) {
             log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
             return false;

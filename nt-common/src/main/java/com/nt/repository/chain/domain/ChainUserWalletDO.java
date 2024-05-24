@@ -1,4 +1,4 @@
-package com.nt.repository.wallet.domain;
+package com.nt.repository.chain.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.repository.base.BaseDO;
@@ -15,9 +15,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_app_charge_wallet")
-@ApiModel(value = "AppChargeWalletDO", description = "充值钱包信息")
-public class AppChargeWalletDO extends BaseDO {
+@TableName("nt_chain_user_wallet")
+@ApiModel(value = "ChainUserWalletDO", description = "用户链上钱包信息")
+public class ChainUserWalletDO extends BaseDO {
 
     @ApiModelProperty("用户ID")
     private Long userId;

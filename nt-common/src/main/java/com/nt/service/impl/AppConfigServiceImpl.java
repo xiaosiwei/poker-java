@@ -7,7 +7,7 @@ import com.nt.model.dto.PlatformWalletConfigBO;
 import com.nt.repository.user.AppConfigRepository;
 import com.nt.repository.user.domain.AppConfigDO;
 import com.nt.service.AppConfigService;
-import com.nt.utils.InnerWalletUtils;
+import com.nt.utils.NtWalletUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class AppConfigServiceImpl implements AppConfigService {
         if (Objects.isNull(configDO) || StringUtils.isBlank(configDO.getParamValue())) {
             throw new RuntimeException("未获取到[" + walletEnum.getMessage() + "]钱包配置，请确认是否配置USDT合约相关参数!!!");
         }
-        String res = InnerWalletUtils.decrypt(configDO.getParamValue());
+        String res = NtWalletUtils.decrypt(configDO.getParamValue());
         return JSON.parseObject(res, PlatformWalletConfigBO.class);
     }
 

@@ -16,7 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 @Slf4j
-public class InnerWalletUtils {
+public class NtWalletUtils {
 
     private static final String WALLET_DIR = "wallet_work";
 
@@ -53,8 +53,8 @@ public class InnerWalletUtils {
     }
 
     public static ChainAddrBO create(Long userId) {
-        File workDir = InnerWalletUtils.getWalletDir(WALLET_DIR, userId);
-        String password = InnerWalletUtils.randomPass(20);
+        File workDir = NtWalletUtils.getWalletDir(WALLET_DIR, userId);
+        String password = NtWalletUtils.randomPass(20);
         try {
             String walletFileName = WalletUtils.generateNewWalletFile(password, workDir);
 

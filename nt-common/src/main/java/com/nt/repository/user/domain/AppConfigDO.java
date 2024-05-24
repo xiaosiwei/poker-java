@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("cds_app_config")
+@TableName("nt_app_config")
 public class AppConfigDO extends BaseDO {
     private String paramKey;
     private String paramValue;

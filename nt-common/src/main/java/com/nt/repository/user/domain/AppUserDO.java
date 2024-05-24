@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("cds_app_user")
+@TableName("nt_app_user")
 @ApiModel(value = "AppUserDO", description = "用户信息")
 public class AppUserDO extends BaseDO {
 

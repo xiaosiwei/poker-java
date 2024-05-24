@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("cds_app_telegram_config")
+@TableName("nt_app_telegram_config")
 public class AppTelegramConfigDO extends BaseDO {
     @ApiModelProperty("Telegram用户ID")
     private Long telegramUserId;

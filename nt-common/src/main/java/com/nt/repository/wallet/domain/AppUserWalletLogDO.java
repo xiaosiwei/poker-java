@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("cds_app_user_wallet_log")
+@TableName("nt_app_user_wallet_log")
 public class AppUserWalletLogDO extends BaseDO {
 
     private Integer walletType;

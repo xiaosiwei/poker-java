@@ -1,0 +1,18 @@
+package com.nt.repository.chain;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
+
+import java.math.BigDecimal;
+
+public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
+
+    ChainUserWalletDO getByUserIdAndProtocol(Long userId, Integer code);
+
+    ChainUserWalletDO getByAddrAndProtocol(String addr, Integer protocol);
+
+    void addAmount(Long id, BigDecimal amount);
+
+    void subAmount(Long id, BigDecimal amount);
+
+}

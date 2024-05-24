@@ -1,7 +1,6 @@
 package com.nt.facade;
 
 import com.alibaba.fastjson2.JSON;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.nt.common.enums.*;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
@@ -9,11 +8,11 @@ import com.nt.model.bo.ChargeUsdtOrderBO;
 import com.nt.model.bo.WithdrawChainOrderBO;
 import com.nt.model.req.*;
 import com.nt.model.res.*;
-import com.nt.repository.wallet.domain.AppChargeWalletDO;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
-import com.nt.service.AppChargeWalletService;
+import com.nt.service.ChainUserWalletService;
 import com.nt.service.AppOrderService;
 import com.nt.service.AppUserService;
 import com.nt.service.AppUserWalletService;
@@ -46,7 +45,7 @@ public class WalletFacade {
     private AppUserService appUserService;
 
     @Resource
-    private AppChargeWalletService chargeWalletService;
+    private ChainUserWalletService chargeWalletService;
 
 
     public List<WalletLogVO> walletLog(AppUserDO userLogin, WalletLogRequestVO requestVO) {
@@ -92,7 +91,7 @@ public class WalletFacade {
     @Transactional(rollbackFor = Throwable.class)
     public CreateOrderResVO charge(AppUserDO userLogin, ChargeReqVO reqVO) {
         AppUserDO userInfo = appUserService.getById(userLogin.getId());
-        AppChargeWalletDO walletDO = chargeWalletService.getByUserId(userInfo.getId(), ProtocolTypeEnum.byCode(reqVO.getProtocol()));
+        ChainUserWalletDO walletDO = chargeWalletService.getByUserId(userInfo.getId(), ProtocolTypeEnum.byCode(reqVO.getProtocol()));
 
         ChargeUsdtOrderBO orderBO = new ChargeUsdtOrderBO();
         orderBO.setProtocol(reqVO.getProtocol());
