@@ -82,14 +82,15 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
         WALLET_BUSY(4020, "The current recharge channel is quite busy, please try again later!"),
 
         GAME_ROOM_NOT_EXIST(5001, "Room not exist!"),
-        GAME_TABLE_NOT_EXIST(5001, "Table not exist!"),
-        GAME_BUYIN_AMOUNT_ERROR(5002, "BuyIn Amount Invalid!!"),
-        HOLDEM_TYPE_NOT_EXIST(5003, "Valid Game Type ID!"),
-        HOLDEM_PLAYER_INIT_ERROR(5004, "Player init error!"),
+        GAME_TABLE_NOT_EXIST(5002, "Table not exist!"),
+        GAME_BUYIN_AMOUNT_ERROR(5003, "BuyIn Amount Invalid!!"),
+        HOLDEM_TYPE_NOT_EXIST(5004, "Invalid Game Type ID!"),
+        HOLDEM_PLAYER_INIT_ERROR(5005, "Player init error!"),
 
-        ALREADY_SET_PAY_PWD(5005, "You have already set pay password!!!"),
+        ALREADY_SET_PAY_PWD(5006, "You have already set pay password!!!"),
 
-        ERROR_PAY_PWD(5005, "Pay password is not correct!!!"),
+        ERROR_PAY_PWD(5006, "Pay password is not correct!!!"),
+        GAME_RULE_INVALID(5007, "Invalid game rule!"),
 
         FUCK_MSG(9999, "FUCK!!!"),
         ;

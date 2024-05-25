@@ -6,17 +6,14 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.PlayerHelper;
 import com.nt.helper.TableHelper;
 import com.nt.model.req.holdem.BuyInCreateReqVO;
-import com.nt.model.res.Holdem.RoomInfoResVO;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
-import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserWalletService;
-import com.nt.service.GameHoldemService;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.ServletUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -64,7 +61,7 @@ public class TableFacade {
             if (StringUtils.isNotBlank(request.getPassword())) {
                 tableDO = tableRepository.getByPassword(request.getPassword());
                 if (Objects.isNull(tableDO)) {
-                    tableDO = tableHelper.createTable(userDO.getId(), request.getPassword(), tableRuleDO, roomDO);
+                    tableDO = tableHelper.createTable(userDO.getId(), request.getPassword(), request.getTableRuleReqVO(), roomDO);
                 }
             }
         }
@@ -73,7 +70,6 @@ public class TableFacade {
         playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
 
         // TODO: 更新房间信息
-
         return true;
     }
 

@@ -25,4 +25,6 @@ public class BuyInCreateReqVO {
     private Integer seatNo;
     @ApiModelProperty("带入金额")
     private BigDecimal buyInAmount;
+    @ApiModelProperty("规则 - 自定义房间时可用")
+    private TableRuleReqVO tableRuleReqVO;
 }

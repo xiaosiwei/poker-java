@@ -1,0 +1,33 @@
+package com.nt.repository.game.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.RoomRepository;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.RoomDO;
+import com.nt.repository.game.mapper.PlayerMapper;
+import com.nt.repository.game.mapper.RoomMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+@Slf4j
+public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> implements PlayerRepository {
+
+    @Override
+    public PlayerDO getByUserId(Long userId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getUserId, userId);
+        return getOne(wrapper);
+    }
+
+    @Override
+    public List<PlayerDO> listByTableId(Long tableId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getTableId, tableId);
+        return list(wrapper);
+    }
+}

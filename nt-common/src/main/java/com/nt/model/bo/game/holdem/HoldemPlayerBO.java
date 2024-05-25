@@ -15,6 +15,4 @@ public class HoldemPlayerBO extends AbstractPlayerBO {
     private String holdCards;
     @ApiModelProperty("当前总注额")
     private BigDecimal currentBet;
-    @ApiModelProperty("座位号")
-    private Integer seatNo;
 }

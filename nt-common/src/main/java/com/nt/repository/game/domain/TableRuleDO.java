@@ -3,6 +3,7 @@ package com.nt.repository.game.domain;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.common.enums.game.TableScale;
 import com.nt.repository.base.BaseDO;
+import io.github.classgraph.utils.LogNode;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +22,11 @@ import java.math.BigDecimal;
 @TableName("nt_game_table_rule")
 public class TableRuleDO extends BaseDO {
     /**
+     * 桌子ID
+     */
+    @ApiModelProperty("桌子ID")
+    private Long tableId;
+    /**
      * @see com.nt.common.enums.game.RoomType
      */
     @ApiModelProperty("房间类型")
@@ -35,10 +41,10 @@ public class TableRuleDO extends BaseDO {
     /**
      * @see com.nt.model.bo.game.AbstractTableRuleBO
      */
-    @ApiModelProperty("业务数据")
-    private BigDecimal bizValue;
     @ApiModelProperty("最小单次带入")
     private BigDecimal minBuyInAmount;
     @ApiModelProperty("最大单次带入")
     private BigDecimal maxBuyInAmount;
+    @ApiModelProperty("业务数据")
+    private String bizValue;
 }
