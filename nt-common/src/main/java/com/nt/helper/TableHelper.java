@@ -1,15 +1,20 @@
 package com.nt.helper;
 
+import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.RoomType;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.helper.processor.ITableProcessor;
 import com.nt.model.req.game.TableRuleReqVO;
+import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
@@ -27,6 +32,8 @@ public class TableHelper {
     private TableRepository tableRepository;
     @Resource
     private RuleHelper ruleHelper;
+    @Resource
+    private GameRepository gameRepository;
 
     @PostConstruct
     public void initTableProcessorMap() {
@@ -61,7 +68,16 @@ public class TableHelper {
         tableProcessor.notifyTableAll(tableDO);
     }
 
+    @Transactional(rollbackFor = Throwable.class)
+    public void startGame(TableDO tableDO) {
+        GameDO gameDO = gameRepository.getById(tableDO.getGameId());
+        // 桌上的游戏正在运行中
+        if (GameStatus.RUNNING.equalByCode(gameDO.getStatus()) && TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
+            return;
+        }
 
+        // TODO
+    }
 
     private Integer nextTableNo() {
         Random random = new Random(System.currentTimeMillis());
@@ -73,6 +89,4 @@ public class TableHelper {
             }
         }
     }
-
-
 }

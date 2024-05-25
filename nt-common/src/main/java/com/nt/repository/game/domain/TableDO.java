@@ -1,7 +1,7 @@
 package com.nt.repository.game.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.nt.common.enums.game.holdem.HoldemRoomStatus;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -29,9 +29,6 @@ public class TableDO extends BaseDO {
     private Integer isSelfDefinition;
     @ApiModelProperty("密码")
     private String password;
-    /**
-     * @see HoldemRoomStatus
-     */
     @ApiModelProperty("桌子所有者")
     private Long ownerUserId;
     @ApiModelProperty("游戏规则ID")
@@ -43,4 +40,9 @@ public class TableDO extends BaseDO {
     private String bizValue;
     @ApiModelProperty("当前人数")
     private Integer curPlayerNum;
+    /**
+     * @see TableStatus
+     */
+    @ApiModelProperty("桌子状态")
+    private Integer status;
 }

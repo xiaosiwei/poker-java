@@ -5,9 +5,9 @@ import com.nt.common.enums.game.PlayerActionStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.helper.TableHelper;
 import com.nt.repository.game.PlayerActionRepository;
-import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.PlayerActionDO;
-import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.TableDO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -31,6 +31,8 @@ public class HoldemTableJob {
     private PlayerActionRepository playerActionRepository;
     @Resource
     private TableHelper tableHelper;
+    @Resource
+    private TableRepository tableRepository;
 
     /**
      * 每1秒执行一次，轮询PlayerAction中tableAction不为空的动作
@@ -41,7 +43,8 @@ public class HoldemTableJob {
     @Scheduled(cron = "0/1 * * * * ?")
     @Async("gameJobPool")
     public void doTableNotifyJob() {
-        List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusAndRoomType(PlayerActionStatus.NEW.getCode()
+        List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusListAndRoomType(
+                Lists.newArrayList(PlayerActionStatus.NEW.getCode())
                 ,RoomType.HOLDEM.getCode());
         if (CollectionUtils.isEmpty(unNotifiedAction)) {
             return;
@@ -62,5 +65,29 @@ public class HoldemTableJob {
             updateList.add(updateDO);
         }
         playerActionRepository.updateBatchById(updateList);
+    }
+
+    /**
+     * 1. 找出所有有动作的桌 (除观看)
+     * 2. 动作阶段为已处理之前
+     * 3. 尝试开始一场游戏
+     */
+    @Scheduled(cron = "0/1 * * * * ?")
+    @Async("gameJobPool")
+    public void beginOneGame() {
+        List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusListAndRoomType(
+                Lists.newArrayList(PlayerActionStatus.NEW.getCode(), PlayerActionStatus.NOTIFIED.getCode())
+                ,RoomType.HOLDEM.getCode());
+        if (CollectionUtils.isEmpty(unNotifiedAction)) {
+            return;
+        }
+
+        // 按桌筛选
+        Set<Long> tableIdSet = unNotifiedAction.stream().map(PlayerActionDO::getTableId).collect(Collectors.toSet());
+        List<TableDO> tableDOS = tableRepository.listByIds(Lists.newArrayList(tableIdSet));
+
+        for (TableDO tableDO : tableDOS) {
+            tableHelper.startGame(tableDO);
+        }
     }
 }
