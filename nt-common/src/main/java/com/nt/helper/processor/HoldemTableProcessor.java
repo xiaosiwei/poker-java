@@ -1,8 +1,103 @@
 package com.nt.helper.processor;
 
+import com.google.common.collect.Lists;
+import com.nt.common.enums.beehive.MsgTypeEnum;
+import com.nt.common.enums.game.PlayerStatus;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.res.Holdem.*;
+import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.utils.BeehiveUtils;
+import com.nt.utils.JacksonUtils;
+import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+
+import javax.annotation.Resource;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class HoldemTableProcessor implements ITableProcessor {
+    @Resource
+    private TableRepository tableRepository;
+    @Resource
+    private PlayerRepository playerRepository;
+    @Resource
+    private HoldemTableRuleProcessor tableRuleProcessor;
+    @Resource
+    private HoldemGameProcessor gameProcessor;
+    @Resource
+    private HoldemPlayerProcessor playerProcessor;
+    @Resource
+    private HoldemPlayerActionProcessor playerActionProcessor;
 
+    @Override
+    public void notifyTableAll(TableDO tableDO) {
+        List<PlayerDO> playerDOList = playerRepository.listOnlineByTableId(tableDO.getId());
+        if (CollectionUtils.isEmpty(playerDOList)) {
+            return;
+        }
+
+        HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
+
+        // 观看玩家，需要屏蔽所有底牌
+        if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
+            // 有人观看
+            if (CollectionUtils.isNotEmpty(commonRes.getViewPlayers())) {
+                HoldemTableInfoResVO viewRes = new HoldemTableInfoResVO();
+                BeanUtils.copyProperties(commonRes, viewRes);
+                // mask所有人的牌
+                viewRes.setPlayers(playerProcessor.maskPlayerCards(viewRes.getPlayers(), -1L));
+                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
+                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+                sendMessageReqVO.setBody(viewRes);
+                sendMessageReqVO.setToUserIds(viewRes.getViewPlayers().stream().map(
+                        HoldemPlayerResVO::getUserId).collect(Collectors.toList()));
+
+                BeehiveUtils.sendMsg(sendMessageReqVO);
+            }
+
+            // 桌上玩家
+            for (HoldemPlayerResVO tablePlayer : commonRes.getPlayers()) {
+                HoldemTableInfoResVO tableRes = new HoldemTableInfoResVO();
+                BeanUtils.copyProperties(commonRes, tableRes);
+                // mask非自己的牌
+                tableRes.setPlayers(playerProcessor.maskPlayerCards(tableRes.getPlayers(), tablePlayer.getUserId()));
+                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
+                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+                sendMessageReqVO.setBody(tableRes);
+                sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
+            }
+        }
+    }
+
+    public HoldemTableInfoResVO buildTableRes(Long tableId) {
+        HoldemTableInfoResVO result = new HoldemTableInfoResVO();
+
+        TableDO tableDO = tableRepository.getById(tableId);
+        BeanUtils.copyProperties(tableDO, result);
+        HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
+        result.setDealerPosition(tableBO.getDealerPosition());
+        result.setSmallBlindPosition(tableBO.getSmallBlindPosition());
+        result.setBigBlindPosition(tableBO.getBigBlindPosition());
+
+        result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
+        result.setGameResVO(gameProcessor.buildGameRes(tableDO.getGameId()));
+        result.setPlayerActionResVOS(playerActionProcessor.buildPlayerActionRes(tableDO.getGameId()));
+
+        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(tableDO.getId());
+        if (CollectionUtils.isNotEmpty(allPlayerResList)) {
+            result.setViewPlayers(allPlayerResList.stream().filter(
+                    o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
+            result.setPlayers(allPlayerResList.stream().filter(
+                    o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
+                    .collect(Collectors.toList()));
+        }
+
+        return result;
+    }
 }

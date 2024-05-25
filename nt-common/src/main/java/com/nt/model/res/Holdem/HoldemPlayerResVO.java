@@ -2,6 +2,7 @@ package com.nt.model.res.Holdem;
 
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.holdem.HoldemCardBO;
+import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,6 +16,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@ApiModel(value = "HoldemPlayerResVO", description = "返回玩家信息实体")
 public class HoldemPlayerResVO {
     @ApiModelProperty("玩家ID")
     private Long id;

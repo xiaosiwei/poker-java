@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "PlayerActionReqVO", description = "退桌请求实体")
+@ApiModel(value = "PlayerActionReqVO", description = "进桌退桌请求实体")
 public class PlayerActionReqVO extends TableActionReqVO {
 
 }

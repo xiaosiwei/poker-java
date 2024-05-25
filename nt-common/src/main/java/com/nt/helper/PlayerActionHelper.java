@@ -57,6 +57,7 @@ public class PlayerActionHelper {
         playerActionDO.setTableAction(TableAction.BUY_IN.getCode());
         playerActionDO.setGameId(playerDO.getGameId());
         playerActionDO.setRoomType(playerDO.getRoomType());
+        playerActionDO.setTableId(playerDO.getTableId());
         playerActionDO.setBizValue(null);                   // 买入时没有相应的业务数据
         playerActionDO.setStatus(PlayerActionStatus.NEW.getCode());
 

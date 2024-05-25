@@ -58,7 +58,7 @@ public class PlayerHelper {
         playerDO.setTableGameRound(tableDO.getGameRound());
 
         // 计算座位号
-        List<PlayerDO> buyInPlayers = playerRepository.listByTableId(tableDO.getId());
+        List<PlayerDO> buyInPlayers = playerRepository.listOnTableByTableId(tableDO.getId());
         playerDO.setSeatNo(calcNextSeatNo(buyInPlayers));
 
         IPlayerProcessor playerProcessor = processorMap.get(roomType);

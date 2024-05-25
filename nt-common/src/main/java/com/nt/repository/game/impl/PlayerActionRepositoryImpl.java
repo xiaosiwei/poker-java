@@ -16,4 +16,10 @@ import java.util.List;
 @Repository
 @Slf4j
 public class PlayerActionRepositoryImpl extends ServiceImpl<PlayerActionMapper, PlayerActionDO> implements PlayerActionRepository {
+    @Override
+    public List<PlayerActionDO> listByGameId(Long gameId) {
+        LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerActionDO::getGameId, gameId);
+        return list(wrapper);
+    }
 }

@@ -23,4 +23,6 @@ public class GameDO extends BaseDO {
      */
     @ApiModelProperty("游戏状态")
     private Integer status;
+    @ApiModelProperty("业务数据")
+    private String bizValue;
 }

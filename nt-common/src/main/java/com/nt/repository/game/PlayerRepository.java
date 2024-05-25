@@ -10,4 +10,8 @@ public interface PlayerRepository extends IService<PlayerDO> {
     List<PlayerDO> listByTableId(Long tableId);
 
     PlayerDO getByUserIdAndTableId(Long userId, Long tableId);
+
+    List<PlayerDO> listOnlineByTableId(Long tableId);
+
+    List<PlayerDO> listOnTableByTableId(Long tableId);
 }

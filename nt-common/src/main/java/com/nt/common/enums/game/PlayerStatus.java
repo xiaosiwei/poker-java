@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.RecursiveTask;
 
 @Getter
 public enum PlayerStatus {
@@ -34,5 +35,11 @@ public enum PlayerStatus {
     // 表示正在桌上的状态
     public static List<Integer> statusCodeOnTable() {
         return Arrays.asList(SIT_DOWN.code, ONLINE.code, OFFLINE.code);
+    }
+
+    public static List<Integer> statusCodeOnline() {
+        List<Integer> result = statusCodeOnTable();
+        result.add(VIEW.code);
+        return result;
     }
 }

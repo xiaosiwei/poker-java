@@ -23,6 +23,8 @@ public class TableDO extends BaseDO {
     private Integer tableNo;
     @ApiModelProperty("当前桌游戏场次")
     private Integer gameRound;
+    @ApiModelProperty("当前桌游戏ID")
+    private Long gameId;
     @ApiModelProperty("是否自定义Table")
     private Integer isSelfDefinition;
     @ApiModelProperty("密码")

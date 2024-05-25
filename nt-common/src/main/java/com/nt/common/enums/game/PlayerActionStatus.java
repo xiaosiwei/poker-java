@@ -8,9 +8,8 @@ import java.util.Arrays;
 @Getter
 public enum PlayerActionStatus {
     NEW(1, "新建"),
-    PROCESSED(2, "已处理"),
-    NOTIFIED(3, "已通知"),
-    SETTLED(4, "已结算");
+    NOTIFIED(2, "已通知"),
+    SETTLED(3, "已结算");
     private Integer code;
 
     private String message;

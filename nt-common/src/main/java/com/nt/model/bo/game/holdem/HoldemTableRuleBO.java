@@ -7,7 +7,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 @Data
-public class HoldemTableRuleBizBO extends AbstractTableRuleBO {
+public class HoldemTableRuleBO extends AbstractTableRuleBO {
     @ApiModelProperty("小盲金额")
     private BigDecimal smallBlindAmount;
     @ApiModelProperty("大盲金额")

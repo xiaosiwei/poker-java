@@ -55,6 +55,14 @@ public class TableHelper {
         return tableDO;
     }
 
+    public void notifyTableAll(Long tableId) {
+        TableDO tableDO = tableRepository.getById(tableId);
+        ITableProcessor tableProcessor = tableProcessorMap.get(tableDO.getRoomType());
+        tableProcessor.notifyTableAll(tableDO);
+    }
+
+
+
     private Integer nextTableNo() {
         Random random = new Random(System.currentTimeMillis());
         while (true) {
@@ -65,4 +73,6 @@ public class TableHelper {
             }
         }
     }
+
+
 }

@@ -7,4 +7,5 @@ import com.nt.repository.game.domain.PlayerDO;
 import java.util.List;
 
 public interface PlayerActionRepository extends IService<PlayerActionDO> {
+    List<PlayerActionDO> listByGameId(Long gameId);
 }

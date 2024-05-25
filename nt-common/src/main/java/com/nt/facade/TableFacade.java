@@ -73,7 +73,6 @@ public class TableFacade {
         PlayerDO playerDO = playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
 
         // 新增 Player动作
-
         playerActionHelper.newAction(playerDO.getId(), TableAction.BUY_IN, request.getBuyInAmount(), null);
 
         return true;

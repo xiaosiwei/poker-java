@@ -1,6 +1,7 @@
 package com.nt.repository.game.domain;
 
 import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,15 +14,17 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class PlayerActionDO {
+public class PlayerActionDO extends BaseDO {
     @ApiModelProperty("用户ID")
     private Long userId;
     @ApiModelProperty("PlayerId")
     private Long playerId;
     @ApiModelProperty("gameId")
     private Long gameId;
-    @ApiModelProperty("桌子类型")
+    @ApiModelProperty("游戏类型")
     private Integer roomType;
+    @ApiModelProperty("桌子ID，冗余，为发送消息")
+    private Long tableId;
     @ApiModelProperty("操作注额")
     private BigDecimal opChipAmount;
     @ApiModelProperty("玩家操作之前剩余可用注额")
