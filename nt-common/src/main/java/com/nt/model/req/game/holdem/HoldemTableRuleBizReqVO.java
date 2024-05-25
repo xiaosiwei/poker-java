@@ -1,9 +1,7 @@
-package com.nt.model.req.holdem;
+package com.nt.model.req.game.holdem;
 
 import com.nt.model.bo.game.holdem.HoldemTableRuleBizBO;
 import io.swagger.annotations.ApiModel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 

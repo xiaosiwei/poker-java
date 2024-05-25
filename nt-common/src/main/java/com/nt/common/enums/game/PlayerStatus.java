@@ -11,7 +11,8 @@ public enum PlayerStatus {
     VIEW(1, "观战"),
     SIT_DOWN(2, "坐下，还未开始"),
     ONLINE(3, "正常游戏中"),
-    OFFLINE(4, "掉线"),;
+    OFFLINE(4, "掉线"),
+    LEAVE(5, "已退出");
     private Integer code;
 
     private String message;

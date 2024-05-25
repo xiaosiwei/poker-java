@@ -1,11 +1,10 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
 import com.nt.model.bo.game.holdem.HoldemPlayerBO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.utils.JacksonUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 

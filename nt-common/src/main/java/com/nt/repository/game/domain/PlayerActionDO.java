@@ -20,6 +20,8 @@ public class PlayerActionDO {
     private Long playerId;
     @ApiModelProperty("gameId")
     private Long gameId;
+    @ApiModelProperty("桌子类型")
+    private Integer roomType;
     @ApiModelProperty("操作注额")
     private BigDecimal opChipAmount;
     @ApiModelProperty("玩家操作之前剩余可用注额")
@@ -28,4 +30,11 @@ public class PlayerActionDO {
     private BigDecimal afterPlayerChipAmount;
     @ApiModelProperty("业务数据")
     private String bizValue;
+    /**
+     * @see com.nt.common.enums.game.TableAction
+     */
+    @ApiModelProperty("桌子动作")
+    private Integer tableAction;
+    @ApiModelProperty("action状态")
+    private Integer status;
 }

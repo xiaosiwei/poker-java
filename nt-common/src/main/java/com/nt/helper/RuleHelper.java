@@ -1,11 +1,10 @@
 package com.nt.helper;
 
 import com.nt.common.enums.game.RoomType;
-import com.nt.helper.player.HoldemTableRuleProcessor;
-import com.nt.helper.player.ITableRuleProcessor;
-import com.nt.model.req.holdem.TableRuleReqVO;
+import com.nt.helper.processor.HoldemTableRuleProcessor;
+import com.nt.helper.processor.ITableRuleProcessor;
+import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.TableRuleRepository;
-import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import org.springframework.stereotype.Component;

@@ -1,4 +1,4 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
 public interface ITableProcessor {
 }

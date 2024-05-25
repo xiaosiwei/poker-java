@@ -3,8 +3,8 @@ package com.nt.helper;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.RoomType;
-import com.nt.helper.player.HoldemPlayerProcessor;
-import com.nt.helper.player.IPlayerProcessor;
+import com.nt.helper.processor.HoldemPlayerProcessor;
+import com.nt.helper.processor.IPlayerProcessor;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.domain.PlayerDO;
@@ -39,12 +39,12 @@ public class PlayerHelper {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount) {
+    public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount) {
         RoomDO roomDO = roomRepository.getById(tableDO.getRoomId());
         RoomType roomType = RoomType.byCode(roomDO.getRoomType());
 
         // 先初始化通用参数
-        PlayerDO playerDO = playerRepository.getByUserId(userId);
+        PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userId, tableDO.getId());
         if (Objects.isNull(playerDO)) {
             // 如果没有就创建一个
             playerDO = new PlayerDO();
@@ -53,8 +53,8 @@ public class PlayerHelper {
         playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
         playerDO.setGameId(null);
         playerDO.setRoomId(tableDO.getRoomId());
-        playerDO.setChipAmount(buyInAmount);
-        playerDO.setTotalChipAmount(buyInAmount);
+        playerDO.setChipAmount(buyInAmount.add(playerDO.getChipAmount()));
+        playerDO.setTotalChipAmount(buyInAmount.add(playerDO.getTotalChipAmount()));
         playerDO.setTableGameRound(tableDO.getGameRound());
 
         // 计算座位号
@@ -65,6 +65,8 @@ public class PlayerHelper {
         playerDO = playerProcessor.initBizValue(playerDO, tableDO);
 
         playerRepository.saveOrUpdate(playerDO);
+
+        return playerDO;
     }
 
     private Integer calcNextSeatNo(List<PlayerDO> buyInPlayers) {

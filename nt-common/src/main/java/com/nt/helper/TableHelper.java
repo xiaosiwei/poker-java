@@ -1,19 +1,15 @@
 package com.nt.helper;
 
-import com.google.common.collect.Maps;
 import com.nt.common.enums.game.RoomType;
-import com.nt.common.exception.IResponseStatusMsg;
-import com.nt.helper.player.HoldemTableProcessor;
-import com.nt.helper.player.ITableProcessor;
-import com.nt.model.req.holdem.TableRuleReqVO;
+import com.nt.helper.processor.HoldemTableProcessor;
+import com.nt.helper.processor.ITableProcessor;
+import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
-import com.nt.utils.AssertUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;

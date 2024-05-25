@@ -1,6 +1,7 @@
-package com.nt.model.req.holdem;
+package com.nt.model.req.game;
 
 import com.nt.common.enums.game.TableScale;
+import com.nt.model.req.game.holdem.HoldemTableRuleBizReqVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;

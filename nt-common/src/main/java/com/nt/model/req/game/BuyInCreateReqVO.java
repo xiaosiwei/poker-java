@@ -1,4 +1,4 @@
-package com.nt.model.req.holdem;
+package com.nt.model.req.game;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -12,11 +12,8 @@ import java.math.BigDecimal;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 @ApiModel(value = "BuyInCreateReqVO", description = "进桌请求实体")
-public class BuyInCreateReqVO {
-    @ApiModelProperty("房间ID")
-    private Long tableId;
+public class BuyInCreateReqVO extends TableActionReqVO {
     @ApiModelProperty("是否需要开通密码房")
     private Boolean needPassword;
     @ApiModelProperty("桌子密码")

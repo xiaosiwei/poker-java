@@ -1,4 +1,4 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;

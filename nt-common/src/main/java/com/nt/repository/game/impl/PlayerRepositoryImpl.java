@@ -18,16 +18,17 @@ import java.util.List;
 public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> implements PlayerRepository {
 
     @Override
-    public PlayerDO getByUserId(Long userId) {
-        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PlayerDO::getUserId, userId);
-        return getOne(wrapper);
-    }
-
-    @Override
     public List<PlayerDO> listByTableId(Long tableId) {
         LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PlayerDO::getTableId, tableId);
         return list(wrapper);
+    }
+
+    @Override
+    public PlayerDO getByUserIdAndTableId(Long userId, Long tableId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getUserId, userId);
+        wrapper.eq(PlayerDO::getTableId, tableId);
+        return getOne(wrapper);
     }
 }

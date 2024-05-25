@@ -1,4 +1,4 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
 import org.springframework.stereotype.Component;
 

@@ -1,9 +1,9 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBizBO;
-import com.nt.model.req.holdem.HoldemTableRuleBizReqVO;
-import com.nt.model.req.holdem.TableRuleReqVO;
+import com.nt.model.req.game.holdem.HoldemTableRuleBizReqVO;
+import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;

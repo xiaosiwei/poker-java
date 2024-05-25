@@ -2,16 +2,18 @@ package com.nt.facade;
 
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.TableAction;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.helper.PlayerActionHelper;
 import com.nt.helper.PlayerHelper;
 import com.nt.helper.TableHelper;
-import com.nt.model.req.holdem.BuyInCreateReqVO;
+import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
+import com.nt.model.req.game.BuyInCreateReqVO;
+import com.nt.model.req.game.PlayerActionReqVO;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
-import com.nt.repository.game.domain.RoomDO;
-import com.nt.repository.game.domain.TableDO;
-import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.game.domain.*;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserWalletService;
 import com.nt.utils.AssertUtils;
@@ -23,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -42,6 +43,8 @@ public class TableFacade {
     private PlayerHelper playerHelper;
     @Resource
     private TableHelper tableHelper;
+    @Resource
+    private PlayerActionHelper playerActionHelper;
 
 
 
@@ -67,9 +70,12 @@ public class TableFacade {
         }
 
         // 先布置Player的位置等初始化信息
-        playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
+        PlayerDO playerDO = playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
 
-        // TODO: 更新房间信息
+        // 新增 Player动作
+
+        playerActionHelper.newAction(playerDO.getId(), TableAction.BUY_IN, request.getBuyInAmount(), null);
+
         return true;
     }
 

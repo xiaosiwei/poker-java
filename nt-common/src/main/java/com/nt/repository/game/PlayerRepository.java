@@ -7,7 +7,7 @@ import com.nt.repository.game.domain.RoomDO;
 import java.util.List;
 
 public interface PlayerRepository extends IService<PlayerDO> {
-    PlayerDO getByUserId(Long userId);
-
     List<PlayerDO> listByTableId(Long tableId);
+
+    PlayerDO getByUserIdAndTableId(Long userId, Long tableId);
 }

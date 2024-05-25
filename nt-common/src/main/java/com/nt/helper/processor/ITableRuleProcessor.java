@@ -1,6 +1,6 @@
-package com.nt.helper.player;
+package com.nt.helper.processor;
 
-import com.nt.model.req.holdem.TableRuleReqVO;
+import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.domain.TableRuleDO;
 
 public interface ITableRuleProcessor {
