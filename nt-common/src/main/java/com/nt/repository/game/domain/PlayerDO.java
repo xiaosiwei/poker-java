@@ -24,10 +24,12 @@ public class PlayerDO extends BaseDO {
      */
     @ApiModelProperty("房间ID")
     private Long roomId;
+    @ApiModelProperty("桌子ID")
+    private Long tableId;
     @ApiModelProperty("游戏ID索引")
     private Long gameId;
-    @ApiModelProperty("参加的本房间游戏场次")
-    private Integer roomGameRound;
+    @ApiModelProperty("参加的本桌游戏场次")
+    private Integer tableGameRound;
     @ApiModelProperty("用户入池可用额度")
     private BigDecimal chipAmount;
     @ApiModelProperty("用户入池总额度")
