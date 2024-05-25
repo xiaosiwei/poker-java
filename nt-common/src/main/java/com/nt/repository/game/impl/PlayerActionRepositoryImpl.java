@@ -22,4 +22,12 @@ public class PlayerActionRepositoryImpl extends ServiceImpl<PlayerActionMapper, 
         wrapper.eq(PlayerActionDO::getGameId, gameId);
         return list(wrapper);
     }
+
+    @Override
+    public List<PlayerActionDO> listByStatusAndRoomType(Integer status, Integer roomType) {
+        LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerActionDO::getStatus, status);
+        wrapper.eq(PlayerActionDO::getRoomType, roomType);
+        return list(wrapper);
+    }
 }
