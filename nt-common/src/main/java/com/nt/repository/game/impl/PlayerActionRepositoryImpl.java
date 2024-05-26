@@ -24,9 +24,9 @@ public class PlayerActionRepositoryImpl extends ServiceImpl<PlayerActionMapper, 
     }
 
     @Override
-    public List<PlayerActionDO> listByStatusAndRoomType(Integer status, Integer roomType) {
+    public List<PlayerActionDO> listByStatusListAndRoomType(List<Integer> statusList, Integer roomType) {
         LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PlayerActionDO::getStatus, status);
+        wrapper.in(PlayerActionDO::getStatus, statusList);
         wrapper.eq(PlayerActionDO::getRoomType, roomType);
         return list(wrapper);
     }
