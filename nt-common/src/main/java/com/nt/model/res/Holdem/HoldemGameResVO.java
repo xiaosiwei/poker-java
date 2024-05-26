@@ -1,8 +1,7 @@
 package com.nt.model.res.Holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.model.bo.game.holdem.HoldemCardBO;
-import com.nt.repository.game.domain.GameDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -24,7 +23,7 @@ public class HoldemGameResVO {
     @ApiModelProperty("游戏状态")
     private Integer status;
     /**
-     * @see HoldemGameStage
+     * @see HoldemGameStageV1
      */
     @ApiModelProperty("当前轮次")
     private Integer currentStage;

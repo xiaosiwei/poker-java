@@ -1,6 +1,6 @@
 package com.nt.model.bo.game.holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.model.bo.game.AbstractGameBO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -11,7 +11,7 @@ import java.util.List;
 @Data
 public class HoldemGameBO extends AbstractGameBO {
     /**
-     * @see HoldemGameStage
+     * @see HoldemGameStageV1
      */
     @ApiModelProperty("当前轮次")
     private Integer currentStage;
@@ -29,15 +29,21 @@ public class HoldemGameBO extends AbstractGameBO {
      * @see HoldemCardBO
      */
     @ApiModelProperty("初始牌堆")
-    private String originDeck;
+    private List<HoldemCardBO> originDeck;
     @ApiModelProperty("庄家位置")
     private Integer dealerPosition;
     @ApiModelProperty("小盲位")
     private Integer smallBlindPosition;
     @ApiModelProperty("大盲位")
     private Integer bigBlindPosition;
+    @ApiModelProperty("枪口位")
+    private Integer gunPosition;
     @ApiModelProperty("奖池金额")
     private BigDecimal pot;
     @ApiModelProperty("赢家playerId")
     private Long winnerPlayerId;
+    @ApiModelProperty("当前动作座位号")
+    private Integer curSeatNo;
+    @ApiModelProperty("下轮开始座位号")
+    private Integer nextRoundStartSeatNo;
 }

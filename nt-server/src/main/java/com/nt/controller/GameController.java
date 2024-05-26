@@ -27,9 +27,4 @@ public class GameController {
         return tableFacade.buyIn(request);
     }
 
-    @PostMapping("/table/quit")
-    @ApiOperation(value = "用户退出桌子")
-    public Boolean quit(@RequestBody TableActionReqVO request) {
-        return tableFacade.quit(request);
-    }
 }

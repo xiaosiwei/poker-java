@@ -49,4 +49,12 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
         wrapper.in(PlayerDO::getStatus, PlayerStatus.statusCodeOnTable());
         return list(wrapper);
     }
+
+    @Override
+    public List<PlayerDO> listByTableIdAndStatus(Long tableId, Integer status) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getTableId, tableId);
+        wrapper.eq(PlayerDO::getStatus, status);
+        return list(wrapper);
+    }
 }

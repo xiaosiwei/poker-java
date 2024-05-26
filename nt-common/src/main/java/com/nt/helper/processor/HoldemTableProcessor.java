@@ -8,6 +8,7 @@ import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.utils.BeehiveUtils;
@@ -15,6 +16,7 @@ import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -73,6 +75,20 @@ public class HoldemTableProcessor implements ITableProcessor {
                 sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
             }
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Throwable.class)
+    public void startGame(TableDO tableDO, GameDO newGame) {
+        // 判断桌上有两人以上处理准备状态
+        List<PlayerDO> playerDOList = playerRepository.listOnTableByTableId(tableDO.getId());
+        HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
+        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知
+        if (CollectionUtils.size(playerDOList) < 2) {
+            return;
+        }
+
+        gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
     }
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {

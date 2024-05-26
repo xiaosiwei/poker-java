@@ -1,6 +1,5 @@
 package com.nt.repository.game.domain;
 
-import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;

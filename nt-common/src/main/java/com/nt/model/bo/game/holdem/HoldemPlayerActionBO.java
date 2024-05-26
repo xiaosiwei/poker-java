@@ -1,6 +1,6 @@
 package com.nt.model.bo.game.holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 @Data
 public class HoldemPlayerActionBO {
     /**
-     * @see HoldemGameStage
+     * @see HoldemGameStageV1
      */
     @ApiModelProperty("游戏轮次")
     private Integer gameStage;

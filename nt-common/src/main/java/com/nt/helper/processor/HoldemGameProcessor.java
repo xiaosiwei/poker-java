@@ -1,19 +1,39 @@
 package com.nt.helper.processor;
 
+import com.google.common.collect.Lists;
+import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.holdem.HoldemCardBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.res.Holdem.HoldemGameResVO;
+import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.repository.game.GameRepository;
+import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GameDO;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Component
 public class HoldemGameProcessor implements IGameProcessor {
     @Resource
     private GameRepository gameRepository;
+    @Resource
+    private PlayerRepository playerRepository;
+    @Resource
+    private HoldemPlayerProcessor holdemPlayerProcessor;
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
@@ -26,5 +46,69 @@ public class HoldemGameProcessor implements IGameProcessor {
         result.setStatus(gameDO.getStatus());
 
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Throwable.class)
+    public void startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
+        List<PlayerDO> playerDOS = playerRepository.listOnTableByTableId(tableDO.getId());
+        HoldemGameResVO lastGame = buildGameRes(tableDO.getGameId());       // 上一场游戏信息
+        HoldemGameBO gameBO = initGameBO(lastGame, playerDOS);
+        newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
+        gameRepository.save(newGame);
+
+        // 初始化玩家: 模拟玩家投注，前注、大小盲
+        holdemPlayerProcessor.initGamePlayers(newGame, playerDOS, tableRuleResVO, gameBO);
+    }
+
+    /**
+     * 初始化庄家、小盲、大盲、枪口位置
+     */
+    private HoldemGameBO initGameBO(HoldemGameResVO lastGame, List<PlayerDO> tablePlayers) {
+        HoldemGameBO gameBO = new HoldemGameBO();
+        gameBO.setDeck(initializeDeck());
+        gameBO.setOriginDeck(gameBO.getDeck());
+        gameBO.setCommunityCards(Lists.newArrayList());
+        gameBO.setPot(BigDecimal.ZERO);
+        gameBO.setCurrentStage(HoldemGameStage.PREFLOP.getCode());
+        gameBO.setWinnerPlayerId(-1L);
+
+        List<Integer> existSeatNos = tablePlayers.stream().map(PlayerDO::getSeatNo).collect(Collectors.toList());
+        gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, 0));
+        // 如果上一场游戏不为空，则重新调整庄家位置
+        if (Objects.nonNull(lastGame)) {
+            gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame.getDealerPosition()));
+        }
+        gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
+        gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
+        gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
+
+        return gameBO;
+    }
+
+    private Integer nextAvailableSeatNo(List<Integer> seatNos, Integer curSeatNo) {
+        Integer size = seatNos.size();
+        AssertUtils.isTrue(size > 1, IResponseStatusMsg.APIEnum.GAME_START_ERROR);
+
+        Integer result = curSeatNo;
+        while (true) {
+            result = (result + 1) % 8 + 1;
+            if (seatNos.contains(result)) {
+                return result;
+            }
+        }
+    }
+
+    private List<HoldemCardBO> initializeDeck() {
+        List<HoldemCardBO> deck = new ArrayList<>();
+        for (HoldemCardBO.Suit suit : HoldemCardBO.Suit.values()) {
+            for (HoldemCardBO.Rank rank : HoldemCardBO.Rank.values()) {
+                deck.add(new HoldemCardBO(rank, suit));
+            }
+        }
+
+        // 打乱牌组
+        Collections.shuffle(deck);
+        return deck;
     }
 }

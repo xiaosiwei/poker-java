@@ -1,30 +1,44 @@
 package com.nt.helper.processor;
 
 import com.google.common.collect.Lists;
-import com.nt.model.bo.game.holdem.HoldemCardBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.common.enums.game.PlayerActionStatus;
+import com.nt.common.enums.game.PlayerStatus;
+import com.nt.common.enums.game.TableAction;
+import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
-import com.nt.repository.game.PlayerRepository;
-import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.domain.PlayerDO;
-import com.nt.repository.game.domain.TableDO;
+import com.nt.model.res.Holdem.HoldemTableRuleResVO;
+import com.nt.repository.game.*;
+import com.nt.repository.game.domain.*;
+import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Component
 public class HoldemPlayerProcessor implements IPlayerProcessor {
     @Resource
+    private PlayerActionRepository playerActionRepository;
+    @Resource
     private TableRepository tableRepository;
     @Resource
     private PlayerRepository playerRepository;
+    @Resource
+    private HoldemGameProcessor holdemGameProcessor;
+    @Resource
+    private GameRepository gameRepository;
+    @Resource
+    private TableRuleRepository tableRuleRepository;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -66,12 +80,143 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             BeanUtils.copyProperties(playerDO, resVO);
             HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
             resVO.setFolded(playerBO.getFolded());
-            resVO.setHoldCards(Arrays.asList(JacksonUtils.parseArray(playerBO.getHoldCards(), HoldemCardBO.class)));
+            resVO.setHoldCards(playerBO.getHoldCards());
             resVO.setCurrentBet(playerBO.getCurrentBet());
 
             result.add(resVO);
         }
 
         return result;
+    }
+
+    /**
+     * 初始化游戏玩家，返回影响的 gameBO
+     * 1. gameId
+     * 2. 下前注
+     * 3. 下小盲，下大盲
+     * 4. TODO: 硬下枪口
+     * @param newGame
+     * @param playerDOS
+     * @param tableRuleResVO
+     * @param gameBO
+     */
+    public void initGamePlayers(GameDO newGame, List<PlayerDO> playerDOS,
+                                HoldemTableRuleResVO tableRuleResVO, HoldemGameBO gameBO) {
+        // 全部置为游戏中
+        for (PlayerDO playerDO : playerDOS) {
+            playerDO.setGameId(newGame.getId());
+            playerDO.setStatus(PlayerStatus.ONLINE.getCode());
+
+            HoldemPlayerBO playerBO = new HoldemPlayerBO();
+            playerBO.setCurrentBet(BigDecimal.ZERO);
+            playerBO.setFolded(0);
+            playerBO.setHoldCards(Lists.newArrayList());
+
+            playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
+        }
+        playerRepository.updateBatchById(playerDOS);
+
+        // 前注
+        if (BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
+            for (PlayerDO playerDO : playerDOS) {
+                bet(playerDO.getId(), null, HoldemPlayerAction.ANTE);
+            }
+        }
+
+        // 小盲，这里只能按顺序，所以多个for
+        for (PlayerDO playerDO : playerDOS) {
+            if (gameBO.getSmallBlindPosition().equals(playerDO.getSeatNo())) {
+                bet(playerDO.getId(), null, HoldemPlayerAction.BET_SMALL_BLIND);
+                break;
+            }
+        }
+
+        // 大盲
+        for (PlayerDO playerDO : playerDOS) {
+            if (gameBO.getBigBlindPosition().equals(playerDO.getSeatNo())) {
+                bet(playerDO.getId(), null, HoldemPlayerAction.BET_BIG_BLIND);
+                break;
+            }
+        }
+    }
+
+    /**
+     * 有比较多冗余IO，先这样写，后续再考虑优化
+     * @param playerId
+     * @param amount
+     * @param playerAction
+     * @return
+     */
+    @Transactional(rollbackFor = Throwable.class)
+    public void bet(Long playerId, BigDecimal amount, HoldemPlayerAction playerAction) {
+        // TODO: 前置检查，是否fold等，座位号判断
+
+        PlayerDO playerDO = playerRepository.getById(playerId);
+        HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
+
+        GameDO gameDO = gameRepository.getById(playerDO.getGameId());
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+
+        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
+        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+
+        // 前注
+        switch (playerAction) {
+            case ANTE: amount = tableRuleBO.getAnte(); break;
+            case BET_SMALL_BLIND: amount = tableRuleBO.getSmallBlindAmount(); break;
+            case BET_BIG_BLIND: amount = tableRuleBO.getBigBlindAmount(); break;
+            // TODO: 其它类型
+        }
+
+        // 新增相应action
+        PlayerActionDO playerActionDO = new PlayerActionDO();
+        playerActionDO.setPlayerId(playerId);
+        playerActionDO.setTableId(playerDO.getTableId());
+        playerActionDO.setOpChipAmount(amount);
+        playerActionDO.setTableAction(TableAction.PLAYER_ACTION.getCode());
+        playerActionDO.setStatus(PlayerActionStatus.NEW.getCode());
+        playerActionDO.setBeforePlayerChipAmount(playerDO.getChipAmount());
+        playerActionDO.setAfterPlayerChipAmount(playerDO.getChipAmount().subtract(amount));
+        HoldemPlayerActionBO playerActionBO = new HoldemPlayerActionBO();
+        playerActionBO.setAction(playerAction.getCode());
+        playerActionBO.setGameStage(gameBO.getCurrentStage());
+        playerActionBO.setBeforeGameBet(gameBO.getPot());
+        playerActionBO.setAfterGameBet(gameBO.getPot().add(amount));
+        playerActionDO.setBizValue(JacksonUtils.toJsonString(playerActionBO));
+        playerActionRepository.save(playerActionDO);
+
+        AssertUtils.isTrue(playerDO.getChipAmount().compareTo(amount) > 0, IResponseStatusMsg.APIEnum.BET_ERROR);
+        playerBO.setCurrentBet(playerBO.getCurrentBet().add(amount));
+        playerDO.setChipAmount(playerDO.getChipAmount().subtract(amount));
+        playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
+        playerRepository.updateById(playerDO);
+
+        // 座位号转移
+        List<PlayerDO> playerDOS = playerRepository.listByTableIdAndStatus(playerDO.getTableId(), PlayerStatus.ONLINE.getCode());
+        gameBO.setCurSeatNo(nextActPlayerSeatNo(playerDOS, gameBO.getCurSeatNo()));
+        gameBO.setPot(gameBO.getPot().add(amount));
+        gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
+        gameRepository.updateById(gameDO);
+    }
+
+    /**
+     * 下一个行动玩家座位号
+     * 先去掉 fold，all in 玩家
+     * @return
+     */
+    private Integer nextActPlayerSeatNo(List<PlayerDO> playerDOS, Integer curSeatNo) {
+        // 可行动的座位号，去除 fold 和 all in 玩家
+        List<Integer> liveSeatNos = playerDOS.stream().filter(o -> {
+            HoldemPlayerBO playerBO = JacksonUtils.parseObject(o.getBizValue(), HoldemPlayerBO.class);
+            return playerBO.getFolded() != 0 && o.getChipAmount().compareTo(BigDecimal.ZERO) > 0;
+        }).map(PlayerDO::getSeatNo).collect(Collectors.toList());
+
+        // todo: 这里有没有可能死循环
+        while (true) {
+            curSeatNo = curSeatNo % 8 + 1;
+            if (liveSeatNos.contains(curSeatNo)) {
+                return curSeatNo;
+            }
+        }
     }
 }

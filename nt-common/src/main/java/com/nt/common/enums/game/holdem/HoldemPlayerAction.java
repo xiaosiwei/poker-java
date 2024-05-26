@@ -8,11 +8,14 @@ import java.util.Arrays;
 @Getter
 public enum HoldemPlayerAction {
     CHECK(0, "CHECK"),
-    BET(1, "BET"),
-    CALL(2, "CALL"),
-    RAISE(3, "CALL"),
-    FOLD(4, "FOLD"),
-    ALL_IN(5, "ALL IN")
+    ANTE(1, "ANTE"),
+    BET(2, "BET"),
+    BET_SMALL_BLIND(3, "SMALL BLIND"),
+    BET_BIG_BLIND(4, "BIG BLIND"),
+    CALL(5, "CALL"),
+    RAISE(6, "RAISE"),
+    FOLD(7, "FOLD"),
+    ALL_IN(8, "ALL IN")
     ;
     private Integer code;
 

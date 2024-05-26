@@ -1,7 +1,7 @@
 package com.nt.demo.poker.model;
 
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
-import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.helper.HandEvaluator;
 import com.nt.helper.PokerHand;
 import lombok.Data;
@@ -21,7 +21,7 @@ public class Game {
     private int bigBlindPosition;
     private int currentBet;
     private int pot;
-    private HoldemGameStage currentStage;
+    private HoldemGameStageV1 currentStage;
     private int smallBlindAmount;
     private int bigBlindAmount;
     private int minBet;
@@ -33,7 +33,7 @@ public class Game {
         this.communityCards = new ArrayList<>();
         this.currentBet = 0;
         this.pot = 0;
-        this.currentStage = HoldemGameStage.PREFLOP;
+        this.currentStage = HoldemGameStageV1.PREFLOP;
         this.smallBlindAmount = smallBlindAmount;
         this.bigBlindAmount = bigBlindAmount;
         this.minBet = minBet;
@@ -103,21 +103,21 @@ public class Game {
     public void advanceStage() {
         switch (currentStage) {
             case PREFLOP:
-                currentStage = HoldemGameStage.FLOP.FLOP;
+                currentStage = HoldemGameStageV1.FLOP.FLOP;
                 communityCards.add(deck.remove(0));
                 communityCards.add(deck.remove(0));
                 communityCards.add(deck.remove(0));
                 break;
             case FLOP:
-                currentStage = HoldemGameStage.TURN;
+                currentStage = HoldemGameStageV1.TURN;
                 communityCards.add(deck.remove(0));
                 break;
             case TURN:
-                currentStage = HoldemGameStage.FLOP.RIVER;
+                currentStage = HoldemGameStageV1.FLOP.RIVER;
                 communityCards.add(deck.remove(0));
                 break;
             case RIVER:
-                currentStage = HoldemGameStage.FLOP.SHOWDOWN;
+                currentStage = HoldemGameStageV1.FLOP.SHOWDOWN;
                 break;
         }
     }

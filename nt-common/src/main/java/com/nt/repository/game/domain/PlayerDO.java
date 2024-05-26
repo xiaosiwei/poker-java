@@ -37,9 +37,9 @@ public class PlayerDO extends BaseDO {
     @ApiModelProperty("参加的本桌游戏场次")
     private Integer tableGameRound;
     @ApiModelProperty("用户入池可用额度")
-    private BigDecimal chipAmount = BigDecimal.ZERO;
+    private BigDecimal chipAmount;
     @ApiModelProperty("用户入池总额度")
-    private BigDecimal totalChipAmount = BigDecimal.ZERO;
+    private BigDecimal totalChipAmount;
     @ApiModelProperty("座位号")
     private Integer seatNo;
     /**

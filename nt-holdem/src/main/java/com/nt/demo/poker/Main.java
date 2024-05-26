@@ -1,6 +1,6 @@
 package com.nt.demo.poker;
 
-import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.demo.poker.model.*;
 
 import java.util.ArrayList;
@@ -43,12 +43,12 @@ public class Main {
                 game.placeBlinds();
 
                 // Simulate betting rounds and card dealing stages
-                while (game.getCurrentStage() != HoldemGameStage.SHOWDOWN) {
+                while (game.getCurrentStage() != HoldemGameStageV1.SHOWDOWN) {
                     System.out.println("\n" + game.getCurrentStage() + " betting round:");
                     game.nextBettingRound();
                     game.advanceStage();
 
-                    if (game.getCurrentStage() != HoldemGameStage.SHOWDOWN) {
+                    if (game.getCurrentStage() != HoldemGameStageV1.SHOWDOWN) {
                         System.out.println("Community Cards: " + game.getCommunityCards());
                     }
                 }

@@ -92,6 +92,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
         ERROR_PAY_PWD(5006, "Pay password is not correct!!!"),
         GAME_RULE_INVALID(5007, "Invalid game rule!"),
         PLAYER_ACTION_CREATE_ERROR(5007, "Create player action error!"),
+        GAME_START_ERROR(5008, "Game start error!"),
+        BET_ERROR(5009, "BET ERROR!"),
 
         FUCK_MSG(9999, "FUCK!!!"),
         ;
