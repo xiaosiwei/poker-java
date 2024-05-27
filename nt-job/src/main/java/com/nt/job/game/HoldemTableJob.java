@@ -74,7 +74,7 @@ public class HoldemTableJob {
      */
     @Scheduled(cron = "0/1 * * * * ?")
     @Async("gameJobPool")
-    public void beginOneGame() {
+    public void startOneGame() {
         List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusListAndRoomType(
                 Lists.newArrayList(PlayerActionStatus.NEW.getCode(), PlayerActionStatus.NOTIFIED.getCode())
                 ,RoomType.HOLDEM.getCode());
