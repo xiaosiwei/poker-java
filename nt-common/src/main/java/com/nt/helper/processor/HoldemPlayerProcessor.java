@@ -38,6 +38,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     private GameRepository gameRepository;
     @Resource
     private TableRuleRepository tableRuleRepository;
+    @Resource
+    private HoldemGameProcessor holdemGameProcessor;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -163,7 +165,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         }
 
         createPlayerAction(playerDO, gameDO, BigDecimal.ZERO, HoldemPlayerAction.CHECK);
-        advanceSeat(playerDO, gameDO, null, HoldemPlayerAction.CHECK);
+        advance(playerDO, null, HoldemPlayerAction.CHECK);
     }
 
     /**
@@ -189,7 +191,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
         playerRepository.updateById(playerDO);
 
-        advanceSeat(playerDO, gameDO, null, HoldemPlayerAction.CHECK);
+        advance(playerDO, null, HoldemPlayerAction.CHECK);
     }
 
 
@@ -233,7 +235,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         playerRepository.updateById(playerDO);
 
         // 翻转座位
-        advanceSeat(playerDO, gameDO, amount, playerAction);
+        advance(playerDO, amount, playerAction);
     }
 
     private void createPlayerAction(PlayerDO playerDO, GameDO gameDO, BigDecimal opAmount, HoldemPlayerAction playerAction) {
@@ -257,13 +259,24 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     }
 
     /**
-     * 座位号转移，增加奖池
+     * 翻转座位号，翻转阶段
      * @param playerDO
-     * @param gameDO
      * @param betAmount
      * @param playerAction
      */
-    private void advanceSeat(PlayerDO playerDO, GameDO gameDO, BigDecimal betAmount, HoldemPlayerAction playerAction) {
+    private void advance(PlayerDO playerDO, BigDecimal betAmount, HoldemPlayerAction playerAction) {
+        advanceSeat(playerDO, betAmount, playerAction);
+        holdemGameProcessor.advanceGameStage(playerDO.getGameId());
+    }
+
+    /**
+     * 座位号转移，增加奖池
+     * @param playerDO
+     * @param betAmount
+     * @param playerAction
+     */
+    private void advanceSeat(PlayerDO playerDO, BigDecimal betAmount, HoldemPlayerAction playerAction) {
+        GameDO gameDO = gameRepository.getById(playerDO.getGameId());
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         // 座位号转移
         List<PlayerDO> playerDOS = playerRepository.listByTableIdAndStatus(playerDO.getTableId(), PlayerStatus.ONLINE.getCode());
@@ -278,6 +291,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.updateById(gameDO);
     }
+
 
     /**
      * 1. 是否弃权
@@ -304,7 +318,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         }
 
         // 比牌阶段不可操作
-        if (HoldemGameStage.SHOWDOWN.equals(gameBO.getCurrentStage())) {
+        if (HoldemGameStage.SHOWHAND.equals(gameBO.getCurrentStage())) {
             return false;
         }
 

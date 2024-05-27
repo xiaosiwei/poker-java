@@ -16,7 +16,7 @@ import javax.annotation.Resource;
 @Slf4j
 @RestController
 @RequestMapping("/api/game")
-@Api(value = "订单相关接口", tags = "Order")
+@Api(value = "游戏相关", tags = "Game")
 public class GameController {
     @Resource
     private TableFacade tableFacade;

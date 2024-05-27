@@ -6,6 +6,7 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.game.holdem.HoldemCardBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.res.Holdem.HoldemGameResVO;
+import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
@@ -14,6 +15,7 @@ import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,5 +112,49 @@ public class HoldemGameProcessor implements IGameProcessor {
         // 打乱牌组
         Collections.shuffle(deck);
         return deck;
+    }
+
+    /**
+     * 翻转阶段
+     * 1. 如果只有一个人，就结束游戏，等待结算
+     * 2. 当所有未fold和未掉线的人下注一样，就翻转到下一个阶段
+     * @param gameId
+     */
+    @Transactional(rollbackFor = Throwable.class)
+    public void advanceGameStage(Long gameId) {
+        GameDO gameDO = gameRepository.getById(gameId);
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+
+        List<HoldemPlayerResVO>  playerResVOS = holdemPlayerProcessor.buildPlayerResList(gameDO.getTableId());
+
+        // 计算未fold数，只有一个人就结束游戏，等待结算
+        Integer unFoldCnt = 0;
+        for (HoldemPlayerResVO playerResVO : playerResVOS) {
+            if (!BooleanUtils.toBoolean(playerResVO.getFolded())) {
+                unFoldCnt++;
+            }
+        }
+        if (unFoldCnt <= 1) {
+            closeGame(gameId);
+            return;
+        }
+
+        // 如果当前有人注额不一样，则不翻转
+        for (HoldemPlayerResVO playerResVO : playerResVOS) {
+            if (!BooleanUtils.toBoolean(playerResVO.getFolded())) {
+                if (playerResVO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) != 0) {
+                    return;
+                }
+            }
+        }
+
+        // 开始翻转至下一阶段
+        HoldemGameStage gameStage = HoldemGameStage.byCode(gameBO.getCurrentStage());
+
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public void closeGame(Long gameId) {
+
     }
 }
