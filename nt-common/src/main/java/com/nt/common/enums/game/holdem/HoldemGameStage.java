@@ -11,6 +11,7 @@ public enum HoldemGameStage {
     FLOP(2, "翻牌阶段"),
     TURN(3, "转牌阶段"),
     RIVER(4, "河牌阶段"),
+    SHOWDOWN(5, "比牌阶段"),
     ;
     private Integer code;
 
