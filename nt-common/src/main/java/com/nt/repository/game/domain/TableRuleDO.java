@@ -43,8 +43,17 @@ public class TableRuleDO extends BaseDO {
      */
     @ApiModelProperty("最小单次带入")
     private BigDecimal minBuyInAmount;
+
     @ApiModelProperty("最大单次带入")
     private BigDecimal maxBuyInAmount;
+
     @ApiModelProperty("业务数据")
     private String bizValue;
+
+    @ApiModelProperty("平台抽水比例")
+    private BigDecimal dividendRate;
+
+    @ApiModelProperty("最大抽水金额上限")
+    private BigDecimal maxDividendAmount;
+
 }

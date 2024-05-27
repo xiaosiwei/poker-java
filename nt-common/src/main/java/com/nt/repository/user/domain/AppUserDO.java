@@ -36,6 +36,9 @@ public class AppUserDO extends BaseDO {
     @ApiModelProperty("手机号码")
     private String mobile;
 
+    @ApiModelProperty("用户推荐链")
+    private String referChain;
+
     @ApiModelProperty("推荐人用户ID")
     private Long referUserId;
 
