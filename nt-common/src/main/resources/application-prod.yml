@@ -13,8 +13,8 @@ spring:
     open: true
     database: 1
     host: 127.0.0.1
-    port: 8199
-    password: Woshini@GG
+    port: 6666
+    password: Woshini@88
     connect-timeout: 10000
     timeout: 10000
     jedis:

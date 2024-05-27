@@ -12,14 +12,14 @@ spring:
   redis:
     open: true
     database: 3
-    host: 103.146.51.215
+    host: 103.146.159.28
     port: 6666
     password: Woshini@88
     connect-timeout: 10000
     timeout: 10000
     jedis:
       pool:
-        max-active: 500
+        max-active: 100
         max-wait: -1
         max-idle: 30
         min-idle: 10

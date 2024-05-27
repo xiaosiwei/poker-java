@@ -1,7 +1,7 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://103.146.159.28:3306/cds?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
+    url: jdbc:mysql://127.0.0.1:3306/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
     username: root
     password: Woshini@88
   druid:
@@ -19,10 +19,10 @@ spring:
     timeout: 10000
     jedis:
       pool:
-        max-active: 500
+        max-active: 100
         max-wait: -1
-        max-idle: 30
-        min-idle: 10
+        max-idle: 20
+        min-idle: 5
 mybatis-plus:
   mapper-locations: classpath*:mapper/*Mapper.xml
   configuration:
