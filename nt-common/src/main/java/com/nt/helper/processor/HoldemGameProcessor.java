@@ -150,7 +150,25 @@ public class HoldemGameProcessor implements IGameProcessor {
 
         // 开始翻转至下一阶段
         HoldemGameStage gameStage = HoldemGameStage.byCode(gameBO.getCurrentStage());
+        HoldemGameStage nextStage = gameStage.nextStage();
 
+        gameBO.setCurrentStage(nextStage.getCode());
+        // 翻牌
+        switch (nextStage) {
+            case FLOP:
+                gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
+                gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
+                gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
+                break;
+            case TURN:
+                gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
+                break;
+            case RIVER:
+                gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
+                break;
+        }
+        gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
+        gameRepository.updateById(gameDO);
     }
 
     @Transactional(rollbackFor = Throwable.class)
