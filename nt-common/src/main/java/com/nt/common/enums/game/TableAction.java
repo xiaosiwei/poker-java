@@ -10,7 +10,8 @@ import java.util.List;
 public enum TableAction {
     ENTER(1, "进入"),
     BUY_IN(2, "带入"),
-    PLAYER_ACTION(3, "游戏动作"),
+    OFFLINE(3, "掉线"),
+    PLAYER_ACTION(4, "游戏动作"),
     QUIT(9, "退出");
     private Integer code;
 
