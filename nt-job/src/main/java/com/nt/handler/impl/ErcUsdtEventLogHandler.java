@@ -123,7 +123,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         }
         //创建充值单
         userWalletChargeRepository.create(walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
-                values.getTransactionHash(), eventBO.getTo(), eventBO.getAmount());
+                values.getTransactionHash(), eventBO.getAmount());
         return true;
     }
 
