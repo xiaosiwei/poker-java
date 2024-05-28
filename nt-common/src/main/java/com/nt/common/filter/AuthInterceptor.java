@@ -1,12 +1,13 @@
 // Copyright (C) 2023 Meituan
 // All rights reserved
-package com.nt.interceptor;
+package com.nt.common.filter;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.AuthCache;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.common.filter.AuthRequired;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.ServletUtils;
@@ -36,11 +37,11 @@ public class AuthInterceptor implements Ordered {
     @Resource
     private AuthCache authCache;
 
-    @Pointcut("within(@com.nt.interceptor.AuthRequired *)")
+    @Pointcut("within(@com.nt.common.filter.AuthRequired *)")
     public void beanAnnotatedWith() {
     }
 
-    @Pointcut("@annotation(com.nt.interceptor.AuthRequired)")
+    @Pointcut("@annotation(com.nt.common.filter.AuthRequired)")
     public void methodAnnotatedWith() {
     }
 
