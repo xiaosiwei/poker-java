@@ -1,17 +1,21 @@
 package com.nt.service.impl;
 
 import com.nt.common.enums.TelegramLanguageTypeEnum;
+import com.nt.common.enums.UserConfigType;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramService;
+import com.nt.service.AppUserConfigService;
+import com.nt.service.AppUserDividendConfService;
 import com.nt.service.AppUserService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,6 +26,12 @@ public class AppTelegramServiceImpl implements AppTelegramService {
 
     @Resource
     private AppUserService appUserService;
+
+    @Resource
+    private AppUserConfigService userConfigService;
+
+    @Resource
+    private AppUserDividendConfService userDividendConfService;
 
 
     @Override
@@ -38,6 +48,9 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             }
             //创建用户
             AppUserDO userDO = appUserService.createUser(referUserId, telegramUserId, nick);
+            //创建用户分红配置
+            BigDecimal defRate = userConfigService.getBigDecimal(botDO.getUserId(), UserConfigType.DEF_USER_DIVIDEND_RATE);
+            userDividendConfService.create(userDO, defRate);
             //创建配置
             AppTelegramConfigDO saveConfigDO = new AppTelegramConfigDO();
             saveConfigDO.setTelegramUserId(telegramUserId);

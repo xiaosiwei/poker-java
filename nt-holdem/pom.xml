@@ -52,7 +52,7 @@
     </profiles>
 
     <build>
-        <finalName>nt-telegram</finalName>
+        <finalName>nt-holdem</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

@@ -8,6 +8,7 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserService;
 import com.nt.utils.PasswordEncryptor;
 import com.nt.utils.RandomCodeUtils;
+import com.nt.utils.ReferUserUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -29,7 +30,15 @@ public class AppUserServiceImpl implements AppUserService {
     @Override
     public AppUserDO createUser(Long referUserId, Long telegramUserId, String name) {
         AppUserDO userDO = new AppUserDO();
+
+        AppUserDO referUserDO = userRepository.getById(referUserId);
+
+        if (null == referUserDO) {
+            throw new IllegalArgumentException("invalid referUserId!!!!!");
+        }
+
         userDO.setReferUserId(referUserId);
+        userDO.setReferChain(ReferUserUtils.buildReferChain(referUserDO));
         userDO.setTelegramUserId(telegramUserId);
         userDO.setUserType(UserTypeEnum.NORMAL.code());
         userDO.setReferCode(getReferCode());
