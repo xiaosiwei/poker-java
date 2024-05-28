@@ -1,4 +1,4 @@
-package com.nt.interceptor;
+package com.nt.common.filter;
 
 import com.nt.common.enums.UserTypeEnum;
 
