@@ -31,4 +31,8 @@ public enum HoldemGameStage {
         return Arrays.stream(HoldemGameStage.values()).filter(en -> en.code.equals(code))
                 .findFirst().orElse(null);
     }
+
+    public HoldemGameStage nextStage() {
+        return byCode(this.ordinal() + 1);
+    }
 }
