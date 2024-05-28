@@ -1,12 +1,11 @@
 package com.nt.helper.processor;
 
 import com.google.common.collect.Lists;
-import com.nt.common.enums.game.PlayerActionStatus;
 import com.nt.common.enums.game.PlayerStatus;
-import com.nt.common.enums.game.TableAction;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
@@ -29,8 +28,6 @@ import java.util.stream.Collectors;
 @Component
 public class HoldemPlayerProcessor implements IPlayerProcessor {
     @Resource
-    private PlayerActionRepository playerActionRepository;
-    @Resource
     private TableRepository tableRepository;
     @Resource
     private PlayerRepository playerRepository;
@@ -40,6 +37,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     private TableRuleRepository tableRuleRepository;
     @Resource
     private HoldemGameProcessor holdemGameProcessor;
+    @Resource
+    private PlayerActionHelper playerActionHelper;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -164,7 +163,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             return;
         }
 
-        createPlayerAction(playerDO, gameDO, BigDecimal.ZERO, HoldemPlayerAction.CHECK);
+        playerActionHelper.createPlayerAction(playerDO.getId(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
         advance(playerDO, null, HoldemPlayerAction.CHECK);
     }
 
@@ -184,7 +183,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             return;
         }
 
-        createPlayerAction(playerDO, gameDO, BigDecimal.ZERO, HoldemPlayerAction.CHECK);
+        playerActionHelper.createPlayerAction(playerId, BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
 
         // 更新player状态为fold
         playerBO.setFolded(1);
@@ -225,7 +224,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         }
 
         // 新增相应action
-        createPlayerAction(playerDO,gameDO, amount, playerAction);
+        playerActionHelper.createPlayerAction(playerId, amount, null, playerAction.getCode());
 
         // 更新 player相关数据
         AssertUtils.isTrue(playerDO.getChipAmount().compareTo(amount) > 0, IResponseStatusMsg.APIEnum.BET_ERROR);
@@ -236,26 +235,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
 
         // 翻转座位
         advance(playerDO, amount, playerAction);
-    }
-
-    private void createPlayerAction(PlayerDO playerDO, GameDO gameDO, BigDecimal opAmount, HoldemPlayerAction playerAction) {
-        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-        // 新增相应action
-        PlayerActionDO playerActionDO = new PlayerActionDO();
-        playerActionDO.setPlayerId(playerDO.getId());
-        playerActionDO.setTableId(playerDO.getTableId());
-        playerActionDO.setOpChipAmount(opAmount);
-        playerActionDO.setTableAction(TableAction.PLAYER_ACTION.getCode());
-        playerActionDO.setStatus(PlayerActionStatus.NEW.getCode());
-        playerActionDO.setBeforePlayerChipAmount(playerDO.getChipAmount());
-        playerActionDO.setAfterPlayerChipAmount(playerDO.getChipAmount().subtract(opAmount));
-        HoldemPlayerActionBO playerActionBO = new HoldemPlayerActionBO();
-        playerActionBO.setAction(playerAction.getCode());
-        playerActionBO.setGameStage(gameBO.getCurrentStage());
-        playerActionBO.setBeforeGameBet(gameBO.getPot());
-        playerActionBO.setAfterGameBet(gameBO.getPot().add(opAmount));
-        playerActionDO.setBizValue(JacksonUtils.toJsonString(playerActionBO));
-        playerActionRepository.save(playerActionDO);
     }
 
     /**

@@ -18,7 +18,7 @@ public class TableDO extends BaseDO {
     @ApiModelProperty("房间id，即游戏类型id")
     private Long roomId;
     @ApiModelProperty("冗余roomType")
-    private Long roomType;
+    private Integer roomType;
     @ApiModelProperty("桌号号，为了好看")
     private Integer tableNo;
     @ApiModelProperty("当前桌游戏场次")

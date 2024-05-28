@@ -1,8 +1,10 @@
 package com.nt.helper.processor;
 
 import com.google.common.collect.Lists;
+import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.helper.GameHelper;
 import com.nt.model.bo.game.holdem.HoldemCardBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.res.Holdem.HoldemGameResVO;
@@ -36,6 +38,8 @@ public class HoldemGameProcessor implements IGameProcessor {
     private PlayerRepository playerRepository;
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
+    @Resource
+    private GameHelper gameHelper;
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
@@ -61,6 +65,17 @@ public class HoldemGameProcessor implements IGameProcessor {
 
         // 初始化玩家: 模拟玩家投注，前注、大小盲
         holdemPlayerProcessor.initGamePlayers(newGame, playerDOS, tableRuleResVO, gameBO);
+    }
+
+    /**
+     * 关闭游戏、结算，并返回BO
+     * @param gameDO
+     * @return
+     */
+    @Override
+    public String closeGame(GameDO gameDO) {
+        // TODO
+        return "";
     }
 
     /**
@@ -135,14 +150,15 @@ public class HoldemGameProcessor implements IGameProcessor {
             }
         }
         if (unFoldCnt <= 1) {
-            closeGame(gameId);
+            gameHelper.closeGame(gameId);
             return;
         }
 
-        // 如果当前有人注额不一样，则不翻转
+        // 如果当前有人注额不一样(且不为ALL IN)，则不翻转
         for (HoldemPlayerResVO playerResVO : playerResVOS) {
             if (!BooleanUtils.toBoolean(playerResVO.getFolded())) {
-                if (playerResVO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) != 0) {
+                if (playerResVO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) != 0
+                        && playerResVO.getChipAmount().compareTo(BigDecimal.ZERO) > 0) {
                     return;
                 }
             }
@@ -169,10 +185,5 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
         gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.updateById(gameDO);
-    }
-
-    @Transactional(rollbackFor = Throwable.class)
-    public void closeGame(Long gameId) {
-
     }
 }

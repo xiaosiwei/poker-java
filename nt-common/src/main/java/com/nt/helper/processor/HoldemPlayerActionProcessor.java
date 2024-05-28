@@ -1,16 +1,20 @@
 package com.nt.helper.processor;
 
 import com.google.common.collect.Lists;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
 import com.nt.model.res.Holdem.HoldemPlayerActionResVO;
 import com.nt.repository.game.PlayerActionRepository;
+import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerActionDO;
+import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Component
@@ -38,5 +42,18 @@ public class HoldemPlayerActionProcessor implements IPlayerActionProcessor {
         }
 
         return result;
+    }
+
+    @Override
+    public String createPlayerActionBO(PlayerDO playerDO, GameDO gameDO, Integer playerAction, BigDecimal opAmount) {
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+
+        HoldemPlayerActionBO playerActionBO = new HoldemPlayerActionBO();
+        playerActionBO.setAction(playerAction);
+        playerActionBO.setGameStage(gameBO.getCurrentStage());
+        playerActionBO.setBeforeGameBet(gameBO.getPot());
+        playerActionBO.setAfterGameBet(gameBO.getPot().add(opAmount));
+
+        return JacksonUtils.toJsonString(gameBO);
     }
 }
