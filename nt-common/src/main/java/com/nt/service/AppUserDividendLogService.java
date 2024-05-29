@@ -1,9 +1,8 @@
 package com.nt.service;
 
-import com.nt.repository.user.domain.AppUserDO;
-import com.nt.repository.user.domain.AppUserDividendConfDO;
+import com.nt.common.enums.DividendLogStatus;
+import com.nt.repository.user.domain.AppUserDividendLogDO;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -11,5 +10,11 @@ import java.util.List;
  * @Date 2024/5/27
  **/
 public interface AppUserDividendLogService {
+
+    void saveBatch(List<AppUserDividendLogDO> dividendLogList);
+
+    List<AppUserDividendLogDO> listByStatus(DividendLogStatus status, int limit);
+
+    void updateById(AppUserDividendLogDO updateLog);
 
 }

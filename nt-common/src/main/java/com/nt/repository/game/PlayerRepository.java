@@ -3,6 +3,7 @@ package com.nt.repository.game;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.repository.game.domain.PlayerDO;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface PlayerRepository extends IService<PlayerDO> {
@@ -17,4 +18,10 @@ public interface PlayerRepository extends IService<PlayerDO> {
     List<PlayerDO> listByTableIdAndStatus(Long tableId, Integer status);
 
     PlayerDO getOneByUserIdAndGameId(Long userId, Long gameId);
+
+    List<PlayerDO> listByGameId(Long gameId);
+
+    boolean addChipAmount(Long playerId, BigDecimal amount);
+
+    boolean subChipAmount(Long playerId, BigDecimal amount);
 }

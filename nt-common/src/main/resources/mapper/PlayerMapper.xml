@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nt.repository.game.mapper.PlayerMapper">
+
+    <update id="addChipAmount">
+        UPDATE nt_game_player SET chip_amount = chip_amount + #{amount} WHERE id = #{playerId};
+    </update>
+
+    <update id="subChipAmount">
+        UPDATE nt_game_player SET chip_amount = chip_amount - #{amount} WHERE id = #{playerId} AND chip_amount >= #{amount};
+    </update>
+
+</mapper>
