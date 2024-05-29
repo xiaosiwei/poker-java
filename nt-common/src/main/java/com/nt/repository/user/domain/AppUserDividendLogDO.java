@@ -19,6 +19,9 @@ import java.math.BigDecimal;
 @ApiModel(value = "AppUserDividendLogDO", description = "用户分红日志")
 public class AppUserDividendLogDO extends BaseDO {
 
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
+
     @ApiModelProperty("用户ID")
     private Long fromUserId;
 

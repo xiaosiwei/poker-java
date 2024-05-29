@@ -7,5 +7,5 @@ import com.nt.repository.game.domain.TableDO;
 public interface IGameProcessor {
     void startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO);
 
-    String closeGame(GameDO gameDO);
+    void closeGame(GameDO gameDO);
 }

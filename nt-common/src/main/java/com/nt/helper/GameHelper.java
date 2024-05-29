@@ -36,9 +36,6 @@ public class GameHelper {
         GameDO gameDO = gameRepository.getById(gameId);
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
         IGameProcessor gameProcessor = gameProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
-
-        gameDO.setStatus(GameStatus.CLOSE.getCode());
-        gameDO.setBizValue(gameProcessor.closeGame(gameDO));
-        gameRepository.updateById(gameDO);
+        gameProcessor.closeGame(gameDO);
     }
 }

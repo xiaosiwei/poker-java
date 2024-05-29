@@ -28,7 +28,10 @@ public enum WalletBizTypeEnum {
     RECV_COIN(14, OpType.ADD, "收到赠予"),
 
     BUY_IN(15, OpType.SUB, "带入"),
+
     HOLDEM_SETTLEMENT(16, OpType.ADD, "德州结算"),
+
+    DIVIDEND(17, OpType.ADD, "分成"),
     ;
 
     private final Integer code;

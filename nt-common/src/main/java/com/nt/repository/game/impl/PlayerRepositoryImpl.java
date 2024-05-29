@@ -13,6 +13,7 @@ import com.nt.repository.game.mapper.RoomMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Repository
@@ -56,5 +57,22 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
         wrapper.eq(PlayerDO::getTableId, tableId);
         wrapper.eq(PlayerDO::getStatus, status);
         return list(wrapper);
+    }
+
+    @Override
+    public List<PlayerDO> listByGameId(Long gameId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getGameId, gameId);
+        return list(wrapper);
+    }
+
+    @Override
+    public boolean addChipAmount(Long playerId, BigDecimal amount) {
+        return baseMapper.addChipAmount(playerId, amount) > 0;
+    }
+
+    @Override
+    public boolean subChipAmount(Long playerId, BigDecimal amount) {
+        return baseMapper.subChipAmount(playerId, amount) > 0;
     }
 }
