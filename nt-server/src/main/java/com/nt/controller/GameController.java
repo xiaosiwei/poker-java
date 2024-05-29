@@ -1,5 +1,7 @@
 package com.nt.controller;
 
+import com.nt.common.enums.UserTypeEnum;
+import com.nt.common.filter.AuthRequired;
 import com.nt.facade.TableFacade;
 import com.nt.model.req.game.BuyInCreateReqVO;
 import com.nt.model.req.game.TableActionReqVO;
@@ -22,6 +24,7 @@ public class GameController {
     private TableFacade tableFacade;
     @PostMapping("/table/buyIn")
     @ApiOperation(value = "用户加入桌子")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public Boolean buyIn(@RequestBody BuyInCreateReqVO request) {
         // TODO: 用户相关
         return tableFacade.buyIn(request);
