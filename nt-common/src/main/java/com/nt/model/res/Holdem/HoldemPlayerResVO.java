@@ -1,7 +1,7 @@
 package com.nt.model.res.Holdem;
 
 import com.nt.common.enums.game.PlayerStatus;
-import com.nt.model.bo.game.holdem.HoldemCardBO;
+import com.nt.model.bo.game.Card;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -48,7 +48,7 @@ public class HoldemPlayerResVO {
     @ApiModelProperty("是否弃权 0:没弃权；1:弃权")
     private Integer folded;
     @ApiModelProperty("持卡")
-    private List<HoldemCardBO> holdCards;
+    private List<Card> holdCards;
     @ApiModelProperty("持卡数: 如果holdCards为空，但此字段值为2，则给展示2张")
     private Integer holdCardNum;
     @ApiModelProperty("当前总注额")

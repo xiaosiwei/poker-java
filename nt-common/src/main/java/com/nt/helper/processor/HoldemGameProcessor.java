@@ -9,12 +9,10 @@ import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
 import com.nt.helper.GameHelper;
-import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.PlayerActionBO;
-import com.nt.model.bo.game.holdem.HoldemCardBO;
+import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerBO;
 import com.nt.model.res.Holdem.HoldemGameResVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
@@ -122,7 +120,7 @@ public class HoldemGameProcessor implements IGameProcessor {
             Map<Long, BigDecimal> backAmountMap = this.calculateAndReturnBackAmount(chipAmountMap, allinActionList, gameBO.getWinnerPlayerId());
             //计算应该分红的金额
             TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(gameDO.getTableId());
-            Map<Long, BigDecimal> dividendMap  = this.calculateDividend(tableRuleDO, chipAmountMap);
+            Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, chipAmountMap);
 
             if (null != insurPlayerId) {
                 //投保用户计算是否需要退,需要退则加入到backAmountMap
@@ -152,7 +150,7 @@ public class HoldemGameProcessor implements IGameProcessor {
             List<PlayerDO> playerList = playerRepository.listByIds(dividendMap.keySet());
             // playerId -> userId
             Map<Long, Long> playerIdUserIdMap = CollectionUtils.isEmpty(playerList) ? new HashMap<>()
-                    :playerList.stream().collect(Collectors.toMap(PlayerDO::getId, PlayerDO::getUserId));
+                    : playerList.stream().collect(Collectors.toMap(PlayerDO::getId, PlayerDO::getUserId));
             if (!dividendMap.isEmpty()) {
 
                 RoomDO roomDO = roomRepository.getById(gameDO.getRoomId());
@@ -291,11 +289,11 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
     }
 
-    private List<HoldemCardBO> initializeDeck() {
-        List<HoldemCardBO> deck = new ArrayList<>();
-        for (HoldemCardBO.Suit suit : HoldemCardBO.Suit.values()) {
-            for (HoldemCardBO.Rank rank : HoldemCardBO.Rank.values()) {
-                deck.add(new HoldemCardBO(rank, suit));
+    private List<Card> initializeDeck() {
+        List<Card> deck = new ArrayList<>();
+        for (Card.Suit suit : Card.Suit.values()) {
+            for (Card.Rank rank : Card.Rank.values()) {
+                deck.add(new Card(rank, suit));
             }
         }
 
@@ -358,6 +356,9 @@ public class HoldemGameProcessor implements IGameProcessor {
             case RIVER:
                 gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
                 break;
+            case SHOWHAND:
+                // TODO: 2024/5/31 待实现
+
         }
         gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.updateById(gameDO);

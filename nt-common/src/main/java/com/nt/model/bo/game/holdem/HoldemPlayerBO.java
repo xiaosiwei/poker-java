@@ -1,7 +1,7 @@
 package com.nt.model.bo.game.holdem;
 
-import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.AbstractPlayerBO;
+import com.nt.model.bo.game.Card;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -13,7 +13,7 @@ public class HoldemPlayerBO extends AbstractPlayerBO {
     @ApiModelProperty("是否弃权 0:没弃权；1:弃权")
     private Integer folded;
     @ApiModelProperty("持卡")
-    private List<HoldemCardBO> holdCards;
+    private List<Card> holdCards;
     @ApiModelProperty("当前总注额")
     private BigDecimal currentBet;
 }
