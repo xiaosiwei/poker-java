@@ -11,15 +11,16 @@ import com.nt.facade.DividendFacade;
 import com.nt.helper.GameHelper;
 import com.nt.model.bo.PlayerActionBO;
 import com.nt.model.bo.game.Card;
-import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
+import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.HoldemGameResVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.HandEvaluator;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -93,91 +95,173 @@ public class HoldemGameProcessor implements IGameProcessor {
     @Transactional(rollbackFor = Throwable.class)
     public void closeGame(GameDO gameDO) {
         if (gameRepository.updateStatus(gameDO.getId(), gameDO.getStatus(), GameStatus.DIVIDED.getCode())) {
-
             HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-
             List<PlayerActionBO<HoldemPlayerActionBO>> actionList = playerActionRepository.listBOByGameId(gameDO.getId(), HoldemPlayerActionBO.class);
-
-            //ALL IN 数据
-            List<PlayerActionBO<HoldemPlayerActionBO>> allinActionList = actionList.stream()
-                    .filter(bo -> null != bo.getActionBO() && HoldemPlayerAction.ALL_IN.equalByCode(bo.getActionBO().getAction()))
-                    .collect(Collectors.toList());
-            //剔除ALL IN 数据
-            if (CollectionUtils.isNotEmpty(allinActionList)) {
-                actionList.removeAll(allinActionList);
-            }
-            //保险动作
+            //保险动作先过滤掉
             PlayerActionBO<HoldemPlayerActionBO> insurAction = actionList.stream()
                     .filter(bo -> null != bo.getActionBO() && HoldemPlayerAction.BUY_INSUR.equalByCode(bo.getActionBO().getAction()))
                     .findAny().orElse(null);
             Long insurPlayerId = null == insurAction ? null : insurAction.getPlayerId();
-            if (null != insurPlayerId) {
+            if (null != insurPlayerId) { //剔除保险动作
                 actionList.remove(insurAction);
             }
-            // ALL IN之外，用户所有注额 (playerId -> amount)
-            Map<Long, BigDecimal> chipAmountMap = this.calculate(actionList);
-            // all in 情况下可能产生退款 (playerId -> amount), 将ALL IN实际的注额加入到chipAmountMap
-            Map<Long, BigDecimal> backAmountMap = this.calculateAndReturnBackAmount(chipAmountMap, allinActionList, gameBO.getWinnerPlayerId());
-            //计算应该分红的金额
-            TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(gameDO.getTableId());
-            Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, chipAmountMap);
+            //本剧游戏奖池情况
+            List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(gameDO, actionList);
+            //分赃
+            this.doReward(gameDO, rewardList);
+        }
+    }
 
-            if (null != insurPlayerId) {
-                //投保用户计算是否需要退,需要退则加入到backAmountMap
-                this.calculate4Insur(chipAmountMap, backAmountMap, dividendMap, gameBO.getWinnerPlayerId(), insurPlayerId);
+    private void doReward(GameDO gameDO, List<HoldemGameRewardPoolBO> rewardList) {
+        //计算应该分红的金额
+        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(gameDO.getTableId());
+        Map<Long, BigDecimal> chipAmountMap = new HashMap<>();
+        for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
+            rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
+                if (chipAmountMap.containsKey(playerId)) {
+                    chipAmountMap.put(playerId, chipAmountMap.get(playerId).add(amount));
+                } else {
+                    chipAmountMap.put(playerId, amount);
+                }
+            });
+        }
+        Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, chipAmountMap);
+        //分红按照比例分摊到每个池子(HoldemGameRewardPoolBO.dividendAmount)
+        for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
+            rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
+                BigDecimal totalDividend = dividendMap.get(playerId);
+                if (null != totalDividend) {
+                    BigDecimal totalAmount = chipAmountMap.get(playerId);
+                    //分红金额求和
+                    BigDecimal dividend = amount.divide(totalAmount, 4, RoundingMode.UP)
+                            .multiply(totalDividend);
+                    rewardPoolBO.setDividendAmount(rewardPoolBO.getDividendAmount().add(dividend));
+                }
+            });
+        }
+
+        Map<Long, BigDecimal> winnerAmountMap = new HashMap<>();
+
+        for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
+            List<Long> winnerPlayerIds = rewardPoolBO.getWinnerPlayerIds();
+            //平均奖励金额
+            BigDecimal avgAmount = rewardPoolBO.getAmount().subtract(rewardPoolBO.getDividendAmount())
+                    .divide(BigDecimal.valueOf(winnerPlayerIds.size()), 4, RoundingMode.DOWN);
+
+            for (Long playerId : winnerPlayerIds) {
+                if (winnerAmountMap.containsKey(playerId)) {
+                    winnerAmountMap.put(playerId, winnerAmountMap.get(playerId).add(avgAmount));
+                } else {
+                    winnerAmountMap.put(playerId, avgAmount);
+                }
             }
+        }
+        //给所有的胜利者分赃！！！
+        winnerAmountMap.forEach((playerId, amount) -> playerRepository.addChipAmount(playerId, amount));
+        //执行分佣逻辑
+        RoomDO roomDO = roomRepository.getById(gameDO.getRoomId());
+        List<PlayerDO> playerList = playerRepository.listByIds(dividendMap.keySet());
+        // playerId -> userId
+        Map<Long, Long> playerIdUserIdMap = CollectionUtils.isEmpty(playerList) ? new HashMap<>()
+                : playerList.stream().collect(Collectors.toMap(PlayerDO::getId, PlayerDO::getUserId));
+        dividendMap.forEach((playerId, amount) -> {
+            Long userId = playerIdUserIdMap.get(playerId);
+            dividendFacade.dividend(WalletTypeEnum.byCode(roomDO.getWalletType()), userId, amount, tableRuleDO.getDividendRate());
+        });
+    }
 
-            BigDecimal totalWin = BigDecimal.ZERO;
-            for (BigDecimal value : chipAmountMap.values()) {
-                totalWin = totalWin.add(value);
+    private List<HoldemGameRewardPoolBO> calculateRewardPool(GameDO gameDO, List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
+        //玩家本局对局结算情况
+        List<HoldemGamePlayerResBO> playerResList = this.calculate(actionList);
+
+        List<HoldemGameRewardPoolBO> resList = new ArrayList<>();
+        int poolNo = 1;
+        while (true) {
+            HoldemGameRewardPoolBO poolBO = new HoldemGameRewardPoolBO();
+            poolBO.setPoolNo(++poolNo);
+            HoldemGameRewardPoolBO rewardPoolBO = this.calculateRewardPool(playerResList, poolBO);
+            if (null == rewardPoolBO) {
+                break;
             }
+            resList.add(rewardPoolBO);
+        }
+        //计算出胜利者
+        this.calculateWinner(gameDO, resList);
+        return resList;
+    }
 
-            BigDecimal totalDividend = BigDecimal.ZERO;
-            for (BigDecimal value : dividendMap.values()) {
-                totalDividend = totalDividend.add(value);
-            }
+    private void calculateWinner(GameDO gameDO, List<HoldemGameRewardPoolBO> resList) {
 
-            BigDecimal realWin = totalWin.subtract(totalDividend);
-            //1.胜利者增加金额
-            playerRepository.addChipAmount(gameBO.getWinnerPlayerId(), realWin);
-            //2.ALL IN 多余部分退回 & 买保险还输了的傻子也要退
-            if (!backAmountMap.isEmpty()) {
-                backAmountMap.forEach((playerId, amount) -> {
-                    playerRepository.addChipAmount(playerId, amount);
-                });
-            }
-            //分红
-            List<PlayerDO> playerList = playerRepository.listByIds(dividendMap.keySet());
-            // playerId -> userId
-            Map<Long, Long> playerIdUserIdMap = CollectionUtils.isEmpty(playerList) ? new HashMap<>()
-                    : playerList.stream().collect(Collectors.toMap(PlayerDO::getId, PlayerDO::getUserId));
-            if (!dividendMap.isEmpty()) {
+        Set<Long> actPlayerIds = resList.stream().flatMap(obj -> obj.getPlayerIds().stream())
+                .collect(Collectors.toSet());
 
-                RoomDO roomDO = roomRepository.getById(gameDO.getRoomId());
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
-                BigDecimal dividendRate = tableRuleDO.getDividendRate();
-                dividendMap.forEach((playerId, amount) -> {
-                    Long userId = playerIdUserIdMap.get(playerId);
-                    dividendFacade.dividend(WalletTypeEnum.byCode(roomDO.getWalletType()), userId, amount, dividendRate);
-                });
+        List<PlayerDO> playerDOList = playerRepository.listByIds(actPlayerIds);
+        Map<Long, PlayerDO> playerMap = playerDOList.stream().collect(Collectors.toMap(PlayerDO::getId, play -> play));
+
+        HandEvaluator evaluator = new HandEvaluator();
+
+        for (HoldemGameRewardPoolBO rewardPoolBO : resList) {
+            if (rewardPoolBO.getPlayerIds().size() == 1) {
+                rewardPoolBO.setWinnerPlayerIds(rewardPoolBO.getPlayerIds());
+            } else {
+                Set<Long> winners = new HashSet<>();
+                HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerMap.get(rewardPoolBO.getPlayerIds().get(0)).getBizValue(), HoldemPlayerBO.class);
+                PokerHand maxHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
+                winners.add(rewardPoolBO.getPlayerIds().get(0));
+                for (int i = 1; i < rewardPoolBO.getPlayerIds().size(); i++) {
+                    PlayerDO playerDO = playerMap.get(rewardPoolBO.getPlayerIds().get(i));
+                    playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
+                    PokerHand curHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
+                    int res = maxHand.compareTo(curHand);
+                    if (res == 0) {
+                        winners.add(playerDO.getId());
+                    } else if (res < 0) {
+                        winners.clear();
+                        winners.add(playerDO.getId());
+                        maxHand = curHand;
+                    }
+                }
+                rewardPoolBO.setWinnerPlayerIds(new ArrayList<>(winners));
             }
         }
     }
 
-    private void calculate4Insur(Map<Long, BigDecimal> chipAmountMap, Map<Long, BigDecimal> backAmountMap,
-                                 Map<Long, BigDecimal> dividendMap,
-                                 Long winnerPlayerId, Long insurPlayerId) {
-        if (!winnerPlayerId.equals(insurPlayerId)) { //倒霉的小伙子上保险了还输了。。。
-            BigDecimal chipAmount = chipAmountMap.get(insurPlayerId);
-            BigDecimal dividendAmount = dividendMap.get(insurPlayerId);
-            dividendAmount = dividendAmount == null ? BigDecimal.ZERO : dividendAmount;
-            BigDecimal backAmount = backAmountMap.get(insurPlayerId);
-            backAmount = backAmount == null ? BigDecimal.ZERO : backAmount;
-            // 退回金额 = 实际投注金额 + 多余ALL IN 金额 - 抽水
-            backAmount = backAmount.add(chipAmount).subtract(dividendAmount);
-            backAmountMap.put(insurPlayerId, backAmount);
-            log.info("Game Close -> 计算保险失败金额，playerId={}, backAmount={}", insurPlayerId, backAmount);
+    private HoldemGameRewardPoolBO calculateRewardPool(List<HoldemGamePlayerResBO> playerResList, HoldemGameRewardPoolBO poolBO) {
+        log.info("Game Close -> 比赛结果计, playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+        //只处理金额大于0的数据
+        List<HoldemGamePlayerResBO> validList = playerResList.stream()
+                .filter(bo -> bo.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                .collect(Collectors.toList());
+
+        if (validList.isEmpty()) { //已经处理完成
+            return null;
         }
+        //金额从小到大排序
+        validList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
+        BigDecimal avgAmount = validList.get(0).getAmount();
+
+        for (HoldemGamePlayerResBO playerRes : validList) {
+            if (!playerRes.getIsFold()) { //玩家没有弃牌
+                poolBO.getPlayerIds().add(playerRes.getPlayerId());
+            }
+            //更新奖池金额
+            poolBO.setAmount(poolBO.getAmount().add(avgAmount));
+            //更新奖池中投注金额
+            BigDecimal chipAmount = poolBO.getAmountMap().get(playerRes.getPlayerId());
+            chipAmount = chipAmount == null ? BigDecimal.ZERO : chipAmount;
+            poolBO.getAmountMap().put(playerRes.getPlayerId(), chipAmount.add(avgAmount));
+            //更近原始统计数据金额
+            playerRes.setAmount(playerRes.getAmount().subtract(avgAmount));
+        }
+
+        // 没有参与比拼，则继续合并到下面的奖池
+        while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
+            log.info("Game Close -> 当前轮次没有找到参与者,继续计算 playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+            this.calculateRewardPool(playerResList, poolBO);
+        }
+        return poolBO;
     }
 
     private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, Map<Long, BigDecimal> chipAmountMap) {
@@ -193,62 +277,28 @@ public class HoldemGameProcessor implements IGameProcessor {
         return dividendMap;
     }
 
-    private Map<Long, BigDecimal> calculateAndReturnBackAmount(Map<Long, BigDecimal> chipAmountMap,
-                                                               List<PlayerActionBO<HoldemPlayerActionBO>> allinActionList,
-                                                               Long winnerPlayerId) {
-
-        if (CollectionUtils.isEmpty(allinActionList)) {
-            return new HashMap<>();
-        }
-
-        PlayerActionBO<HoldemPlayerActionBO> winnerAllInAction = allinActionList.stream()
-                .filter(act -> act.getPlayerId().equals(winnerPlayerId)).findFirst().orElse(null);
-
-        if (null == winnerAllInAction) {
-            throw new RuntimeException("no winner in all in action list, game has bug !!!!");
-        }
-
-        BigDecimal max = winnerAllInAction.getOpChipAmount();
-
-        Map<Long, BigDecimal> resMap = new HashMap<>();
-
-
-        for (PlayerActionBO<HoldemPlayerActionBO> action : allinActionList) {
-
-            if (!resMap.containsKey(action.getPlayerId())) {
-                resMap.put(action.getPlayerId(), BigDecimal.ZERO);
-            }
-
-            BigDecimal chipAmount = action.getOpChipAmount();
-            if (chipAmount.compareTo(max) > 0) {
-                //需要退回的金额 = 实际ALL IN金额 - 赢家ALL IN金额
-                resMap.put(action.getPlayerId(), chipAmount.subtract(max));
-                chipAmount = max;
-            }
-            //增加注额
-            chipAmountMap.put(action.getPlayerId(), resMap.get(action.getPlayerId()).add(chipAmount));
-        }
-        log.info("Game Close -> 包含ALL IN的投注计算结果为:{}", JSON.toJSONString(chipAmountMap));
-        log.info("Game Close -> 包含ALL IN的退回计算结果为:{}", JSON.toJSONString(resMap));
-        return resMap;
-    }
-
-    private Map<Long, BigDecimal> calculate(List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
-        Map<Long, BigDecimal> resMap = new HashMap<>();
+    private List<HoldemGamePlayerResBO> calculate(List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
+        Map<Long, HoldemGamePlayerResBO> resMap = new HashMap<>();
         if (CollectionUtils.isNotEmpty(actionList)) {
             for (PlayerActionBO<HoldemPlayerActionBO> action : actionList) {
-                if (null == action.getOpChipAmount() || BigDecimal.ZERO.compareTo(action.getOpChipAmount()) == 0) {
-                    continue;
-                }
-                if (resMap.containsKey(action.getPlayerId())) {
-                    resMap.put(action.getPlayerId(), resMap.get(action.getPlayerId()).add(action.getOpChipAmount()));
+                BigDecimal opChipAmount = null == action.getOpChipAmount() ? BigDecimal.ZERO : action.getOpChipAmount();
+                HoldemGamePlayerResBO resBO = resMap.get(action.getPlayerId());
+                if (null != resBO) {
+                    if (HoldemPlayerAction.FOLD.equalByCode(action.getActionBO().getAction())) {
+                        resBO.setIsFold(true);
+                    }
+                    resBO.setAmount(resBO.getAmount().add(opChipAmount));
                 } else {
-                    resMap.put(action.getPlayerId(), action.getOpChipAmount());
+                    resMap.put(action.getPlayerId(), HoldemGamePlayerResBO.builder()
+                            .isFold(HoldemPlayerAction.FOLD.equalByCode(action.getActionBO().getAction()))
+                            .playerId(action.getPlayerId())
+                            .amount(opChipAmount)
+                            .build());
                 }
             }
         }
-        log.info("Game Close -> 不包含ALL IN的分红计算结果为:{}", JSON.toJSONString(resMap));
-        return resMap;
+        log.info("Game Close -> 当前玩家结果计算为:{}", JSON.toJSONString(resMap));
+        return new ArrayList<>(resMap.values());
     }
 
     /**

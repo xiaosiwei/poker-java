@@ -1,4 +1,4 @@
-package com.nt.helper;
+package com.nt.utils;
 
 import com.nt.model.bo.game.Card;
 
