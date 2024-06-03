@@ -1,5 +1,6 @@
 package com.nt.demo.poker.model;
 
+import com.nt.model.bo.game.Card;
 import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;

@@ -2,8 +2,9 @@ package com.nt.demo.poker.model;
 
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.HoldemGameStageV1;
-import com.nt.helper.HandEvaluator;
-import com.nt.helper.PokerHand;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.PokerHand;
+import com.nt.model.bo.game.Card;
 import lombok.Data;
 
 import java.util.ArrayList;

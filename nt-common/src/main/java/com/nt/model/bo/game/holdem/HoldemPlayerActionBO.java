@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 @Data
 public class HoldemPlayerActionBO {
     /**
-     * @see HoldemGameStageV1
+     * @see com.nt.common.enums.game.holdem.HoldemGameStage
      */
     @ApiModelProperty("游戏轮次")
     private Integer gameStage;

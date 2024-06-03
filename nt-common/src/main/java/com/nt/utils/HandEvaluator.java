@@ -1,6 +1,6 @@
-package com.nt.helper;
+package com.nt.utils;
 
-import com.nt.demo.poker.model.Card;
+import com.nt.model.bo.game.Card;
 
 import java.util.ArrayList;
 import java.util.List;
