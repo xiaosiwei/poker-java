@@ -73,6 +73,7 @@ public class HoldemTableProcessor implements ITableProcessor {
                 sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
                 sendMessageReqVO.setBody(tableRes);
                 sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
+                BeehiveUtils.sendMsg(sendMessageReqVO); //发送wss消息
             }
         }
     }
