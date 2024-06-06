@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.processor.HoldemPlayerProcessor;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -33,17 +35,21 @@ public class HoldemPlayerFacade {
         AssertUtils.notNull(request.getGameId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
         GameDO gameDO = gameRepository.getById(request.getGameId());
-        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-
         PlayerDO playerDO = playerRepository.getOneByUserIdAndGameId(userId, gameDO.getId());
-        HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
-
-        // 先判断当前行动者是不是自己
-        if (gameBO.getCurSeatNo() != playerDO.getSeatNo()) {
-            return false;
-        }
-
         HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
 
+        switch (playerAction) {
+            case CHECK:
+                holdemPlayerProcessor.check(playerDO.getId());
+                break;
+            case FOLD:
+                holdemPlayerProcessor.fold(playerDO.getId());
+                break;
+            case CALL:
+            case RAISE:
+            case ALL_IN:
+                holdemPlayerProcessor.bet(playerDO.getId(), request.getAmount(), playerAction);
+        }
+        return true;
     }
 }

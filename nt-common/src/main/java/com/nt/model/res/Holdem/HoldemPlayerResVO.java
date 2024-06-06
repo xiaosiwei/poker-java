@@ -47,6 +47,8 @@ public class HoldemPlayerResVO {
     private BigDecimal chipAmount;
     @ApiModelProperty("是否弃权 0:没弃权；1:弃权")
     private Integer folded;
+    @ApiModelProperty("是否ALL-IN")
+    private Integer hasAllIn;
     @ApiModelProperty("持卡")
     private List<Card> holdCards;
     @ApiModelProperty("持卡数: 如果holdCards为空，但此字段值为2，则给展示2张")

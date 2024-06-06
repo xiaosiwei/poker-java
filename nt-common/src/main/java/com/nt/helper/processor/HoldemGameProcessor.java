@@ -364,30 +364,50 @@ public class HoldemGameProcessor implements IGameProcessor {
         GameDO gameDO = gameRepository.getById(gameId);
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
-        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.buildPlayerResList(gameDO.getTableId());
-
-        // 计算未fold数，只有一个人就结束游戏，等待结算
-        Integer unFoldCnt = 0;
-        for (HoldemPlayerResVO playerResVO : playerResVOS) {
-            if (!BooleanUtils.toBoolean(playerResVO.getFolded())) {
-                unFoldCnt++;
-            }
-        }
-        if (unFoldCnt <= 1) {
+        if (gameBO.getCurSeatNo().equals(-1)) { //-1 代表已经没有下一个玩家了，应该结束游戏
+            log.info("轮次翻转 -> 当前没有下一个玩家，结束游戏, gameId={}", gameId);
             gameHelper.closeGame(gameId);
             return;
         }
 
-        // 如果当前有人注额不一样(且不为ALL IN)，则不翻转
-        for (HoldemPlayerResVO playerResVO : playerResVOS) {
-            if (!BooleanUtils.toBoolean(playerResVO.getFolded())) {
-                if (playerResVO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) != 0
-                        && playerResVO.getChipAmount().compareTo(BigDecimal.ZERO) > 0) {
-                    return;
-                }
+        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.buildPlayerResList(gameDO.getTableId());
+        List<HoldemPlayerResVO> activePlayers = playerResVOS.stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
+                .collect(Collectors.toList());
+        // 计算未fold数，只有一个人就结束游戏，等待结算
+        if (activePlayers.isEmpty()) {
+            log.info("轮次翻转 -> 当前没有活跃玩家，结束游戏, gameId={}", gameId);
+            gameHelper.closeGame(gameId);
+            return;
+        }
+
+        if (activePlayers.size() == 1) { //仅剩余一个玩家
+            HoldemPlayerResVO activePlayer = activePlayers.get(0);
+            if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
+                log.info("轮次翻转 -> 当前仅剩一个活跃玩家，且没有进行下注, gameId={}, playerId={}", gameId, activePlayer.getId());
+                return;
+            } else {
+                log.info("轮次翻转 -> 当前仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", gameId, activePlayer.getId());
+                gameHelper.closeGame(gameId);
+                return;
             }
         }
 
+        // 如果当前有人注额不一样，则不进行翻转
+        for (HoldemPlayerResVO playerResVO : activePlayers) {
+            if (playerResVO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) != 0) {
+                log.info("轮次翻转 -> 存在玩家注额不相同，不进行轮次翻转, gameId={}", gameId);
+                return;
+            }
+        }
+
+        Integer nextStageStartSeatNo = this.getNextStageStartSeatNo(activePlayers, gameBO.getNextRoundStartSeatNo());
+
+        if (!nextStageStartSeatNo.equals(gameBO.getCurSeatNo())) { //下注人为下轮开始点，则需要进行翻转
+            log.info("轮次翻转 -> 玩家注额相同，但是还没有完成一圈,不进行翻转， gameId={}", gameId);
+            return;
+        }
         // 开始翻转至下一阶段
         HoldemGameStage gameStage = HoldemGameStage.byCode(gameBO.getCurrentStage());
         HoldemGameStage nextStage = gameStage.nextStage();
@@ -406,11 +426,22 @@ public class HoldemGameProcessor implements IGameProcessor {
             case RIVER:
                 gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
                 break;
-            case SHOWHAND:
-                // TODO: 2024/5/31 待实现
-
         }
         gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.updateById(gameDO);
+    }
+
+    private Integer getNextStageStartSeatNo(List<HoldemPlayerResVO> activePlayers, Integer nextRoundStartSeatNo) {
+        List<Integer> activeSeatNos = activePlayers.stream().map(HoldemPlayerResVO::getSeatNo).collect(Collectors.toList());
+        Integer nexStartSeatNo = nextRoundStartSeatNo;
+        while (true) {
+            nexStartSeatNo = nextRoundStartSeatNo + 1;
+            if (nexStartSeatNo > 8) {
+                nexStartSeatNo = 1;
+            }
+            if (activeSeatNos.contains(nexStartSeatNo)) {
+                return nexStartSeatNo;
+            }
+        }
     }
 }
