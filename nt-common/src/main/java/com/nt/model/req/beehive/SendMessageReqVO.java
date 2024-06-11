@@ -22,6 +22,12 @@ public class SendMessageReqVO {
     @ApiModelProperty("消息类型")
     private MsgTypeEnum msgType;
 
+    @ApiModelProperty("桌子ID")
+    private Long tableId;
+
+    @ApiModelProperty("消息序号，严格递增")
+    private Long serialNo;
+
     @ApiModelProperty("消息ID，唯一，做幂等用")
     private Long messageId;
 

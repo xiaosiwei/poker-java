@@ -1,6 +1,7 @@
 package com.nt.beehive.controller;
 
 import com.nt.beehive.service.BeehiveService;
+import com.nt.common.cache.CasCache;
 import com.nt.common.response.RespModel;
 import com.nt.model.req.beehive.CloseChannelReqVO;
 import com.nt.model.req.beehive.IsLiveReqVO;
@@ -28,6 +29,9 @@ public class BeehiveController {
     @Resource
     private BeehiveService beehiveService;
 
+    @Resource
+    private CasCache casCache;
+
     @PostMapping("/msg/send")
     @ApiOperation(value = "发送实时消息")
     public RespModel msgSend(@RequestBody SendMessageReqVO reqVO) {
@@ -35,6 +39,11 @@ public class BeehiveController {
         if (null == reqVO.getMessageId()) {
             reqVO.setMessageId(SimpleSnowflake.nextId());
         }
+
+        //设置消息序号
+        Long serialNo = casCache.increaseAndGet("TABLE_SERIAL_NO:" + reqVO.getTableId(), 1);
+        reqVO.setSerialNo(serialNo);
+        //发送消息
         beehiveService.msgSend(reqVO);
         return RespModel.success(null);
     }
