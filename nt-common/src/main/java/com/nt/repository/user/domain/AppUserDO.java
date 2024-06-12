@@ -27,6 +27,9 @@ public class AppUserDO extends BaseDO {
     @ApiModelProperty("用户名称")
     private String name;
 
+    /**
+     * @see com.nt.common.enums.UserTypeEnum
+     */
     @ApiModelProperty("用户类型")
     private Integer userType;
 
@@ -35,6 +38,9 @@ public class AppUserDO extends BaseDO {
 
     @ApiModelProperty("手机号码")
     private String mobile;
+
+    @ApiModelProperty("登陆账号")
+    private String account;
 
     @ApiModelProperty("用户推荐链")
     private String referChain;
