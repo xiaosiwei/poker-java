@@ -10,15 +10,9 @@ import lombok.Data;
 public class TableInfoResVO extends TableDO {
 
     @ApiModelProperty("桌子所有者昵称")
-    private Long ownerUserNick;
+    private String ownerName;
 
     @ApiModelProperty("桌子所有者头像")
-    private Long ownerUserAvatar;
-
-    @ApiModelProperty("当前人数")
-    private Integer curPlayerNum;
-
-    @ApiModelProperty("桌子总支持人数")
-    private Integer totalPlayer;
+    private String ownerAvatar;
 
 }

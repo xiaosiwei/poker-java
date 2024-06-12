@@ -1,0 +1,117 @@
+package com.nt.facade;
+
+import com.alibaba.fastjson2.JSON;
+import com.nt.common.enums.game.RoomType;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.req.game.TableListReqVO;
+import com.nt.model.res.GameInfoVO;
+import com.nt.model.res.Holdem.HoldemTableListResVO;
+import com.nt.model.res.HomeResVO;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.manage.AppNoticeRepository;
+import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.AppUserService;
+import com.nt.utils.JacksonUtils;
+import com.nt.utils.TableUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.Resource;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * @Author tutu
+ * @Date 2024/5/20
+ **/
+@Component
+@Slf4j
+public class HomeFacade {
+
+    @Resource
+    private AppNoticeRepository appNoticeRepository;
+
+    @Resource
+    private TableRepository tableRepository;
+
+    @Resource
+    private TableRuleRepository tableRuleRepository;
+
+    @Resource
+    private AppUserService userService;
+
+
+    public HomeResVO basic() {
+        HomeResVO resVO = new HomeResVO();
+        resVO.setNoticeList(appNoticeRepository.listShowHomeList());
+        List<GameInfoVO> roomList = new ArrayList<>();
+        for (RoomType value : RoomType.values()) {
+            GameInfoVO gameInfoVO = new GameInfoVO();
+            gameInfoVO.setRoomType(value.getCode());
+            gameInfoVO.setName(value.getMessage());
+            roomList.add(gameInfoVO);
+        }
+        resVO.setRoomList(roomList);
+        return resVO;
+    }
+
+    public List<HoldemTableListResVO> tableList(TableListReqVO reqVO) {
+
+        List<TableDO> tableDOList = tableRepository.list4Home(reqVO);
+        if (CollectionUtils.isEmpty(tableDOList)) {
+            return new ArrayList<>();
+        }
+
+        if (null != reqVO.getTableType()) {
+            tableDOList = tableDOList.stream().filter(rule -> {
+                HoldemTableBO tableBO = JacksonUtils.parseObject(rule.getBizValue(), HoldemTableBO.class);
+                return tableBO.getTableType().equals(reqVO.getTableType());
+            }).collect(Collectors.toList());
+        }
+
+        List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(tableDOList.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
+        if (null != reqVO.getGameScale()) {
+            ruleDOList = ruleDOList.stream().filter(rule -> reqVO.getGameScale().equals(rule.getGameScale()))
+                    .collect(Collectors.toList());
+        }
+
+        if (CollectionUtils.isEmpty(ruleDOList)) {
+            return new ArrayList<>();
+        }
+
+        List<Long> ownerUserIds = tableDOList.stream().map(TableDO::getOwnerUserId).collect(Collectors.toList());
+
+        Map<Long, AppUserDO> userMap = userService.mapByIds(ownerUserIds);
+
+        Map<Long, TableDO> tableDOMap = tableDOList.stream().collect(Collectors.toMap(TableDO::getId, table -> table));
+
+        //根据权重倒序排列
+        ruleDOList.sort(Comparator.comparing(TableRuleDO::getWeight).reversed());
+
+
+        List<HoldemTableListResVO> resList = new ArrayList<>();
+        for (TableRuleDO tableRuleDO : ruleDOList) {
+            TableDO tableDO = tableDOMap.get(tableRuleDO.getTableId());
+            if (null == tableDO) {
+                continue;
+            }
+            HoldemTableListResVO resVO = new HoldemTableListResVO();
+            BeanUtils.copyProperties(tableDO, resVO);
+            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDO));
+
+            AppUserDO owner = userMap.get(tableDO.getOwnerUserId());
+
+            if (null != owner) {
+                resVO.setOwnerAvatar(owner.getAvatar());
+                resVO.setOwnerName(owner.getName());
+            }
+            resList.add(resVO);
+        }
+        return resList;
+    }
+}

@@ -6,9 +6,7 @@ import com.nt.facade.HoldemPlayerFacade;
 import com.nt.facade.TableFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
-import com.nt.model.req.game.BuyInCreateReqVO;
-import com.nt.model.req.game.TableInfoReqVO;
-import com.nt.model.req.game.PlayerActionReqVO;
+import com.nt.model.req.game.*;
 import com.nt.model.res.Holdem.HoldemTableInfoResVO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
@@ -16,6 +14,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -59,8 +58,26 @@ public class HoldemPlayerController {
     @PostMapping("/table/buyIn")
     @ApiOperation(value = "用户行为-坐下")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void buyIn(@RequestBody BuyInCreateReqVO request) {
+    public void buyIn(@RequestBody BuyInReqVO request) {
+        CreateTableReqVO reqVO = new CreateTableReqVO();
+        BeanUtils.copyProperties(request, reqVO);
+        tableFacade.buyIn(reqVO);
+    }
+
+    @PostMapping("/table/create")
+    @ApiOperation(value = "用户行为-创建桌子")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public void buyIn(@RequestBody CreateTableReqVO request) {
         tableFacade.buyIn(request);
+    }
+
+    @PostMapping("/table/buyInWithPwd")
+    @ApiOperation(value = "用户行为-通过密码加入对局")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public void buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
+        CreateTableReqVO reqVO = new CreateTableReqVO();
+        BeanUtils.copyProperties(request, reqVO);
+        tableFacade.buyIn(reqVO);
     }
 
     @PostMapping("/tableInfo")

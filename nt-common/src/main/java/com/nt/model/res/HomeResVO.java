@@ -1,5 +1,6 @@
 package com.nt.model.res;
 
+import com.nt.repository.manage.domain.AppNoticeDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -17,10 +18,10 @@ import java.util.List;
 public class HomeResVO {
 
     @ApiModelProperty("顶部公告列表")
-    private List<NoticeInfoVO> noticeList;
+    private List<AppNoticeDO> noticeList;
 
 
-    @ApiModelProperty("游戏列表")
-    private List<GameInfoVO> gameList;
+    @ApiModelProperty("房间列表")
+    private List<GameInfoVO> roomList;
 
 }

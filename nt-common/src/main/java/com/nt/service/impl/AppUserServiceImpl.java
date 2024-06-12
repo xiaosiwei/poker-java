@@ -10,10 +10,14 @@ import com.nt.utils.PasswordEncryptor;
 import com.nt.utils.RandomCodeUtils;
 import com.nt.utils.ReferUserUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -65,6 +69,23 @@ public class AppUserServiceImpl implements AppUserService {
     @Override
     public List<String> existAddr(List<String> addrList) {
         return userRepository.existAddr(addrList);
+    }
+
+    @Override
+    public List<AppUserDO> listByIds(List<Long> ids) {
+        return userRepository.listByIds(ids);
+    }
+
+    @Override
+    public Map<Long, AppUserDO> mapByIds(List<Long> ids) {
+        Map<Long, AppUserDO> userDOMap = new HashMap<>();
+        if (CollectionUtils.isNotEmpty(ids)) {
+            List<AppUserDO> userList = this.listByIds(ids);
+            if (CollectionUtils.isNotEmpty(userList)) {
+                userDOMap = userList.stream().collect(Collectors.toMap(AppUserDO::getId, user -> user));
+            }
+        }
+        return userDOMap;
     }
 
     private String getReferCode() {

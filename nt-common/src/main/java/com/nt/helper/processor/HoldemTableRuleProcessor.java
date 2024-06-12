@@ -10,6 +10,7 @@ import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.TableUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
@@ -44,15 +45,6 @@ public class HoldemTableRuleProcessor implements ITableRuleProcessor {
     @Override
     public HoldemTableRuleResVO buildTableRuleRes(TableDO tableDO) {
         TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getTableRuleId());
-        HoldemTableRuleResVO result = new HoldemTableRuleResVO();
-        BeanUtils.copyProperties(result, tableRuleDO);
-        HoldemTableRuleBO ruleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
-        result.setBigBlindAmount(ruleBO.getBigBlindAmount());
-        result.setSmallBlindAmount(ruleBO.getSmallBlindAmount());
-        result.setAnte(ruleBO.getAnte());
-        result.setMinBetAmount(ruleBO.getMinBetAmount());
-        result.setMaxBetAmount(ruleBO.getMaxBetAmount());
-        ruleBO.setMinRaiseAmount(ruleBO.getMinRaiseAmount());
-        return result;
+        return TableUtils.buildTableRuleRes(tableRuleDO);
     }
 }

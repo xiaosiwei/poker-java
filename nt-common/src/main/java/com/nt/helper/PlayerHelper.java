@@ -6,9 +6,7 @@ import com.nt.common.enums.game.RoomType;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.IPlayerProcessor;
 import com.nt.repository.game.PlayerRepository;
-import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.domain.PlayerDO;
-import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
@@ -30,9 +28,6 @@ public class PlayerHelper {
     @Resource
     private PlayerRepository playerRepository;
 
-    @Resource
-    private RoomRepository roomRepository;
-
     @PostConstruct
     public void initProcessorMap() {
         processorMap.put(RoomType.HOLDEM, holdemPlayerProcessor);
@@ -40,9 +35,7 @@ public class PlayerHelper {
 
     @Transactional(rollbackFor = Throwable.class)
     public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount) {
-        RoomDO roomDO = roomRepository.getById(tableDO.getRoomId());
-        RoomType roomType = RoomType.byCode(roomDO.getRoomType());
-
+        RoomType roomType = RoomType.byCode(tableDO.getRoomType());
         // 先初始化通用参数
         PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userId, tableDO.getId());
         if (Objects.isNull(playerDO)) {
@@ -52,7 +45,6 @@ public class PlayerHelper {
         }
         playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
         playerDO.setGameId(null);
-        playerDO.setRoomId(tableDO.getRoomId());
         playerDO.setChipAmount(buyInAmount.add(playerDO.getChipAmount()));
         playerDO.setTotalChipAmount(buyInAmount.add(playerDO.getTotalChipAmount()));
         playerDO.setTableGameRound(tableDO.getGameRound());
@@ -63,9 +55,7 @@ public class PlayerHelper {
 
         IPlayerProcessor playerProcessor = processorMap.get(roomType);
         playerDO = playerProcessor.initBizValue(playerDO, tableDO);
-
         playerRepository.saveOrUpdate(playerDO);
-
         return playerDO;
     }
 
@@ -75,7 +65,7 @@ public class PlayerHelper {
         }
 
         List<Integer> existNos = Lists.transform(buyInPlayers, PlayerDO::getSeatNo);
-        for (int i = 1; i <= 8;i++) {
+        for (int i = 1; i <= 8; i++) {
             if (!existNos.contains(i)) {
                 return i;
             }

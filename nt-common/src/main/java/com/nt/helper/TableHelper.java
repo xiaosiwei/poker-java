@@ -40,10 +40,9 @@ public class TableHelper {
         tableProcessorMap.put(RoomType.HOLDEM, holdemTableProcessor);
     }
 
-    public TableDO createTable(Long userId, String password, TableRuleReqVO tableRuleReqVO, RoomDO roomDO) {
+    public TableDO createTable(Long userId, String password, TableRuleReqVO tableRuleReqVO) {
         // table通用字段
         TableDO tableDO = new TableDO();
-        tableDO.setRoomId(roomDO.getId());
         // 自定义桌号
         tableDO.setTableNo(nextTableNo());
         if (StringUtils.isNotBlank(password)) {
@@ -79,9 +78,8 @@ public class TableHelper {
         }
 
         // TODO
-        ITableProcessor tableProcessor = tableProcessorMap.get(tableDO.getRoomType());
+        ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         GameDO newGame = new GameDO();
-        newGame.setRoomId(tableDO.getRoomId());
         newGame.setTableId(tableDO.getId());
         newGame.setStatus(GameStatus.RUNNING.getCode());
 

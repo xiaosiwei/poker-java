@@ -23,11 +23,6 @@ public class PlayerDO extends BaseDO {
     private String avatar;
     @ApiModelProperty("用户昵称 (tg名)")
     private String name;
-    /**
-     * 只有房间进行到该场次，玩家才能正常游戏，否则就是等待状态
-     */
-    @ApiModelProperty("房间ID")
-    private Long roomId;
     @ApiModelProperty("房间类型")
     private Integer roomType;
     @ApiModelProperty("桌子ID")

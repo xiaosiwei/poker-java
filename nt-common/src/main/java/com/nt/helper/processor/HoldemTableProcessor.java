@@ -11,6 +11,7 @@ import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;

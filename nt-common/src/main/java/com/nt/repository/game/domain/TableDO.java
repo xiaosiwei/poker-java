@@ -15,10 +15,10 @@ import lombok.NoArgsConstructor;
 @Builder
 @TableName("nt_game_table")
 public class TableDO extends BaseDO {
-    @ApiModelProperty("房间id，即游戏类型id")
-    private Long roomId;
     @ApiModelProperty("冗余roomType")
     private Integer roomType;
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
     @ApiModelProperty("桌号号，为了好看")
     private Integer tableNo;
     @ApiModelProperty("当前桌游戏场次")
@@ -40,6 +40,8 @@ public class TableDO extends BaseDO {
     private String bizValue;
     @ApiModelProperty("当前人数")
     private Integer curPlayerNum;
+    @ApiModelProperty("最大游戏人数")
+    private Integer maxPlayerNum;
     /**
      * @see TableStatus
      */

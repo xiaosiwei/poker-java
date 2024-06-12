@@ -37,7 +37,7 @@ public class RuleHelper {
         tableRuleDO.setMinBuyInAmount(tableRuleReqVO.getMinBuyInAmount());
         tableRuleDO.setMaxBuyInAmount(tableRuleReqVO.getMaxBuyInAmount());
 
-        ITableRuleProcessor ruleProcessor = ruleProcessorMap.get(tableDO.getRoomType());
+        ITableRuleProcessor ruleProcessor = ruleProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         tableRuleDO = ruleProcessor.initBizValue(tableRuleDO, tableRuleReqVO);
         tableRuleRepository.save(tableRuleDO);
 

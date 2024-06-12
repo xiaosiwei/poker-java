@@ -3,6 +3,7 @@ package com.nt.service;
 import com.nt.repository.user.domain.AppUserDO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface AppUserService {
 
@@ -15,5 +16,9 @@ public interface AppUserService {
     void updateById(AppUserDO update);
 
     List<String> existAddr(List<String> addrList);
+
+    List<AppUserDO> listByIds(List<Long> ids);
+
+    Map<Long, AppUserDO> mapByIds(List<Long> ids);
 
 }

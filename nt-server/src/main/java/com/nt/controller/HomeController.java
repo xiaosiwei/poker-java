@@ -1,5 +1,6 @@
 package com.nt.controller;
 
+import com.nt.facade.HomeFacade;
 import com.nt.model.req.game.TableListReqVO;
 import com.nt.model.res.Holdem.HoldemTableListResVO;
 import com.nt.model.res.HomeResVO;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
+import javax.annotation.Resource;
 import java.util.List;
 
 /**
@@ -24,20 +25,19 @@ import java.util.List;
 @Api(value = "主页相关接口", tags = "Home")
 public class HomeController {
 
+    @Resource
+    private HomeFacade homeFacade;
+
     @PostMapping("/basic")
     @ApiOperation(value = "首页基本信息")
     public HomeResVO basic() {
-        // TODO: 2024/6/11 待实现
-        return new HomeResVO();
+        return homeFacade.basic();
     }
 
     @PostMapping("/table/list")
     @ApiOperation(value = "获取桌子列表")
     public List<HoldemTableListResVO> tableList(@RequestBody TableListReqVO reqVO) {
-        // TODO: 2024/6/11 待实现
-        return new ArrayList<>();
+        return homeFacade.tableList(reqVO);
     }
-
-
 
 }

@@ -7,9 +7,7 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.helper.PlayerHelper;
 import com.nt.helper.TableHelper;
-import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
-import com.nt.model.req.game.BuyInCreateReqVO;
-import com.nt.model.req.game.PlayerActionReqVO;
+import com.nt.model.req.game.CreateTableReqVO;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
@@ -49,26 +47,23 @@ public class TableFacade {
 
 
     @Transactional(rollbackFor = Throwable.class)
-    public Boolean buyIn(BuyInCreateReqVO request) {
+    public Boolean buyIn(CreateTableReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
         TableDO tableDO = tableRepository.getById(request.getTableId());
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
-        RoomDO roomDO = roomRepository.getById(tableDO.getRoomId());
-
-        // 校验钱包，并做好相应转换工作
-        AssertUtils.isTrue(amountCheckAndTrans(userDO.getId(), tableRuleDO, roomDO, request.getBuyInAmount())
-                , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);
-
         if (Objects.isNull(tableDO)) {
             // 如果没有id或者找不到桌子，再确认一下密码桌
             if (StringUtils.isNotBlank(request.getPassword())) {
                 tableDO = tableRepository.getByPassword(request.getPassword());
                 if (Objects.isNull(tableDO)) {
-                    tableDO = tableHelper.createTable(userDO.getId(), request.getPassword(), request.getTableRuleReqVO(), roomDO);
+                    tableDO = tableHelper.createTable(userDO.getId(), request.getPassword(), request.getTableRuleReqVO());
                 }
             }
         }
 
+        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
+        // 校验钱包，并做好相应转换工作
+        AssertUtils.isTrue(amountCheckAndTrans(userDO.getId(), tableRuleDO, request.getBuyInAmount())
+                , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);
         // 先布置Player的位置等初始化信息
         PlayerDO playerDO = playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
 
@@ -90,10 +85,10 @@ public class TableFacade {
      * @param tableRuleDO
      * @param buyInAmount
      */
-    private boolean amountCheckAndTrans(Long userId, TableRuleDO tableRuleDO, RoomDO roomDO, BigDecimal buyInAmount) {
+    private boolean amountCheckAndTrans(Long userId, TableRuleDO tableRuleDO, BigDecimal buyInAmount) {
 
         AssertUtils.notNull(tableRuleDO, IResponseStatusMsg.APIEnum.HOLDEM_TYPE_NOT_EXIST);
-        WalletTypeEnum walletType = WalletTypeEnum.byCode(roomDO.getWalletType());
+        WalletTypeEnum walletType = WalletTypeEnum.byCode(tableRuleDO.getWalletType());
 
         // 最小带入和最大带入判断
         AssertUtils.isTrue(tableRuleDO.getMinBuyInAmount().compareTo(buyInAmount) <= 0

@@ -14,10 +14,10 @@ import lombok.NoArgsConstructor;
 @ApiModel(value = "GameInfoVO", description = "游戏信息")
 public class GameInfoVO {
 
-    @ApiModelProperty("游戏类型：1=德州")
-    private Integer gameType;
+    @ApiModelProperty("房间类型：1=德州")
+    private Integer roomType;
 
-    @ApiModelProperty("游戏名称，如：斗地主、德州")
+    @ApiModelProperty("游戏名称，如：德州")
     private String name;
 
 }

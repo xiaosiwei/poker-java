@@ -2,6 +2,8 @@ package com.nt.repository.game.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.game.TableStatus;
+import com.nt.model.req.game.TableListReqVO;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.TableDO;
@@ -10,6 +12,8 @@ import com.nt.repository.game.mapper.TableMapper;
 import com.nt.repository.game.mapper.TableRuleMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 @Slf4j
@@ -27,5 +31,17 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(TableDO::getTableNo, tableNo);
         return getOne(wrapper);
+    }
+
+    @Override
+    public List<TableDO> list4Home(TableListReqVO reqVO) {
+        LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(TableDO::getRoomType, reqVO.getRoomType());
+        if (null != reqVO.getWalletType()) {
+            wrapper.eq(TableDO::getWalletType, reqVO.getWalletType());
+        }
+        wrapper.ne(TableDO::getStatus, TableStatus.CLOSE.getCode()); //非关闭状态下的桌子
+        wrapper.eq(TableDO::getIsSelfDefinition, 0); //只能查询非自定义的桌子
+        return list(wrapper);
     }
 }

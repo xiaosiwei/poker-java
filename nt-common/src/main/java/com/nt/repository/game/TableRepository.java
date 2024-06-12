@@ -1,11 +1,17 @@
 package com.nt.repository.game;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.nt.model.req.game.TableListReqVO;
 import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
+
+import java.util.List;
 
 public interface TableRepository extends IService<TableDO> {
     TableDO getByPassword(String password);
 
     TableDO getOneByTableNo(int tableNo);
+
+    List<TableDO> list4Home(TableListReqVO reqVO);
+
 }

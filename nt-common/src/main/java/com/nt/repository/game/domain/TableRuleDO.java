@@ -31,6 +31,10 @@ public class TableRuleDO extends BaseDO {
      */
     @ApiModelProperty("房间类型")
     private Integer roomType;
+
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
+
     /**
      * @see TableScale
      */
@@ -55,5 +59,8 @@ public class TableRuleDO extends BaseDO {
 
     @ApiModelProperty("最大抽水金额上限")
     private BigDecimal maxDividendAmount;
+
+    @ApiModelProperty("权重：越大排越前面，计算规则可以在后台异步更新")
+    private Integer weight;
 
 }
