@@ -3,7 +3,6 @@ package com.nt.facade;
 import com.nt.common.enums.DividendLogStatus;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.user.domain.AppUserDividendConfDO;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
@@ -67,7 +66,7 @@ public class DividendFacade {
             if (null == directConf) {
                 directConf = tmpConf;
             }
-            if (UserTypeEnum.PROXY.equalByCode(tmpConf.getUserType())) {
+            if (UserTypeEnum.AGENT.equalByCode(tmpConf.getUserType())) {
                 proxyConf = tmpConf;
                 if (tmpConf.getUserId().equals(directConf.getUserId())) { //direct = proxy 忽略 direct
                     directConf = null;

@@ -14,9 +14,11 @@ public enum UserTypeEnum {
 
     SYS_APP(1, "系统内其他应用"),
 
-    PROXY(2, "代理"),
+    AGENT(2, "代理"),
+    AGENT_OPERATION(3, "代理运营"),
 
-    MANAGER(3, "管理员"),
+    MANAGER(4, "管理员"),
+    MANAGER_OPERATION(5, "公司运营"),
     ;
 
     private final Integer code;
