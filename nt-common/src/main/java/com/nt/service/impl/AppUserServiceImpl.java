@@ -58,6 +58,25 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     @Override
+    public AppUserDO createAdminUser(Long adminUserId, UserTypeEnum userType, Long telegramUserId, String name) {
+        AppUserDO userDO = new AppUserDO();
+        userDO.setReferUserId(-1L);
+        userDO.setReferChain("");
+        userDO.setTelegramUserId(telegramUserId);
+        userDO.setUserType(userType.getCode());
+        userDO.setReferCode(getReferCode());
+        userDO.setStatus(UserStatusEnum.NORMAL.code());
+        userDO.setAdminUserId(adminUserId);
+        userDO.setAvatar("");
+        userDO.setName(name);
+        userDO.setSalt(PasswordEncryptor.generateSalt());
+        userDO.setVipLevel(1); //暂时默认都是一级会员
+        userDO.setSex(SexType.MALE.getCode()); //默认男
+        userRepository.save(userDO);
+        return userDO;
+    }
+
+    @Override
     public AppUserDO getByReferCode(String referCode) {
         return userRepository.getByReferCode(referCode);
     }

@@ -40,6 +40,6 @@ public class AdminUserDO extends BaseDO {
     @ApiModelProperty("用户类型")
     private Integer userType;
 
-    @ApiModelProperty("对应UserID")
-    private Long appUserId;
+    @ApiModelProperty("tg用户ID")
+    private Long telegramUserId;
 }

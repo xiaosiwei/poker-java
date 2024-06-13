@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.interceptor;
 
@@ -19,7 +18,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/20 下午2:29
  **/
