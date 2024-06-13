@@ -9,7 +9,7 @@ public interface AppTelegramBotService {
 
     List<AppTelegramBotDO> listAllByStatus(TelegramBotStatusEnum statusEnum);
 
-    AppTelegramBotDO addBot(Long userId, String name, String username, String token);
+    AppTelegramBotDO addBot(Long adminUserId, Long userId, String name, String username, String token);
 
     AppTelegramBotDO getByUserId(Long userId);
 

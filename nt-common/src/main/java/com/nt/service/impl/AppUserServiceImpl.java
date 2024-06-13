@@ -32,7 +32,7 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     @Override
-    public AppUserDO createUser(Long referUserId, Long telegramUserId, String name) {
+    public AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name) {
         AppUserDO userDO = new AppUserDO();
 
         AppUserDO referUserDO = userRepository.getById(referUserId);
@@ -47,6 +47,7 @@ public class AppUserServiceImpl implements AppUserService {
         userDO.setUserType(UserTypeEnum.NORMAL.code());
         userDO.setReferCode(getReferCode());
         userDO.setStatus(UserStatusEnum.NORMAL.code());
+        userDO.setAdminUserId(adminUserId);
         userDO.setAvatar("");
         userDO.setName(name);
         userDO.setSalt(PasswordEncryptor.generateSalt());

@@ -47,7 +47,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
                 }
             }
             //创建用户
-            AppUserDO userDO = appUserService.createUser(referUserId, telegramUserId, nick);
+            AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick);
             //创建用户分红配置
             BigDecimal defRate = userConfigService.getBigDecimal(botDO.getUserId(), UserConfigType.DEF_USER_DIVIDEND_RATE);
             userDividendConfService.create(userDO, defRate);
@@ -56,6 +56,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             saveConfigDO.setTelegramUserId(telegramUserId);
             saveConfigDO.setLanguage(TelegramLanguageTypeEnum.CHINESE.getCode());
             saveConfigDO.setUserId(userDO.getId());
+            saveConfigDO.setAdminUserId(userDO.getAdminUserId());
             telegramConfigRepository.save(saveConfigDO);
             result = saveConfigDO;
         }

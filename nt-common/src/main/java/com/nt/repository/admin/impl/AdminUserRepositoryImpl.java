@@ -1,5 +1,6 @@
 package com.nt.repository.admin.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.repository.admin.AdminUserRepository;
@@ -17,4 +18,11 @@ import java.time.LocalDateTime;
 @Slf4j
 public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminUserDO> implements AdminUserRepository {
 
+    @Override
+    public AdminUserDO getByAppUserId(Long appUserId) {
+        LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AdminUserDO::getAppUserId, appUserId);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
 }

@@ -16,6 +16,9 @@ public class BaseDO {
     @ApiModelProperty(value = "ID")
     private Long id;
 
+    @ApiModelProperty("所属管理用户ID")
+    private Long adminUserId;
+
     @TableField(fill = FieldFill.INSERT)
     @ApiModelProperty(value = "创建时间")
     private LocalDateTime createTime;

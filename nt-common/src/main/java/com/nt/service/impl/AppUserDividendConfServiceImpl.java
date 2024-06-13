@@ -31,6 +31,7 @@ public class AppUserDividendConfServiceImpl implements AppUserDividendConfServic
     @Override
     public void create(AppUserDO userDO, BigDecimal dividendRate) {
         AppUserDividendConfDO confDO = new AppUserDividendConfDO();
+        confDO.setAdminUserId(userDO.getAdminUserId());
         confDO.setUserId(userDO.getId());
         confDO.setUserType(userDO.getUserType());
         confDO.setDividendRate(dividendRate);

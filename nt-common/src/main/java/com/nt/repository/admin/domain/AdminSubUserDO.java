@@ -15,11 +15,9 @@ import lombok.NoArgsConstructor;
 @Builder
 @TableName("nt_admin_user")
 public class AdminSubUserDO extends BaseDO {
+
     @ApiModelProperty("用户名称")
     private String name;
-
-    @ApiModelProperty("推荐码")
-    private String referCode;
 
     @ApiModelProperty("登陆账号")
     private String userName;

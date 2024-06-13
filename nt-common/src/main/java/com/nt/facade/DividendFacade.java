@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -99,11 +102,13 @@ public class DividendFacade {
         if (null != directConf && directAmount.compareTo(BigDecimal.ZERO) > 0) {
             AppUserDividendLogDO dividendLogDO = new AppUserDividendLogDO();
             dividendLogDO.setWalletType(walletType.code());
+            dividendLogDO.setUserType(directConf.getUserType());
             dividendLogDO.setDividendRate(directConf.getDividendRate());
             dividendLogDO.setStatus(DividendLogStatus.INIT.getCode());
             dividendLogDO.setAmount(directAmount);
             dividendLogDO.setFromUserId(userId);
             dividendLogDO.setToUserId(directConf.getUserId());
+            dividendLogDO.setAdminUserId(directConf.getAdminUserId());
             dividendLogList.add(dividendLogDO);
         }
 
@@ -115,6 +120,8 @@ public class DividendFacade {
             dividendLogDO.setAmount(proxyAmount);
             dividendLogDO.setFromUserId(userId);
             dividendLogDO.setToUserId(proxyConf.getUserId());
+            dividendLogDO.setAdminUserId(proxyConf.getAdminUserId());
+            dividendLogDO.setUserType(proxyConf.getUserType());
             dividendLogList.add(dividendLogDO);
         }
         dividendLogService.saveBatch(dividendLogList);

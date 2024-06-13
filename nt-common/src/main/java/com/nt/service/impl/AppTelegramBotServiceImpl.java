@@ -26,15 +26,14 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
     }
 
     @Override
-    public AppTelegramBotDO addBot(Long userId, String name, String username, String token) {
-
+    public AppTelegramBotDO addBot(Long adminUserId, Long userId, String name, String username, String token) {
         AppTelegramBotDO telegramBotDO = appTelegramBotRepository.getByUserId(userId);
-
         if (null != telegramBotDO) {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BOT_ALREADY_EXIST);
         }
         telegramBotDO = new AppTelegramBotDO();
         telegramBotDO.setName(name);
+        telegramBotDO.setAdminUserId(adminUserId);
         telegramBotDO.setUsername(username);
         telegramBotDO.setToken(token);
         telegramBotDO.setUserId(userId);

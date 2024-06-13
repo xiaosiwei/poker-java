@@ -15,11 +15,12 @@ import lombok.NoArgsConstructor;
 @Builder
 @TableName("nt_admin_user")
 public class AdminUserDO extends BaseDO {
+
+    @ApiModelProperty("所属APP用户ID")
+    private Long appUserId;
+
     @ApiModelProperty("用户名称")
     private String name;
-
-    @ApiModelProperty("推荐码")
-    private String referCode;
 
     @ApiModelProperty("登陆账号")
     private String userName;
@@ -35,9 +36,6 @@ public class AdminUserDO extends BaseDO {
 
     @TableField(exist = false)
     private String token;
-
-    @ApiModelProperty("上级管理ID")
-    private Long adminUserId;
 
     @ApiModelProperty("用户类型")
     private Integer userType;

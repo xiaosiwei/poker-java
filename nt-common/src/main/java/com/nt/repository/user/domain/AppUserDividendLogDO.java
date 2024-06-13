@@ -28,6 +28,9 @@ public class AppUserDividendLogDO extends BaseDO {
     @ApiModelProperty("用户ID")
     private Long toUserId;
 
+    @ApiModelProperty("用户类型")
+    private Integer userType;
+
     @ApiModelProperty("抽水金额")
     private BigDecimal amount;
 

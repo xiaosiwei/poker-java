@@ -1,11 +1,11 @@
 package com.nt.job;
 
-import com.nt.common.enums.DividendLogStatus;
-import com.nt.common.enums.OrderChainType;
-import com.nt.common.enums.WalletBizTypeEnum;
-import com.nt.common.enums.WalletTypeEnum;
+import com.alibaba.fastjson2.JSON;
+import com.nt.common.enums.*;
 import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.OrderChainBO;
+import com.nt.repository.user.AppUserDividendDayRepository;
+import com.nt.repository.user.domain.AppUserDividendDayDO;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.service.AppOrderService;
@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,10 +48,13 @@ public class DividendLogJob {
     private TransactionTemplate transactionTemplate;
 
     @Resource
-    private AppUserWalletService walletService;
+    private AppUserDividendDayRepository userDividendDayRepository;
+
+    @Resource
+    private AppUserWalletService userWalletService;
 
     /**
-     * 每5秒执行一次分成
+     * 每5秒执行一次分成记录
      */
     @Scheduled(cron = "0/5 * * * * ?")
     @Async("cdsJobPool")
@@ -68,8 +72,9 @@ public class DividendLogJob {
             for (AppUserDividendLogDO logDO : logList) {
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     WalletTypeEnum walletType = WalletTypeEnum.byCode(logDO.getWalletType());
-                    if (walletService.op(logDO.getToUserId(), walletType,
-                            WalletBizTypeEnum.DIVIDEND, logDO.getId().toString(), logDO.getAmount())) {
+                    LocalDate logDay = logDO.getCreateTime().toLocalDate();
+                    if (userDividendDayRepository.addAmount(logDay, logDO.getAdminUserId(), logDO.getToUserId(), logDO.getUserType(),
+                            logDO.getWalletType(), logDO.getAmount())) {
                         //更新日志状态
                         AppUserDividendLogDO updateLog = new AppUserDividendLogDO();
                         updateLog.setId(logDO.getId());
@@ -84,6 +89,40 @@ public class DividendLogJob {
             log.error("【DividendLog】处理异常", t);
         } finally {
             running.set(false);
+        }
+    }
+
+    /**
+     * 每天凌晨0:05执行用户分成
+     */
+    @Scheduled(cron = "0 5 0 * * ?")
+    @Async("cdsJobPool")
+    public void doDividendDay() {
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
+        List<AppUserDividendDayDO> logList = userDividendDayRepository.listByStatus(UserTypeEnum.NORMAL.code(),
+                DividendLogStatus.INIT.code(), LocalDate.now(), 1000);
+
+        while (CollectionUtils.isNotEmpty(logList)) {
+            for (AppUserDividendDayDO dayDO : logList) {
+                try {
+                    transactionTemplate.executeWithoutResult(transactionStatus -> {
+                        if (userWalletService.op(dayDO.getUserId(), WalletTypeEnum.byCode(dayDO.getWalletType()),
+                                WalletBizTypeEnum.DIVIDEND, dayDO.getId().toString(), dayDO.getAmount())) {
+                            //更新日志状态
+                            AppUserDividendDayDO updateLog = new AppUserDividendDayDO();
+                            updateLog.setId(dayDO.getId());
+                            updateLog.setStatus(DividendLogStatus.DONE.getCode());
+                            userDividendDayRepository.updateById(updateLog);
+                            log.warn("【DividendDay】分成执行完成, day={}, walletType={}, toUserId={}, amount={}",
+                                    dayDO.getDividendDay(), dayDO.getWalletType(), dayDO.getUserId(), dayDO.getAmount());
+                        }
+                    });
+                } catch (Throwable t) {
+                    log.error("每日分成异常, 数据:" + JSON.toJSONString(dayDO), t);
+                }
+            }
+            logList = userDividendDayRepository.listByStatus(UserTypeEnum.NORMAL.code(),
+                    DividendLogStatus.INIT.code(), LocalDate.now(), 1000);
         }
     }
 

@@ -6,4 +6,6 @@ import com.nt.repository.game.domain.GameDO;
 
 public interface AdminUserRepository extends IService<AdminUserDO> {
 
+    AdminUserDO getByAppUserId(Long appUserId);
+
 }
