@@ -1,0 +1,20 @@
+package com.nt.repository.admin.impl;
+
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.repository.admin.AdminUserRepository;
+import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.mapper.AdminUserMapper;
+import com.nt.repository.game.GameRepository;
+import com.nt.repository.game.domain.GameDO;
+import com.nt.repository.game.mapper.GameMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+
+@Repository
+@Slf4j
+public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminUserDO> implements AdminUserRepository {
+
+}
