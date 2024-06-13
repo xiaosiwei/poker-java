@@ -63,15 +63,18 @@
         </dependencies>
     </dependencyManagement>
 
+    <repositories>
+        <repository>
+            <id>newtoken</id>
+            <url>http://103.146.159.28:8081/repository/newtoken-group/</url>
+        </repository>
+    </repositories>
+
     <distributionManagement>
         <repository>
-            <id>nexus-releases</id>
-            <url>http://103.146.159.28:8081/repository/maven-releases/</url>
+            <id>newtoken-local</id>
+            <url>http://103.146.159.28:8081/repository/new-token/</url>
         </repository>
-        <snapshotRepository>
-            <id>nexus-snapshots</id>
-            <url>http://103.146.159.28:8081/repository/maven-snapshots/</url>
-        </snapshotRepository>
     </distributionManagement>
 
 </project>
