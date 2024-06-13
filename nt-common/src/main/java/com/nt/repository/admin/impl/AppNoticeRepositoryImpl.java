@@ -1,10 +1,10 @@
-package com.nt.repository.manage.impl;
+package com.nt.repository.admin.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.nt.repository.manage.AppNoticeRepository;
-import com.nt.repository.manage.domain.AppNoticeDO;
-import com.nt.repository.manage.mapper.AppNoticeMapper;
+import com.nt.repository.admin.AppNoticeRepository;
+import com.nt.repository.admin.domain.AppNoticeDO;
+import com.nt.repository.admin.mapper.AppNoticeMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 

@@ -1,8 +1,7 @@
-package com.nt.repository.manage.mapper;
+package com.nt.repository.admin.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.nt.repository.manage.domain.AppNoticeDO;
-import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import org.springframework.stereotype.Repository;
 
 

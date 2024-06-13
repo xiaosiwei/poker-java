@@ -59,7 +59,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
     protected ChainNumberCache chainNumberCache;
 
     @Resource
-    protected ChainUserWalletService chargeWalletService;
+    protected ChainUserWalletService chainUserWalletService;
 
     @Resource
     private Erc20Request erc20Request;
@@ -104,14 +104,14 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         ProtocolTypeEnum protocolType = ChainEventType.ERC_USDT_TRANS.equals(eventBO.getEventType()) ?
                 ProtocolTypeEnum.ERC : ProtocolTypeEnum.TRC;
 
-        ChainUserWalletDO walletDO = chargeWalletService.getByAddress(eventBO.getTo(), protocolType);
+        ChainUserWalletDO walletDO = chainUserWalletService.getByAddress(eventBO.getTo(), protocolType);
         if (null == walletDO) {
             log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
             return false;
         }
 
         //wallet的钱包余额更新
-        chargeWalletService.addAmount(walletDO.getId(), eventBO.getAmount());
+        chainUserWalletService.addAmount(walletDO.getId(), eventBO.getAmount());
 
         if (!success) {
             log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));

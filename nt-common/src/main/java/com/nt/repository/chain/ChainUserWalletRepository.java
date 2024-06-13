@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
 
-    ChainUserWalletDO getByUserIdAndProtocol(Long userId, Integer code);
+    ChainUserWalletDO getByUserIdAndProtocol(Long userId, Integer protocol);
 
     ChainUserWalletDO getByAddrAndProtocol(String addr, Integer protocol);
 

@@ -1,6 +1,5 @@
 package com.nt.facade;
 
-import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.RoomType;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.game.TableListReqVO;
@@ -11,7 +10,7 @@ import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
-import com.nt.repository.manage.AppNoticeRepository;
+import com.nt.repository.admin.AppNoticeRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserService;
 import com.nt.utils.JacksonUtils;

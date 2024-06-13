@@ -1,4 +1,4 @@
-package com.nt.repository.manage.domain;
+package com.nt.repository.admin.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.repository.base.BaseDO;

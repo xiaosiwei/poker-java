@@ -2,6 +2,7 @@ package com.nt.components;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.nt.common.constants.AppConstant;
 import com.nt.model.bo.TronTransactionInfo;
 import com.nt.model.dto.TronEventLogDTO;
 import com.nt.utils.HttpUtil;
@@ -66,7 +67,7 @@ public class TronRequest {
             String fromAddress = TronHttpTransfer.getTronAddress(fromPrivateKey);
             // Convert to hex address and amount
             String toAddressHex = TronHttpTransfer.base58ToHex(toAddr);
-            BigInteger amountInSun = amount.multiply(BigDecimal.valueOf(1_000_000)).toBigInteger();
+            BigInteger amountInSun = amount.multiply(AppConstant.TEN_POW_6).toBigInteger();
             // Create TRC20 transfer function data
             String functionData = TronHttpTransfer.createTransferFunctionData(toAddressHex, amountInSun);
             // Build transaction

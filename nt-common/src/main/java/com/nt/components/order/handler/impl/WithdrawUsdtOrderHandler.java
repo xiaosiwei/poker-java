@@ -43,7 +43,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     @Override
     protected boolean doSubmit(AppOrderChainDO orderChainDO) {
         WithdrawChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
-        String transHash = null;
+        String transHash;
         if (ProtocolTypeEnum.ERC.equals(chainOrderBO.getProtocolType())) {
             UsdtAccountWithdrawConfigBO withdrawConfigBO = appConfigService.getObject(AppConfigType.ERC_WITHDRAW_ACCOUNT, UsdtAccountWithdrawConfigBO.class);
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);

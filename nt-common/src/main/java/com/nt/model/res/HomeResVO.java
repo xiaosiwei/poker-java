@@ -1,6 +1,6 @@
 package com.nt.model.res;
 
-import com.nt.repository.manage.domain.AppNoticeDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;

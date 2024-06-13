@@ -1,23 +1,14 @@
 package com.nt.handler.impl;
 
-import com.nt.common.cache.ChainNumberCache;
 import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.ChainEventType;
 import com.nt.components.TronRequest;
 import com.nt.model.bo.UsdtTransferEventBO;
 import com.nt.model.dto.TronEventLogDTO;
-import com.nt.service.AppConfigService;
 import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.web3j.abi.EventValues;
-import org.web3j.abi.datatypes.Address;
-import org.web3j.abi.datatypes.generated.Uint256;
-import org.web3j.protocol.core.methods.response.EthLog;
-import org.web3j.protocol.core.methods.response.Log;
-import org.web3j.tx.Contract;
 
 import javax.annotation.Resource;
 import java.io.IOException;
@@ -69,7 +60,7 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
         Map<String, String> result = logDTO.getResult();
         return buildUsdtTransferEventBO(result.get("from"),
                 result.get("to"),
-                ChainUtils.toPlatformVal(new BigDecimal(result.get("value"))),
+                ChainUtils.toTronPlatformVal(new BigDecimal(result.get("value"))),
                 logDTO.getTransaction_id(), ChainEventType.TRC_USDT_TRANS);
     }
 }

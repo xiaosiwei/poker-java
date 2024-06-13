@@ -13,7 +13,9 @@ public abstract class AppConstant {
 
     public static final String UNKNOW_ERROR__MESSAGE = "unknow fail"; //请求成功统一编码
 
-    public static final BigDecimal TEN_POW_18 = new BigDecimal("1000000000000000000");
+    public static final BigDecimal TEN_POW_18 = BigDecimal.valueOf(1_000_000_000_000_000_000L);
+
+    public static final BigDecimal TEN_POW_6 = BigDecimal.valueOf(1_000_000);
 
     public static final BigDecimal USDT_APPROVE_AMOUNT = BigDecimal.valueOf(10000000000000000L);
 
