@@ -1,0 +1,19 @@
+package com.nt.filter;
+
+import com.nt.common.enums.UserTypeEnum;
+
+import java.lang.annotation.*;
+
+/**
+ * @author test
+ * @version 1.0
+ * @created 2023/3/3.
+ */
+@Target(value = {ElementType.TYPE, ElementType.METHOD})
+@Retention(RetentionPolicy.RUNTIME)
+@Documented
+public @interface AdminAuthRequired {
+    boolean required() default true;
+
+    UserTypeEnum[] userTypes() default {};
+}

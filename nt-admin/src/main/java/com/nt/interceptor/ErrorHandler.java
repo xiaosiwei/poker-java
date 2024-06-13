@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.interceptor;
 
@@ -18,7 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/2 下午9:39
  **/
