@@ -15,6 +15,7 @@
         <module>nt-telegram</module>
         <module>nt-holdem</module>
         <module>nt-beehive</module>
+        <module>nt-admin</module>
     </modules>
 
     <parent>
