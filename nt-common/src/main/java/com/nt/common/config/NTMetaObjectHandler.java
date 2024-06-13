@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.common.config;
 
@@ -11,7 +10,6 @@ import java.time.LocalDateTime;
 
 /**
  * 自动填充 create_at和update_at的配置页
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/2 下午2:34
  **/

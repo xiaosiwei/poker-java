@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.common.filter;
 
@@ -25,7 +24,6 @@ import javax.annotation.Resource;
 import java.lang.reflect.Method;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/3 上午10:23
  **/
