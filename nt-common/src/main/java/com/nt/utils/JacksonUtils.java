@@ -22,7 +22,6 @@ import java.util.Map;
 /**
  * Jackson的序列化和反序列化的包装
  *
- * @author xiaosiwei
  * @create 2023-03-19 下午6:26
  */
 

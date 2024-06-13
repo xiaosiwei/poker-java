@@ -64,8 +64,6 @@ public class HoldemGameProcessor implements IGameProcessor {
         HoldemGameResVO result = new HoldemGameResVO();
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         BeanUtils.copyProperties(gameBO, result);
-
-        result.setRoomId(gameDO.getRoomId());
         result.setTableId(gameDO.getTableId());
         result.setStatus(gameDO.getStatus());
 
@@ -158,15 +156,13 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
         //给所有的胜利者分赃！！！
         winnerAmountMap.forEach((playerId, amount) -> playerRepository.addChipAmount(playerId, amount));
-        //执行分佣逻辑
-        RoomDO roomDO = roomRepository.getById(gameDO.getRoomId());
         List<PlayerDO> playerList = playerRepository.listByIds(dividendMap.keySet());
         // playerId -> userId
         Map<Long, Long> playerIdUserIdMap = CollectionUtils.isEmpty(playerList) ? new HashMap<>()
                 : playerList.stream().collect(Collectors.toMap(PlayerDO::getId, PlayerDO::getUserId));
         dividendMap.forEach((playerId, amount) -> {
             Long userId = playerIdUserIdMap.get(playerId);
-            dividendFacade.dividend(WalletTypeEnum.byCode(roomDO.getWalletType()), userId, amount, tableRuleDO.getDividendRate());
+            dividendFacade.dividend(WalletTypeEnum.byCode(tableRuleDO.getWalletType()), userId, amount, tableRuleDO.getDividendRate());
         });
     }
 

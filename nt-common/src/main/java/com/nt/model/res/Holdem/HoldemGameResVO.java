@@ -13,8 +13,6 @@ import java.util.List;
 @Data
 @ApiModel(value = "HoldemGameResVO", description = "返回游戏信息实体")
 public class HoldemGameResVO {
-    @ApiModelProperty("房间ID (数据库索引ID)")
-    private Long roomId;
     @ApiModelProperty("桌子ID")
     private Long tableId;
     /**

@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.utils;
 
@@ -10,7 +9,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import javax.servlet.http.HttpServletRequest;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/3 上午10:26
  **/

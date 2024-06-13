@@ -1,11 +1,9 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.common.exception;
 
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/2 下午3:19
  **/

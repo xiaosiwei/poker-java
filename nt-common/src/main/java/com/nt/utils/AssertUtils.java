@@ -1,4 +1,3 @@
-// Copyright (C) 2023 Meituan
 // All rights reserved
 package com.nt.utils;
 
@@ -13,7 +12,6 @@ import java.util.Collection;
 import java.util.Map;
 
 /**
- * @author xiaosiwei
  * @version 1.0
  * @created 2023/3/2 下午3:31
  **/
