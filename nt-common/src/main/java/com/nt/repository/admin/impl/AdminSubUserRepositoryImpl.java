@@ -1,5 +1,6 @@
 package com.nt.repository.admin.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
@@ -14,4 +15,10 @@ import org.springframework.stereotype.Repository;
 @Slf4j
 public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, AdminSubUserDO> implements AdminSubUserRepository {
 
+    @Override
+    public AdminSubUserDO getByUserName(String userName) {
+        LambdaQueryWrapper<AdminSubUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AdminSubUserDO::getUserName, userName);
+        return getOne(wrapper);
+    }
 }

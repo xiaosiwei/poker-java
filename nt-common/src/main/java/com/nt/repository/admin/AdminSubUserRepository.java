@@ -6,4 +6,5 @@ import com.nt.repository.admin.domain.AdminUserDO;
 
 public interface AdminSubUserRepository extends IService<AdminSubUserDO> {
 
+    AdminSubUserDO getByUserName(String userName);
 }

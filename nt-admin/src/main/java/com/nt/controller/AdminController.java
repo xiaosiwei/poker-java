@@ -4,6 +4,7 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.AdminFacade;
 import com.nt.model.req.admin.CreateAgentRequestVO;
+import com.nt.model.req.admin.CreateSubAdminRequestVO;
 import com.nt.model.res.HomeResVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -24,10 +25,17 @@ public class AdminController {
     @Resource
     private AdminFacade adminFacade;
 
-    @PostMapping("/basic")
-    @ApiOperation(value = "首页基本信息")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATION})
+    @PostMapping("/createAgent")
+    @ApiOperation(value = "创建agent")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createAgent(@RequestBody CreateAgentRequestVO request) {
         return adminFacade.createAgent(request);
+    }
+
+    @PostMapping("/createOperator")
+    @ApiOperation(value = "创建运营")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public Boolean createOperator(@RequestBody CreateSubAdminRequestVO request) {
+        return adminFacade.createOperator(request);
     }
 }
