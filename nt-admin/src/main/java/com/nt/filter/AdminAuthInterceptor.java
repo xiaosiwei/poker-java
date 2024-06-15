@@ -33,7 +33,7 @@ import java.lang.reflect.Method;
 public class AdminAuthInterceptor implements Ordered {
 
     @Resource
-    private AdminAuthCache authCache;
+    private AdminAuthCache adminAuthCache;
 
     @Pointcut("within(@com.nt.filter.AdminAuthRequired *)")
     public void beanAnnotatedWith() {
@@ -97,7 +97,7 @@ public class AdminAuthInterceptor implements Ordered {
             log.error("admin_token为空");
             return;
         }
-        AdminTokenDTO tokenDTO = authCache.get(token);
+        AdminTokenDTO tokenDTO = adminAuthCache.get(token);
 
         // 没取到或者过期
         AssertUtils.notNull(tokenDTO, IResponseStatusMsg.APIEnum.USER_EXPIRE);

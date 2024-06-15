@@ -25,4 +25,11 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         wrapper.last("LIMIT 1");
         return getOne(wrapper);
     }
+
+    @Override
+    public AdminUserDO getByUserName(String userName) {
+        LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AdminUserDO::getUserName, userName);
+        return getOne(wrapper);
+    }
 }

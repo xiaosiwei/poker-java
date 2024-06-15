@@ -8,4 +8,5 @@ public interface AdminUserRepository extends IService<AdminUserDO> {
 
     AdminUserDO getByAppUserId(Long appUserId);
 
+    AdminUserDO getByUserName(String userName);
 }

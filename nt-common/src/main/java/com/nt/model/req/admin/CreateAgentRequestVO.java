@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "CreateAgentRequestVO", description = "创建代理")
+@ApiModel(value = "CreateAgentRequestVO", description = "创建代理请求实体")
 public class CreateAgentRequestVO {
     @ApiModelProperty("tg用户ID")
     private Long telegramUserid;
