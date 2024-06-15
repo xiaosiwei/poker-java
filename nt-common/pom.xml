@@ -63,8 +63,8 @@
         </dependency>
 
         <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
         </dependency>
 
         <dependency>
@@ -150,19 +150,19 @@
             <version>0.15.10</version>
         </dependency>
         <dependency>
-            <groupId>org.tron.tronj</groupId>
+            <groupId>org.tron.trident</groupId>
             <artifactId>abi</artifactId>
-            <version>0.1.2</version>
+            <version>0.9.0</version>
         </dependency>
         <dependency>
-            <groupId>org.tron.tronj</groupId>
-            <artifactId>client</artifactId>
-            <version>0.1.2</version>
-        </dependency>
-        <dependency>
-            <groupId>org.tron.tronj</groupId>
+            <groupId>org.tron.trident</groupId>
             <artifactId>utils</artifactId>
-            <version>0.1.2</version>
+            <version>0.9.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tron.trident</groupId>
+            <artifactId>core</artifactId>
+            <version>0.9.0</version>
         </dependency>
     </dependencies>
 
