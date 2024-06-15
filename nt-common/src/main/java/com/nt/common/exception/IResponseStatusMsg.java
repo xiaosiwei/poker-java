@@ -93,6 +93,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
         GAME_START_ERROR(5008, "Game start error!"),
         BET_ERROR(5009, "BET ERROR!"),
 
+        NO_GATHER_WALLET(5010, "this admin has no gather wallet!!!!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

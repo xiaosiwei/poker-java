@@ -33,12 +33,12 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
     }
 
     @Override
-    public void addAmount(Long id, BigDecimal amount) {
-        baseMapper.addAmount(id, amount);
+    public boolean addAmount(Long id, BigDecimal amount) {
+        return baseMapper.addAmount(id, amount) > 0;
     }
 
     @Override
-    public void subAmount(Long id, BigDecimal amount) {
-        baseMapper.subAmount(id, amount);
+    public boolean subAmount(Long id, BigDecimal amount) {
+        return baseMapper.subAmount(id, amount) > 0;
     }
 }

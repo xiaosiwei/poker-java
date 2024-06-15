@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface ChainGatherWalletRepository extends IService<ChainGatherWalletDO> {
 
-    ChainGatherWalletDO getByAdminUserId(Long adminUserId, Integer walletType);
+    ChainGatherWalletDO getByAdminUserId(Long adminUserId, Integer protocol);
 
     List<ChainGatherWalletDO> listByAdminUserId(Long adminUserId);
 

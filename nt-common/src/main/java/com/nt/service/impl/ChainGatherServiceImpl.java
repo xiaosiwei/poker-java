@@ -1,8 +1,16 @@
 package com.nt.service.impl;
 
+import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.service.AdminGatherOrderService;
 import com.nt.service.ChainGatherService;
+import com.nt.service.ChainUserWalletService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.annotation.Resource;
+import java.math.BigDecimal;
 
 /**
  * @Author tutu
@@ -12,14 +20,24 @@ import org.springframework.stereotype.Service;
 @Service
 public class ChainGatherServiceImpl implements ChainGatherService {
 
+    @Resource
+    private ChainUserWalletService chainUserWalletService;
+
+    @Resource
+    private AdminGatherOrderService gatherOrderService;
 
     @Override
-    public void doGather(Long userId, Integer protocol) {
-        //1.查询当前账户USDT余额
-        //2.查询当前账户手续费余额
-        //3.如果手续费不够则默认从归集账户打入一部分手续费
-        //4.发起转账，目标账户 -> 归集账户
-        //5.创建归集订单
-        //6.等待交易完成
+    @Transactional(rollbackFor = Throwable.class)
+    public Long doGather(Long userId, ProtocolTypeEnum protocolType) {
+        ChainUserWalletDO walletDO = chainUserWalletService.getByUserId(userId, protocolType);
+        if (BigDecimal.ZERO.compareTo(walletDO.getAmount()) >= 0) {
+            log.info("Gather -> 当前用户钱包没有足够的余额, userId={}, protocol={}", userId, protocolType);
+            return null;
+        }
+        if (chainUserWalletService.subAmount(walletDO.getId(), walletDO.getAmount())) {
+            return gatherOrderService.createOrder(walletDO, walletDO.getAmount());
+        }
+        log.info("Gather -> 扣减钱包余额异常, userId={}, protocol={}", userId, protocolType);
+        return null;
     }
 }

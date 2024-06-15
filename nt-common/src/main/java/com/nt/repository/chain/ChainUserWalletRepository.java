@@ -11,8 +11,8 @@ public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
 
     ChainUserWalletDO getByAddrAndProtocol(String addr, Integer protocol);
 
-    void addAmount(Long id, BigDecimal amount);
+    boolean addAmount(Long id, BigDecimal amount);
 
-    void subAmount(Long id, BigDecimal amount);
+    boolean subAmount(Long id, BigDecimal amount);
 
 }

@@ -6,17 +6,21 @@ import com.nt.common.constants.AppConstant;
 import com.nt.model.bo.TronTransactionInfo;
 import com.nt.model.dto.TronEventLogDTO;
 import com.nt.utils.HttpUtil;
-import com.nt.utils.TronHttpTransfer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.tron.trident.abi.datatypes.Address;
+import org.tron.trident.abi.datatypes.Function;
+import org.tron.trident.abi.datatypes.generated.Uint256;
+import org.tron.trident.core.ApiWrapper;
+import org.tron.trident.core.contract.Contract;
+import org.tron.trident.core.contract.Trc20Contract;
+import org.tron.trident.core.key.KeyPair;
+import org.tron.trident.proto.Response;
+import org.tron.trident.utils.Convert;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,56 +66,59 @@ public class TronRequest {
         return StringUtils.isBlank(response) ? null : JSON.parseObject(response, TronTransactionInfo.class);
     }
 
-    public String transTRC(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
+    public String transToken(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
         try {
-            String fromAddress = TronHttpTransfer.getTronAddress(fromPrivateKey);
-            // Convert to hex address and amount
-            String toAddressHex = TronHttpTransfer.base58ToHex(toAddr);
-            BigInteger amountInSun = amount.multiply(AppConstant.TEN_POW_6).toBigInteger();
-            // Create TRC20 transfer function data
-            String functionData = TronHttpTransfer.createTransferFunctionData(toAddressHex, amountInSun);
-            // Build transaction
-            String txJson = createTransactionJson(fromAddress, contractAddr, functionData);
-            // Sign the transaction
-            String signedTxJson = TronHttpTransfer.signTransaction(txJson, fromPrivateKey);
-            // Broadcast the transaction
-            return broadcastTransaction(signedTxJson);
+            KeyPair keyPair = new KeyPair(fromPrivateKey);
+            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+            Contract contract = wrapper.getContract(contractAddr);
+            Trc20Contract token = new Trc20Contract(contract, keyPair.toPublicKey(), wrapper);
+            BigInteger balance = token.balanceOf(keyPair.toPublicKey());
+            BigInteger sunAmount = Convert.toSun(amount, Convert.Unit.TRX).toBigInteger();
+            if (balance.compareTo(sunAmount) >= 0) {
+                long feeLimit = Convert.toSun("100", Convert.Unit.TRX).longValue();
+                return token.transfer(toAddr, sunAmount.longValue(), 0, "", feeLimit);
+            } else {
+                log.warn("当前地址没有足够的余额，addr={}, balance={}, amount={}", keyPair.toPublicKey(), balance, sunAmount);
+                return null;
+            }
         } catch (Exception e) {
-            e.printStackTrace();
-            System.err.println("TRC20 transfer -> Transaction exception: " + e.getMessage());
+            log.error("TRC20 transfer -> 发送交易异常", e);
         }
         return null;
     }
 
-    public static String createTransactionJson(String fromAddress, String contractAddress, String functionData) throws Exception {
-        String url = TronRequest.HOST + "/wallet/triggersmartcontract";
-        String body = String.format("{\"owner_address\":\"%s\",\"contract_address\":\"%s\",\"function_selector\":\"%s\",\"parameter\":\"%s\",\"fee_limit\":1000000000,\"call_value\":0}",
-                fromAddress, contractAddress, "transfer(address,uint256)", functionData);
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-
-        HttpClient client = HttpClient.newHttpClient();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        JSONObject jsonObject = JSONObject.parseObject(response.body());
-        return jsonObject.get("transaction").toString();
+    private void leaseEnergy(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
+        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+        KeyPair keyPair = new KeyPair(fromPrivateKey);
+        Function function = new Function(
+                "transfer",
+                List.of(new Address(toAddr),
+                        new Uint256(amount.multiply(AppConstant.TEN_POW_6).toBigInteger())
+                ), List.of()
+        );
+        //获取预估能量
+        Response.EstimateEnergyMessage energyMessage = wrapper.estimateEnergy(keyPair.toPublicKey(), contractAddr, function);
+        long energyAmount = energyMessage.getEnergyRequired();
+        //租用能量
+        this.leaseEnergy(keyPair.toPublicKey(), energyAmount + 1000); //多租用1000能量，防止不够用
     }
 
-    private static String broadcastTransaction(String signedTxJson) throws Exception {
-        String url = TronRequest.HOST + "/wallet/broadcasttransaction";
-        String response = HttpUtil.doPostJSON(url, signedTxJson, buildHeader());
-        JSONObject jsonObject = JSON.parseObject(response);
-        return jsonObject.getString("txid");
-    }
+
+
 
     public static Map<String, String> buildHeader() {
         Map<String, String> header = new HashMap<>();
         header.put("TRON-PRO-API-KEY", accessKey);
         header.put("accept", "application/json");
         return header;
+    }
+
+    private ApiWrapper getWrapper(String privateKey) {
+        return ApiWrapper.ofMainnet(privateKey, accessKey);
+    }
+
+    private void leaseEnergy(String recptAddress, long energyAmount) {
+        // TODO: 2024/6/15 待实现
     }
 
 }

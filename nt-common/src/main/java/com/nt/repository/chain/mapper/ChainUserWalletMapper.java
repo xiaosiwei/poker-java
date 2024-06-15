@@ -11,8 +11,8 @@ import java.math.BigDecimal;
 @Repository
 public interface ChainUserWalletMapper extends BaseMapper<ChainUserWalletDO> {
 
-    void addAmount(@Param("id") Long id, @Param("amount") BigDecimal amount);
+    int addAmount(@Param("id") Long id, @Param("amount") BigDecimal amount);
 
-    void subAmount(@Param("id") Long id, @Param("amount") BigDecimal amount);
+    int subAmount(@Param("id") Long id, @Param("amount") BigDecimal amount);
 
 }

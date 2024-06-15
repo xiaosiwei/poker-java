@@ -51,7 +51,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
         } else {
             UsdtAccountWithdrawConfigBO withdrawConfigBO = appConfigService.getObject(AppConfigType.TRC_WITHDRAW_ACCOUNT, UsdtAccountWithdrawConfigBO.class);
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
-            transHash = tronRequest.transTRC(contractAddr, withdrawConfigBO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = tronRequest.transToken(contractAddr, withdrawConfigBO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
         }
         if (null == transHash) {
             return appOrderService.orderException(orderChainDO.getOrderNo(), "区块服务器没有返回transactionHash");
