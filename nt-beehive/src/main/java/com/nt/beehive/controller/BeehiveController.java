@@ -3,10 +3,7 @@ package com.nt.beehive.controller;
 import com.nt.beehive.service.BeehiveService;
 import com.nt.common.cache.CasCache;
 import com.nt.common.response.RespModel;
-import com.nt.model.req.beehive.CloseChannelReqVO;
-import com.nt.model.req.beehive.IsLiveReqVO;
-import com.nt.model.req.beehive.IsLivesReqVO;
-import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.req.beehive.*;
 import com.nt.model.res.beehive.IsLivesResVO;
 import com.nt.utils.SimpleSnowflake;
 import io.swagger.annotations.Api;
@@ -39,13 +36,18 @@ public class BeehiveController {
         if (null == reqVO.getMessageId()) {
             reqVO.setMessageId(SimpleSnowflake.nextId());
         }
-
         //设置消息序号
         Long serialNo = casCache.increaseAndGet("TABLE_SERIAL_NO:" + reqVO.getTableId(), 1);
         reqVO.setSerialNo(serialNo);
         //发送消息
         beehiveService.msgSend(reqVO);
         return RespModel.success(null);
+    }
+
+    @PostMapping("/table/serialNo")
+    @ApiOperation(value = "获取桌子消息ID")
+    public RespModel msgSend(@RequestBody TableSerialNoReqVO reqVO) {
+        return RespModel.success(casCache.get("TABLE_SERIAL_NO:" + reqVO.getTableId()));
     }
 
     @PostMapping("/close/channel")

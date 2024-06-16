@@ -16,8 +16,6 @@ public enum HoldemPlayerAction {
     RAISE(6, "RAISE"),
     FOLD(7, "FOLD"),
     ALL_IN(8, "ALL IN"),
-
-    BUY_INSUR(9, "BUY INSURANCE")
     ;
     private Integer code;
 
