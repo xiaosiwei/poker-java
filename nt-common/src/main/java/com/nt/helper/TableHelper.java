@@ -84,7 +84,7 @@ public class TableHelper {
 
         tableProcessor.startGame(tableDO, newGame);
 
-        notifyTableAll(tableDO.getId());
+//        notifyTableAll(tableDO.getId());
     }
 
     private Integer nextTableNo() {
