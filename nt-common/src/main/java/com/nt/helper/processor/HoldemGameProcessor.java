@@ -61,12 +61,15 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
+        return buildGameRes(gameDO);
+    }
+
+    public HoldemGameResVO buildGameRes(GameDO gameDO) {
         HoldemGameResVO result = new HoldemGameResVO();
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         BeanUtils.copyProperties(gameBO, result);
         result.setTableId(gameDO.getTableId());
         result.setStatus(gameDO.getStatus());
-
         return result;
     }
 
@@ -384,7 +387,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         return wssMsgVO;
     }
 
-    private HoldemNextActionVO buildHoldemNextActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers, Integer nextSeatNo) {
+    public HoldemNextActionVO buildHoldemNextActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers, Integer nextSeatNo) {
         HoldemPlayerResVO nextPlayer = activePlayers.stream().filter(player -> player.getSeatNo().equals(nextSeatNo))
                 .findFirst().get();
         HoldemNextActionVO nextActionVO = new HoldemNextActionVO();
