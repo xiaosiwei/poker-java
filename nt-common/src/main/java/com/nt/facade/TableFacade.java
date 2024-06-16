@@ -30,8 +30,6 @@ public class TableFacade {
     @Resource
     private TableRuleRepository tableRuleRepository;
     @Resource
-    private RoomRepository roomRepository;
-    @Resource
     private TableRepository tableRepository;
     @Resource
     private AppUserWalletService walletService;

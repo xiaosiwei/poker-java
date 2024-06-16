@@ -13,6 +13,10 @@ public enum OrderChainType {
     CHARGE_USDT(1, "充值USDT"),
 
     WITHDRAW_USDT(2, "提现USDT"),
+
+    GATHER_USDT_FEE(3, "归集USDT-手续费"),
+
+    GATHER_USDT(4, "归集USDT-归集"),
     ;
 
     private final Integer code;

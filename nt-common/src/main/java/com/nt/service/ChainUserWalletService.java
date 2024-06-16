@@ -16,6 +16,6 @@ public interface ChainUserWalletService {
 
     void addAmount(Long id, BigDecimal amount);
 
-    void subAmount(Long id, BigDecimal amount);
+    boolean subAmount(Long id, BigDecimal amount);
 
 }

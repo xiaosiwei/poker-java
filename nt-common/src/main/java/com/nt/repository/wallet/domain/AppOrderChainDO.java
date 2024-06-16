@@ -33,7 +33,7 @@ public class AppOrderChainDO extends BaseDO {
     @ApiModelProperty("用户ID")
     private Long userId;
 
-    @ApiModelProperty("订单类型：1=购买SP, ")
+    @ApiModelProperty("订单类型")
     private Integer orderType;
 
     @ApiModelProperty("业务属性：自定义JSON")

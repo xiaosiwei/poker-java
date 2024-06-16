@@ -69,7 +69,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     }
 
     @Override
-    public void subAmount(Long id, BigDecimal amount) {
-        chargeWalletRepository.subAmount(id, amount);
+    public boolean subAmount(Long id, BigDecimal amount) {
+        return chargeWalletRepository.subAmount(id, amount);
     }
 }
