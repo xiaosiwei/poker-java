@@ -88,7 +88,6 @@ public class HoldemTableProcessor implements ITableProcessor {
         if (CollectionUtils.size(playerDOList) < 2) {
             return;
         }
-
         gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
     }
 
@@ -107,7 +106,7 @@ public class HoldemTableProcessor implements ITableProcessor {
         result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
         result.setGameResVO(gameProcessor.buildGameRes(tableDO.getGameId()));
         result.setPlayerActionResVOS(playerActionProcessor.buildPlayerActionRes(tableDO.getGameId()));
-        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(tableDO.getId());
+        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(tableDO.getGameId());
         if (CollectionUtils.isNotEmpty(allPlayerResList)) {
             result.setViewPlayers(allPlayerResList.stream().filter(
                     o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));

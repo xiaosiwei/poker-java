@@ -10,6 +10,7 @@ public enum HoldemWssType {
     TABLE(10, "桌子动作消息"),
     GAME(20, "游戏对局消息"),
     STAGE(30, "轮次翻转消息"),
+    CLOSE(40, "游戏结束消息"),
     ;
     private Integer code;
 

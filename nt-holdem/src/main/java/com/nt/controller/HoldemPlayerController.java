@@ -8,6 +8,7 @@ import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
 import com.nt.model.res.Holdem.HoldemTableInfoResVO;
+import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
@@ -43,7 +44,7 @@ public class HoldemPlayerController {
     @PostMapping("/action")
     @ApiOperation(value = "用户行为-对局行为")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public Boolean playerAction(@RequestBody PlayerActionReqVO request) {
+    public HoldemWssMsgVO playerAction(@RequestBody PlayerActionReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
         return playerFacade.playerAction(userDO.getId(), request);
     }

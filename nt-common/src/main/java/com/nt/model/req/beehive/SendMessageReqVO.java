@@ -25,7 +25,7 @@ public class SendMessageReqVO {
     @ApiModelProperty("桌子ID")
     private Long tableId;
 
-    @ApiModelProperty("消息序号，严格递增")
+    @ApiModelProperty("序列号，假设前端已经获取到的序列号为N, 规则为：N >=msgSerialNo 则忽略消息，N < msgSerialNo-1则游戏页面刷新，N=msgSerialNo-1则渲染动画")
     private Long serialNo;
 
     @ApiModelProperty("消息ID，唯一，做幂等用")

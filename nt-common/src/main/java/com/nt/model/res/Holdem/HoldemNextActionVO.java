@@ -11,7 +11,7 @@ import java.util.List;
 public class HoldemNextActionVO {
 
     @ApiModelProperty("动作所属玩家ID")
-    private Integer playerId;
+    private Long playerId;
 
     @ApiModelProperty("动作所属座位号")
     private Integer seatNo;

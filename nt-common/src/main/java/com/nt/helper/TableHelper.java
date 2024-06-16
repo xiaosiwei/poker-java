@@ -77,7 +77,6 @@ public class TableHelper {
             return;
         }
 
-        // TODO
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         GameDO newGame = new GameDO();
         newGame.setTableId(tableDO.getId());
