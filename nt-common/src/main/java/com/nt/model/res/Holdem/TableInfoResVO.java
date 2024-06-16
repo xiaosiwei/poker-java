@@ -15,4 +15,7 @@ public class TableInfoResVO extends TableDO {
     @ApiModelProperty("桌子所有者头像")
     private String ownerAvatar;
 
+    @ApiModelProperty("当前信息对应最新消息序列号")
+    private Long msgSerialNo;
+
 }

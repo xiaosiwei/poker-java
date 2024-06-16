@@ -5,6 +5,7 @@ import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
@@ -44,9 +45,7 @@ public class HoldemTableProcessor implements ITableProcessor {
         if (CollectionUtils.isEmpty(playerDOList)) {
             return;
         }
-
         HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
-
         // 观看玩家，需要屏蔽所有底牌
         if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
             // 有人观看
@@ -95,9 +94,11 @@ public class HoldemTableProcessor implements ITableProcessor {
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
         HoldemTableInfoResVO result = new HoldemTableInfoResVO();
-
         TableDO tableDO = tableRepository.getById(tableId);
         BeanUtils.copyProperties(tableDO, result);
+        //设置消息序列号
+        result.setMsgSerialNo(BeehiveUtils.getTableSerialNo(TableSerialNoReqVO.builder().tableId(tableId).build()));
+
         HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
         result.setDealerPosition(tableBO.getDealerPosition());
         result.setSmallBlindPosition(tableBO.getSmallBlindPosition());
@@ -106,7 +107,6 @@ public class HoldemTableProcessor implements ITableProcessor {
         result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
         result.setGameResVO(gameProcessor.buildGameRes(tableDO.getGameId()));
         result.setPlayerActionResVOS(playerActionProcessor.buildPlayerActionRes(tableDO.getGameId()));
-
         List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(tableDO.getId());
         if (CollectionUtils.isNotEmpty(allPlayerResList)) {
             result.setViewPlayers(allPlayerResList.stream().filter(
@@ -115,7 +115,6 @@ public class HoldemTableProcessor implements ITableProcessor {
                     o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
                     .collect(Collectors.toList()));
         }
-
         return result;
     }
 }

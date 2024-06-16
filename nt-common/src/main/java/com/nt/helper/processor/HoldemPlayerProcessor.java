@@ -21,8 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -249,7 +247,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         playerDO.setChipAmount(playerDO.getChipAmount().subtract(amount));
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
         playerRepository.updateById(playerDO);
-
         // 翻转座位
         advance(playerDO, amount, playerAction);
     }
@@ -377,7 +374,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      */
     private Integer nextActPlayerSeatNo(List<PlayerDO> playerDOS, Integer curSeatNo) {
         // 可行动的座位号，去除 fold 和 all in 玩家，当前下注玩家
-        List<Integer> liveSeatNos = this.lsitLiveSeatNos(playerDOS, curSeatNo);
+        List<Integer> liveSeatNos = this.listLiveSeatNos(playerDOS, curSeatNo);
         if (CollectionUtils.isEmpty(liveSeatNos)) {
             return -1;
         }
@@ -391,14 +388,13 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         }
     }
 
-    private List<Integer> lsitLiveSeatNos(List<PlayerDO> playerDOS, Integer curSeatNo) {
+    private List<Integer> listLiveSeatNos(List<PlayerDO> playerDOS, Integer curSeatNo) {
         // 可行动的座位号，去除 fold 和 all in 玩家，当前下注玩家
-        List<Integer> liveSeatNos = playerDOS.stream().filter(o -> {
+        return playerDOS.stream().filter(o -> {
                     HoldemPlayerBO playerBO = JacksonUtils.parseObject(o.getBizValue(), HoldemPlayerBO.class);
                     return playerBO.getFolded() != 0 && playerBO.getHasAllIn() != 0;
                 }).map(PlayerDO::getSeatNo)
                 .filter(seatNo -> !Objects.equals(seatNo, curSeatNo))
                 .collect(Collectors.toList());
-        return liveSeatNos;
     }
 }

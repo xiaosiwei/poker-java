@@ -15,8 +15,14 @@ import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.HoldemGameResVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
-import com.nt.repository.game.*;
-import com.nt.repository.game.domain.*;
+import com.nt.repository.game.GameRepository;
+import com.nt.repository.game.PlayerActionRepository;
+import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.GameDO;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.JacksonUtils;
@@ -56,9 +62,6 @@ public class HoldemGameProcessor implements IGameProcessor {
     @Resource
     private DividendFacade dividendFacade;
 
-    @Resource
-    private RoomRepository roomRepository;
-
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
         HoldemGameResVO result = new HoldemGameResVO();
@@ -92,20 +95,9 @@ public class HoldemGameProcessor implements IGameProcessor {
     @Override
     @Transactional(rollbackFor = Throwable.class)
     public void closeGame(GameDO gameDO) {
-        if (gameRepository.updateStatus(gameDO.getId(), gameDO.getStatus(), GameStatus.DIVIDED.getCode())) {
-            HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+        if (gameRepository.updateStatus(gameDO.getId(), gameDO.getStatus(), GameStatus.CLOSE.getCode())) {
             List<PlayerActionBO<HoldemPlayerActionBO>> actionList = playerActionRepository.listBOByGameId(gameDO.getId(), HoldemPlayerActionBO.class);
-            //保险动作先过滤掉
-            PlayerActionBO<HoldemPlayerActionBO> insurAction = actionList.stream()
-                    .filter(bo -> null != bo.getActionBO() && HoldemPlayerAction.BUY_INSUR.equalByCode(bo.getActionBO().getAction()))
-                    .findAny().orElse(null);
-            Long insurPlayerId = null == insurAction ? null : insurAction.getPlayerId();
-            if (null != insurPlayerId) { //剔除保险动作
-                actionList.remove(insurAction);
-            }
-            //本剧游戏奖池情况
             List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(gameDO, actionList);
-            //分赃
             this.doReward(gameDO, rewardList);
         }
     }
