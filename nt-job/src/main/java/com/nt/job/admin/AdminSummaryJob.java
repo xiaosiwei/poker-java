@@ -6,7 +6,7 @@ import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminSummaryDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.user.AppUserRepository;
-import com.nt.repository.wallet.AppUseWalletLogRepository;
+import com.nt.repository.wallet.AppUserWalletLogRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
@@ -32,7 +32,7 @@ public class AdminSummaryJob {
     @Resource
     private AppUserRepository appUserRepository;
     @Resource
-    private AppUseWalletLogRepository appUseWalletLogRepository;
+    private AppUserWalletLogRepository appUserWalletLogRepository;
 
     /**
      * 每天0点执行昨日数据汇总任务
@@ -73,13 +73,14 @@ public class AdminSummaryJob {
         // 新增会员数
         result.setNewMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserDO.getId(), start, end));
 
-        //充值相关
+        // 充值相关
         // 美元入金
-        result.setTotalDepositUSDT(appUseWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_CHARGE, null, start, end));
+        result.setTotalDepositUSDT(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_CHARGE, null, start, end));
         // 金币兑入
-        result.setTotalCoinExchange(appUse);
+        result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_2_COIN_4_C, null, start, end));
         // 美元兑入
+        result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_2_COIN_4_U, null, start, end));
 
-
+        //
     }
 }
