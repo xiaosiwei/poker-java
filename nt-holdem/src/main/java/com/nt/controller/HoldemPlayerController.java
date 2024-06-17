@@ -7,6 +7,7 @@ import com.nt.facade.TableFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
+import com.nt.model.res.Holdem.HoldemReadyResVO;
 import com.nt.model.res.Holdem.HoldemTableInfoResVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.user.domain.AppUserDO;
@@ -36,6 +37,14 @@ public class HoldemPlayerController {
     private HoldemPlayerProcessor playerProcessor;
     @Resource
     private TableFacade tableFacade;
+
+    @PostMapping("/ready")
+    @ApiOperation(value = "用户行为-就绪请求开始游戏")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public HoldemReadyResVO ready(@RequestBody TableInfoReqVO request) {
+        AppUserDO userDO = ServletUtils.getUserLogin();
+        return playerFacade.ready(userDO.getId(), request);
+    }
 
     @PostMapping("/action")
     @ApiOperation(value = "用户行为-对局行为")

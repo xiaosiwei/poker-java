@@ -4,8 +4,10 @@ import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.req.game.PlayerActionReqVO;
+import com.nt.model.req.game.TableInfoReqVO;
 import com.nt.model.res.Holdem.HoldemGameStageVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
+import com.nt.model.res.Holdem.HoldemReadyResVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
@@ -68,5 +70,10 @@ public class HoldemPlayerFacade {
             }
         }
         return msgVO;
+    }
+
+    public HoldemReadyResVO ready(Long id, TableInfoReqVO request) {
+        // TODO: 2024/6/17 待实现
+        return null;
     }
 }
