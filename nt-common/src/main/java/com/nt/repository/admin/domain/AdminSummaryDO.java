@@ -41,17 +41,31 @@ public class AdminSummaryDO extends BaseDO {
 
     // 游戏金币汇总
     @ApiModelProperty("游戏总场次")
-    private Integer totalGameCount;
+    private Long totalGameCountCoin;
     @ApiModelProperty("下注总金额")
-    private BigDecimal totalBetAmount;
+    private BigDecimal totalBetAmountCoin;
     @ApiModelProperty("保险总收入(可能为负)")
-    private BigDecimal insuranceProfit;
+    private BigDecimal insuranceProfitCoin;
     @ApiModelProperty("抽水收入")
-    private BigDecimal totalDividendAmount;
+    private BigDecimal totalDividendAmountCoin;
     @ApiModelProperty("直推分红")
-    private BigDecimal totalReferDividendAmount;
+    private BigDecimal totalReferDividendAmountCoin;
     @ApiModelProperty("代理分红")
-    private BigDecimal totalAgentDividendAmount;
+    private BigDecimal totalAgentDividendAmountCoin;
+
+    // 游戏美元汇总
+    @ApiModelProperty("游戏总场次")
+    private Long totalGameCountUSDT;
+    @ApiModelProperty("下注总金额")
+    private BigDecimal totalBetAmountUSDT;
+    @ApiModelProperty("保险总收入(可能为负)")
+    private BigDecimal insuranceProfitUSDT;
+    @ApiModelProperty("抽水收入")
+    private BigDecimal totalDividendAmountUSDT;
+    @ApiModelProperty("直推分红")
+    private BigDecimal totalReferDividendAmountUSDT;
+    @ApiModelProperty("代理分红")
+    private BigDecimal totalAgentDividendAmountUSDT;
 
     @ApiModelProperty("统计日期")
     private LocalDate summaryDay;

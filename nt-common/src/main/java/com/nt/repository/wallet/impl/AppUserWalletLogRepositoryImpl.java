@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.repository.user.domain.AppUserDividendDayDO;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.wallet.mapper.AppUserWalletLogMapper;
@@ -16,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 
 @Repository
@@ -84,6 +86,37 @@ public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLog
         LambdaQueryWrapper<AppUserWalletLogDO> lambdaQueryWrapper = wrapper.lambda();
         lambdaQueryWrapper.in(AppUserWalletLogDO::getUserId, userIds)
                 .eq(AppUserWalletLogDO::getBizType, bizType);
+        Map<String, Object> map = getMap(lambdaQueryWrapper);
+
+        if (MapUtils.isEmpty(map)) {
+            return BigDecimal.ZERO;
+        }
+
+        return BigDecimal.valueOf(Double.valueOf(map.get("s").toString()));
+    }
+
+    @Override
+    public BigDecimal sumLogAmount(Long adminUserId, WalletBizTypeEnum bizType, Long userId,
+                                   LocalDateTime start, LocalDateTime end) {
+        QueryWrapper<AppUserWalletLogDO> wrapper = new QueryWrapper<>();
+        wrapper.select("sum(amount) as s ");
+        LambdaQueryWrapper<AppUserWalletLogDO> lambdaQueryWrapper = wrapper.lambda();
+        lambdaQueryWrapper.eq(AppUserWalletLogDO::getAdminUserId, adminUserId);
+        if (Objects.nonNull(bizType)) {
+            lambdaQueryWrapper.eq(AppUserWalletLogDO::getBizType, bizType.getCode());
+        }
+        if (Objects.nonNull(userId)) {
+            lambdaQueryWrapper.eq(AppUserWalletLogDO::getUserId, userId);
+        }
+
+        if (Objects.nonNull(start)) {
+            lambdaQueryWrapper.ge(AppUserWalletLogDO::getCreateTime, start);
+        }
+
+        if (Objects.nonNull(end)) {
+            lambdaQueryWrapper.lt(AppUserWalletLogDO::getCreateTime, end);
+        }
+
         Map<String, Object> map = getMap(lambdaQueryWrapper);
 
         if (MapUtils.isEmpty(map)) {
