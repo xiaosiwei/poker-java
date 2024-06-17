@@ -4,15 +4,12 @@ import com.nt.utils.CompareUtils;
 import lombok.Getter;
 
 import java.util.Arrays;
-import java.util.List;
 
 @Getter
 public enum TableAction {
-    ENTER(1, "进入"),
-    BUY_IN(2, "带入"),
-    OFFLINE(3, "掉线"),
-    PLAYER_ACTION(4, "游戏动作"),
-    QUIT(9, "退出");
+    ENTER(1, "进入-观战"),
+    BUY_IN(2, "带入-坐下"),
+    LEAVE(-1, "退出");
     private Integer code;
 
     private String message;

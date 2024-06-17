@@ -8,12 +8,12 @@ import java.math.BigDecimal;
 
 @Data
 @ApiModel(value = "HoldemTableActionMsgVO", description = "WSS消息-桌子内行为")
-public class HoldemTableActionMsgVO extends TableInfoResVO {
+public class HoldemTableActionMsgVO {
 
     @ApiModelProperty("动作所属玩家ID")
-    private Integer playerId;
+    private Long playerId;
 
-    @ApiModelProperty("动作所属座位号, 仅 playerAction=2|-1 的时候有值")
+    @ApiModelProperty("动作所属座位号, 仅 act=2|-1 的时候有值")
     private Integer seatNo;
 
     @ApiModelProperty("动作：1=加入观战，2=坐下，-1=退出")

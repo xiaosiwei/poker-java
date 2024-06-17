@@ -13,6 +13,10 @@ public interface PlayerRepository extends IService<PlayerDO> {
 
     List<PlayerDO> listOnlineByTableId(Long tableId);
 
+    List<PlayerDO> listOnlineByGameId(Long gameId);
+
+    List<PlayerDO> listMarkLeaveByGameId(Long gameId);
+
     List<PlayerDO> listOnTableByTableId(Long tableId);
 
     List<PlayerDO> listByTableIdAndStatus(Long tableId, Integer status);

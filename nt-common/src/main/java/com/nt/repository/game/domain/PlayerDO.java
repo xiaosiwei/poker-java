@@ -42,6 +42,10 @@ public class PlayerDO extends BaseDO {
      */
     @ApiModelProperty("玩家状态")
     private Integer status;
+
+    @ApiModelProperty("标记状态，目前仅离开使用")
+    private Integer markStatus;
+
     @ApiModelProperty("业务数据")
     private String bizValue;
 }

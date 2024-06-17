@@ -1,11 +1,10 @@
 package com.nt.helper;
 
 import com.google.common.collect.Maps;
-import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.helper.processor.HoldemGameProcessor;
 import com.nt.helper.processor.IGameProcessor;
-import com.nt.model.res.Holdem.HoldemWssWinnerMsgVO;
+import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.TableDO;
@@ -28,11 +27,9 @@ public class GameHelper {
         gameProcessorMap.put(RoomType.HOLDEM, holdemGameProcessor);
     }
 
-    public HoldemWssWinnerMsgVO closeGame(GameDO gameDO) {
-        //游戏更新为关闭状态
-        gameDO.setStatus(GameStatus.CLOSE.getCode());
+    public GameSettlementBO doSettlement(GameDO gameDO) {
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
         IGameProcessor gameProcessor = gameProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
-        return gameProcessor.closeGame(gameDO);
+        return gameProcessor.doSettlement(gameDO);
     }
 }

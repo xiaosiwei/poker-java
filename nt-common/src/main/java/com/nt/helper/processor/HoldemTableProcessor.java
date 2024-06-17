@@ -15,7 +15,6 @@ import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
-import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;
@@ -86,16 +85,18 @@ public class HoldemTableProcessor implements ITableProcessor {
     }
 
     @Override
-    @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO, GameDO newGame) {
         // 判断桌上有两人以上处理准备状态
         List<PlayerDO> playerDOList = playerRepository.listOnTableByTableId(tableDO.getId());
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
-        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知
+        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知 通知之后怎么处理呢？？？
         if (CollectionUtils.size(playerDOList) < 2) {
             return;
         }
-        gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
+        SendMessageReqVO messageReqVO = gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
+        if (null != messageReqVO) {
+            BeehiveUtils.sendMsg(messageReqVO);
+        }
     }
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
@@ -118,7 +119,7 @@ public class HoldemTableProcessor implements ITableProcessor {
         HoldemGameBO gameBO = JSON.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
 
-        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(gameDO.getId());
+        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.listPlayerResByGameId(gameDO.getId());
         //活跃用户为：未进行FOLD & 未ALL-IN
         List<HoldemPlayerResVO> activePlayers = allPlayerResList.stream()
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))

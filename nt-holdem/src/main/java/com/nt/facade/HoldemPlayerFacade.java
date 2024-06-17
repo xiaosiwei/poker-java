@@ -6,6 +6,7 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.req.game.PlayerActionReqVO;
+import com.nt.model.res.Holdem.HoldemGameStageVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.GameRepository;
@@ -17,7 +18,6 @@ import com.nt.utils.BeehiveUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -40,7 +40,7 @@ public class HoldemPlayerFacade {
         PlayerDO playerDO = playerRepository.getOneByUserIdAndGameId(userId, gameDO.getId());
         HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
 
-        HoldemWssMsgVO msgVO = null;
+        HoldemGameStageVO msgVO = null;
         switch (playerAction) {
             case CHECK:
                 msgVO = holdemPlayerProcessor.check(playerDO.getId());
@@ -55,7 +55,7 @@ public class HoldemPlayerFacade {
         }
 
         if (null != msgVO) {
-            List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.buildPlayerResList(gameDO.getId());
+            List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.listPlayerResByGameId(gameDO.getId());
             if (CollectionUtils.isNotEmpty(playerList)) {
                 SendMessageReqVO reqVO = new SendMessageReqVO();
                 reqVO.setTableId(gameDO.getTableId());
@@ -66,6 +66,12 @@ public class HoldemPlayerFacade {
                 toUserIds.remove(playerDO.getUserId());
                 reqVO.setToUserIds(toUserIds);
                 BeehiveUtils.sendMsg(reqVO);
+            }
+            //发送离场消息
+            if (CollectionUtils.isNotEmpty(msgVO.getLeaveMsgList())) {
+                for (SendMessageReqVO leaveMsg : msgVO.getLeaveMsgList()) {
+                    BeehiveUtils.sendMsg(leaveMsg);
+                }
             }
         }
         return msgVO;
