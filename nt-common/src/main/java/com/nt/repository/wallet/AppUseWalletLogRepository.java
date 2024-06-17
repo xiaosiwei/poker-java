@@ -7,6 +7,7 @@ import com.nt.common.enums.WalletTypeEnum;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 
@@ -23,4 +24,6 @@ public interface AppUseWalletLogRepository extends IService<AppUserWalletLogDO> 
     AppUserWalletLogDO getLog(Integer walletType, Integer bizType, String bizId);
 
     BigDecimal sumLogAmount(List<Long> userIds, WalletBizTypeEnum bizType);
+
+    BigDecimal sumLogAmount(Long adminUserId, WalletBizTypeEnum bizType, Long userId, LocalDateTime start, LocalDateTime end);
 }

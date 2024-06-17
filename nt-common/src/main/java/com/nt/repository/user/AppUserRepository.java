@@ -3,6 +3,7 @@ package com.nt.repository.user;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.repository.user.domain.AppUserDO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AppUserRepository extends IService<AppUserDO> {
@@ -14,4 +15,5 @@ public interface AppUserRepository extends IService<AppUserDO> {
 
     List<String> existAddr(List<String> addrList);
 
+    Long countByAdminUserIdAndCreateTime(Long adminUserId, LocalDateTime start, LocalDateTime end);
 }
