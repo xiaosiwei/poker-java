@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Repository
 @Slf4j
@@ -31,5 +32,12 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AdminUserDO::getUserName, userName);
         return getOne(wrapper);
+    }
+
+    @Override
+    public List<AdminUserDO> listOnlineAgent() {
+        LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AdminUserDO::getStatus, 1);
+        return list(wrapper);
     }
 }

@@ -4,6 +4,7 @@ import com.nt.utils.CompareUtils;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Getter
 public enum HoldemPlayerAction {
@@ -33,5 +34,9 @@ public enum HoldemPlayerAction {
     public static HoldemPlayerAction byCode(Integer code) {
         return Arrays.stream(HoldemPlayerAction.values()).filter(en -> en.code.equals(code))
                 .findFirst().orElse(null);
+    }
+
+    public static List<HoldemPlayerAction> realBetList() {
+        return Arrays.asList(ANTE, BET, BET_SMALL_BLIND, BET_BIG_BLIND, CALL, RAISE, ALL_IN);
     }
 }

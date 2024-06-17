@@ -2,6 +2,7 @@ package com.nt.repository.game.impl;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.WalletTypeEnum;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.domain.GameDO;
@@ -25,5 +26,12 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
                 .set(GameDO::getUpdateTime, LocalDateTime.now())
                 .set(GameDO::getStatus, newStatus);
         return update(wrapper);
+    }
+
+    @Override
+    public Long countByTime(Long adminUserId, Long userId,
+                            WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end) {
+        // TODO: 等待 wallType
+        return null;
     }
 }

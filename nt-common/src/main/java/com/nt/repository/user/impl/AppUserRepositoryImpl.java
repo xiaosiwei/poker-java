@@ -8,7 +8,9 @@ import com.nt.repository.user.mapper.AppUserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Repository
 @Slf4j
@@ -36,5 +38,20 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
     @Override
     public List<String> existAddr(List<String> addrList) {
         return baseMapper.existAddr(addrList);
+    }
+
+    @Override
+    public Long countByAdminUserIdAndCreateTime(Long adminUserId, LocalDateTime start, LocalDateTime end) {
+        LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppUserDO::getAdminUserId, adminUserId);
+        if (Objects.nonNull(start)) {
+            wrapper.ge(AppUserDO::getCreateTime, start);
+        }
+
+        if (Objects.nonNull(end)) {
+            wrapper.le(AppUserDO::getCreateTime, end);
+        }
+
+        return count(wrapper);
     }
 }

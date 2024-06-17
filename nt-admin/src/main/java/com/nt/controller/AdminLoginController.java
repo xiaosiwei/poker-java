@@ -30,8 +30,8 @@ public class AdminLoginController {
         return loginLogoutFacade.login(request);
     }
 
-    @PostMapping("/login")
-    @ApiOperation(value = "用户登录")
+    @PostMapping("/logout")
+    @ApiOperation(value = "用户退出")
     @AdminAuthRequired
     public Boolean logout() {
         return loginLogoutFacade.logout(AdminServletUtils.getToken());

@@ -2,8 +2,12 @@ package com.nt.repository.game.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.WalletTypeEnum;
 import com.nt.model.bo.PlayerActionBO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.PlayerActionDO;
@@ -16,8 +20,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Repository
 @Slf4j
@@ -56,5 +62,27 @@ public class PlayerActionRepositoryImpl extends ServiceImpl<PlayerActionMapper, 
             boList.add(actionBO);
         }
         return boList;
+    }
+
+    @Override
+    public IPage<PlayerActionDO> pageByTime(Long adminUserId, Long userId, WalletTypeEnum walletType,
+                                            LocalDateTime start, LocalDateTime end, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerActionDO::getAdminUserId, adminUserId);
+        if (Objects.nonNull(userId)) {
+            wrapper.eq(PlayerActionDO::getUserId, userId);
+        }
+        if (Objects.nonNull(walletType)) {
+            wrapper.eq(PlayerActionDO::getWalletType, walletType.getCode());
+        }
+        if (Objects.nonNull(start)) {
+            wrapper.ge(PlayerActionDO::getCreateTime, start);
+        }
+        if(Objects.nonNull(end)) {
+            wrapper.lt(PlayerActionDO::getCreateTime, end);
+        }
+
+        IPage<PlayerActionDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
     }
 }
