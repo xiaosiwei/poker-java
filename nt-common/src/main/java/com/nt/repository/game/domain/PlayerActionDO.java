@@ -18,6 +18,8 @@ public class PlayerActionDO extends BaseDO {
     private Long userId;
     @ApiModelProperty("PlayerId")
     private Long playerId;
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
     @ApiModelProperty("gameId")
     private Long gameId;
     @ApiModelProperty("游戏类型")

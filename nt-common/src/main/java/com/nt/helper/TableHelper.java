@@ -82,10 +82,7 @@ public class TableHelper {
         newGame.setTableId(tableDO.getId());
         newGame.setWalletType(tableDO.getWalletType());
         newGame.setStatus(GameStatus.RUNNING.getCode());
-
         tableProcessor.startGame(tableDO, newGame);
-
-//        notifyTableAll(tableDO.getId());
     }
 
     private Integer nextTableNo() {
