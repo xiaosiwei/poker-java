@@ -81,6 +81,6 @@ public class AdminSummaryJob {
         // 美元兑入
         result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_2_COIN_4_U, null, start, end));
 
-        //
+        // 游戏汇总
     }
 }
