@@ -61,13 +61,13 @@ public class TableHelper {
         return tableDO;
     }
 
-    public void notifyTableAll(Long tableId) {
-        TableDO tableDO = tableRepository.getById(tableId);
-        ITableProcessor tableProcessor = tableProcessorMap.get(tableDO.getRoomType());
-        tableProcessor.notifyTableAll(tableDO);
-
-        // TODO: 相关的action设为 notified
-    }
+//    public void notifyTableAll(Long tableId) {
+//        TableDO tableDO = tableRepository.getById(tableId);
+//        ITableProcessor tableProcessor = tableProcessorMap.get(tableDO.getRoomType());
+//        tableProcessor.notifyTableAll(tableDO);
+//
+//        // TODO: 相关的action设为 notified
+//    }
 
     @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO) {
@@ -80,6 +80,7 @@ public class TableHelper {
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         GameDO newGame = new GameDO();
         newGame.setTableId(tableDO.getId());
+        newGame.setWalletType(tableDO.getWalletType());
         newGame.setStatus(GameStatus.RUNNING.getCode());
 
         tableProcessor.startGame(tableDO, newGame);

@@ -16,6 +16,9 @@ import lombok.NoArgsConstructor;
 public class GameDO extends BaseDO {
     @ApiModelProperty("桌子ID")
     private Long tableId;
+
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
     /**
      * @see com.nt.common.enums.game.GameStatus
      */

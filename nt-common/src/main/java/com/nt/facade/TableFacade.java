@@ -2,7 +2,6 @@ package com.nt.facade;
 
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableAction;
@@ -14,7 +13,6 @@ import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.req.game.CreateTableReqVO;
 import com.nt.model.req.game.TableActionReqVO;
-import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.PlayerRepository;
@@ -28,7 +26,6 @@ import com.nt.service.AppUserWalletService;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.ServletUtils;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.stereotype.Service;
@@ -36,9 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 public class TableFacade {
@@ -60,6 +55,9 @@ public class TableFacade {
     private HoldemPlayerProcessor holdemPlayerProcessor;
     @Resource
     private PlayerRepository playerRepository;
+
+    @Resource
+    private WssFacade wssFacade;
 
     @Transactional(rollbackFor = Throwable.class)
     public HoldemWssMsgVO buyIn(CreateTableReqVO request) {
@@ -93,19 +91,7 @@ public class TableFacade {
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.setTableAct(tableAct);
-        //获取所有桌子上的player
-        List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.listPlayerResByGameId(playerDO.getGameId());
-        if (CollectionUtils.isNotEmpty(playerList)) {
-            SendMessageReqVO reqVO = new SendMessageReqVO();
-            reqVO.setTableId(playerDO.getTableId());
-            reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-            reqVO.setBody(msgVO);
-            List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
-            //发起者不用进行发送
-            toUserIds.remove(playerDO.getUserId());
-            reqVO.setToUserIds(toUserIds);
-            BeehiveUtils.sendMsg(reqVO);
-        }
+        wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
         return msgVO;
     }
 
@@ -142,24 +128,24 @@ public class TableFacade {
         return walletService.op(userId, walletType, WalletBizTypeEnum.BUY_IN, Strings.EMPTY, buyInAmount);
     }
 
-    public void leaveTable(TableActionReqVO reqVO) {
+    public Boolean leaveTable(TableActionReqVO reqVO) {
         AppUserDO userDO = ServletUtils.getUserLogin();
         // 先初始化通用参数
         PlayerDO playerDO = playerRepository.getOneByUserIdAndGameId(userDO.getId(), reqVO.getTableId());
         if (null == playerDO) {
-            return;
+            return true;
         }
         if (PlayerStatus.ONLINE.equalByCode(playerDO.getStatus())) {
             PlayerDO updated = new PlayerDO();
             updated.setId(playerDO.getId());
             updated.setMarkStatus(PlayerMarkStatus.LEAVE.getCode());
             playerRepository.updateById(updated);
+            return false;
         } else {
             TableDO tableDO = tableRepository.getById(reqVO.getTableId());
-            SendMessageReqVO sendMessageReqVO = holdemPlayerProcessor.playerLeave(tableDO, playerDO);
-            if (null != sendMessageReqVO) {
-                BeehiveUtils.sendMsg(sendMessageReqVO);
-            }
+            HoldemWssMsgVO wssMsgVO = holdemPlayerProcessor.playerLeave(tableDO, playerDO);
+            wssFacade.send4HoldemByTableId(tableDO.getId(), wssMsgVO);
+            return true;
         }
     }
 }

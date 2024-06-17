@@ -79,7 +79,7 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public SendMessageReqVO startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
+    public HoldemWssMsgVO startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
         List<PlayerDO> playerDOS = playerRepository.listOnTableByTableId(tableDO.getId());
         HoldemGameResVO lastGame = buildGameRes(tableDO.getGameId());       // 上一场游戏信息
         HoldemGameBO gameBO = initGameBO(lastGame, playerDOS);
@@ -91,18 +91,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         //构建游戏消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
-        //获取所有桌子上的player
-        List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.listPlayerResByGameId(newGame.getId());
-        if (CollectionUtils.isNotEmpty(playerList)) {
-            SendMessageReqVO reqVO = new SendMessageReqVO();
-            reqVO.setTableId(newGame.getTableId());
-            reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-            reqVO.setBody(msgVO);
-            List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
-            reqVO.setToUserIds(toUserIds);
-            return reqVO;
-        }
-        return null;
+        return msgVO;
     }
 
     /**

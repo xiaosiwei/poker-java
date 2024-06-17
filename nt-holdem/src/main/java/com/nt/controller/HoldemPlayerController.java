@@ -62,10 +62,10 @@ public class HoldemPlayerController {
     }
 
     @PostMapping("/table/leave")
-    @ApiOperation(value = "用户行为-离开")
+    @ApiOperation(value = "用户行为-离开: true=完成退场直接退出桌子页面，false=等待wss消息之后离场")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void leaveTable(@RequestBody TableActionReqVO reqVO) {
-        tableFacade.leaveTable(reqVO);
+    public Boolean leaveTable(@RequestBody TableActionReqVO reqVO) {
+        return tableFacade.leaveTable(reqVO);
     }
 
     @PostMapping("/table/create")
