@@ -28,16 +28,12 @@ import javax.annotation.Resource;
 @RequestMapping("/api/holdem/player")
 @Api(value = "Player相关接口", tags = "Holdem")
 public class HoldemPlayerController {
-
     @Resource
     private HoldemPlayerFacade playerFacade;
-
     @Resource
     private HoldemTableProcessor tableProcessor;
-
     @Resource
     private HoldemPlayerProcessor playerProcessor;
-
     @Resource
     private TableFacade tableFacade;
 
@@ -59,26 +55,33 @@ public class HoldemPlayerController {
     @PostMapping("/table/buyIn")
     @ApiOperation(value = "用户行为-坐下")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void buyIn(@RequestBody BuyInReqVO request) {
+    public HoldemWssMsgVO buyIn(@RequestBody BuyInReqVO request) {
         CreateTableReqVO reqVO = new CreateTableReqVO();
         BeanUtils.copyProperties(request, reqVO);
-        tableFacade.buyIn(reqVO);
+        return tableFacade.buyIn(reqVO);
+    }
+
+    @PostMapping("/table/leave")
+    @ApiOperation(value = "用户行为-离开")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public void leaveTable(@RequestBody TableActionReqVO reqVO) {
+        tableFacade.leaveTable(reqVO);
     }
 
     @PostMapping("/table/create")
     @ApiOperation(value = "用户行为-创建桌子")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void buyIn(@RequestBody CreateTableReqVO request) {
-        tableFacade.buyIn(request);
+    public HoldemWssMsgVO createTable(@RequestBody CreateTableReqVO request) {
+        return tableFacade.buyIn(request);
     }
 
     @PostMapping("/table/buyInWithPwd")
     @ApiOperation(value = "用户行为-通过密码加入对局")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
+    public HoldemWssMsgVO buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
         CreateTableReqVO reqVO = new CreateTableReqVO();
         BeanUtils.copyProperties(request, reqVO);
-        tableFacade.buyIn(reqVO);
+        return tableFacade.buyIn(reqVO);
     }
 
     @PostMapping("/tableInfo")

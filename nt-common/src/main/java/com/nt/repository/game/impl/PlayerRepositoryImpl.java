@@ -3,6 +3,7 @@ package com.nt.repository.game.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Lists;
+import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.RoomRepository;
@@ -40,6 +41,22 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
         LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PlayerDO::getTableId, tableId);
         wrapper.in(PlayerDO::getStatus, PlayerStatus.statusCodeOnline());
+        return list(wrapper);
+    }
+
+    @Override
+    public List<PlayerDO> listOnlineByGameId(Long gameId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getGameId, gameId);
+        wrapper.in(PlayerDO::getStatus, PlayerStatus.statusCodeOnline());
+        return list(wrapper);
+    }
+
+    @Override
+    public List<PlayerDO> listMarkLeaveByGameId(Long gameId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getGameId, gameId);
+        wrapper.eq(PlayerDO::getMarkStatus, PlayerMarkStatus.LEAVE.getCode());
         return list(wrapper);
     }
 

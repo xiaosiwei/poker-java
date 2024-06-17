@@ -1,12 +1,14 @@
 package com.nt.helper.processor;
 
+import com.nt.model.bo.game.GameSettlementBO;
+import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.Holdem.HoldemWssWinnerMsgVO;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.TableDO;
 
 public interface IGameProcessor {
-    void startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO);
+    SendMessageReqVO startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO);
 
-    HoldemWssWinnerMsgVO closeGame(GameDO gameDO);
+    GameSettlementBO doSettlement(GameDO gameDO);
 }

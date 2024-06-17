@@ -44,7 +44,7 @@ public class PlayerHelper {
             playerDO.setUserId(userId);
         }
         playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
-        playerDO.setGameId(null);
+        playerDO.setGameId(-1L);
         playerDO.setChipAmount(buyInAmount.add(playerDO.getChipAmount()));
         playerDO.setTotalChipAmount(buyInAmount.add(playerDO.getTotalChipAmount()));
         playerDO.setTableGameRound(tableDO.getGameRound());

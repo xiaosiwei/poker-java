@@ -29,7 +29,7 @@ public enum WalletBizTypeEnum {
 
     BUY_IN(15, OpType.SUB, "带入"),
 
-    HOLDEM_SETTLEMENT(16, OpType.ADD, "德州结算"),
+    HOLDEM_OUT(16, OpType.ADD, "德州带出"),
 
     DIVIDEND(17, OpType.ADD, "分成"),
     ;

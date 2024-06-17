@@ -3,15 +3,16 @@ package com.nt.helper.processor;
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
-import com.nt.common.enums.game.holdem.HoldemWssType;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
 import com.nt.helper.GameHelper;
 import com.nt.model.bo.PlayerActionBO;
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.res.Holdem.*;
@@ -23,7 +24,10 @@ import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
-import com.nt.utils.*;
+import com.nt.utils.AssertUtils;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.JacksonUtils;
+import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -75,7 +79,7 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public void startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
+    public SendMessageReqVO startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
         List<PlayerDO> playerDOS = playerRepository.listOnTableByTableId(tableDO.getId());
         HoldemGameResVO lastGame = buildGameRes(tableDO.getGameId());       // 上一场游戏信息
         HoldemGameBO gameBO = initGameBO(lastGame, playerDOS);
@@ -84,9 +88,21 @@ public class HoldemGameProcessor implements IGameProcessor {
         // 初始化玩家: 模拟玩家投注，前注、大小盲
         holdemPlayerProcessor.initGamePlayers(newGame, playerDOS, tableRuleResVO, gameBO);
 
-        // TODO: 2024/6/16 开始游戏之后直接发送消息
+        //构建游戏消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
+        //获取所有桌子上的player
+        List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.listPlayerResByGameId(newGame.getId());
+        if (CollectionUtils.isNotEmpty(playerList)) {
+            SendMessageReqVO reqVO = new SendMessageReqVO();
+            reqVO.setTableId(newGame.getTableId());
+            reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+            reqVO.setBody(msgVO);
+            List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
+            reqVO.setToUserIds(toUserIds);
+            return reqVO;
+        }
+        return null;
     }
 
     /**
@@ -97,13 +113,16 @@ public class HoldemGameProcessor implements IGameProcessor {
      */
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public HoldemWssWinnerMsgVO closeGame(GameDO gameDO) {
+    public GameSettlementBO doSettlement(GameDO gameDO) {
         List<PlayerActionBO<HoldemPlayerActionBO>> actionList = playerActionRepository.listBOByGameId(gameDO.getId(), HoldemPlayerActionBO.class);
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(gameDO, actionList);
         return this.doReward(gameDO, rewardList);
     }
 
-    private HoldemWssWinnerMsgVO doReward(GameDO gameDO, List<HoldemGameRewardPoolBO> rewardList) {
+    private GameSettlementBO doReward(GameDO gameDO, List<HoldemGameRewardPoolBO> rewardList) {
+
+        GameSettlementBO settlementBO = new GameSettlementBO();
+
         //计算应该分红的金额
         TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(gameDO.getTableId());
         Map<Long, BigDecimal> chipAmountMap = new HashMap<>();
@@ -138,7 +157,6 @@ public class HoldemGameProcessor implements IGameProcessor {
             //平均奖励金额
             BigDecimal avgAmount = rewardPoolBO.getAmount().subtract(rewardPoolBO.getDividendAmount())
                     .divide(BigDecimal.valueOf(winnerPlayerIds.size()), 4, RoundingMode.DOWN);
-
             for (Long playerId : winnerPlayerIds) {
                 if (winnerAmountMap.containsKey(playerId)) {
                     winnerAmountMap.put(playerId, winnerAmountMap.get(playerId).add(avgAmount));
@@ -147,29 +165,27 @@ public class HoldemGameProcessor implements IGameProcessor {
                 }
             }
         }
-
-        winnerAmountMap.forEach((playerId, amount) -> playerRepository.addChipAmount(playerId, amount));
+        //记录胜者以及金额
+        winnerAmountMap.forEach((playerId, amount) -> {
+            settlementBO.getWinners().add(GameSettlementBO.GameWinnerInfo.builder()
+                    .amount(amount)
+                    .playerId(playerId)
+                    .build());
+        });
         List<PlayerDO> playerList = playerRepository.listByIds(dividendMap.keySet());
         // playerId -> userId
         Map<Long, PlayerDO> playerIdUserIdMap = CollectionUtils.isEmpty(playerList) ? new HashMap<>()
                 : playerList.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
         dividendMap.forEach((playerId, amount) -> {
             Long userId = playerIdUserIdMap.get(playerId).getUserId();
-            dividendFacade.dividend(WalletTypeEnum.byCode(tableRuleDO.getWalletType()), userId, amount, tableRuleDO.getDividendRate());
+            settlementBO.getDividends().add(GameSettlementBO.DividendInfo.builder()
+                    .dividendRate(tableRuleDO.getDividendRate())
+                    .userId(userId)
+                    .walletType(WalletTypeEnum.byCode(tableRuleDO.getWalletType()))
+                    .amount(amount)
+                    .build());
         });
-
-        HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
-        List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
-        winnerAmountMap.forEach((playerId, amount) -> {
-            PlayerDO playerDO = playerIdUserIdMap.get(playerId);
-            HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = new HoldemWssWinnerMsgVO.WinnerInfo();
-            winnerInfo.setAmt(amount);
-            winnerInfo.setPlayerId(playerId);
-            winnerInfo.setSeatNo(playerDO.getSeatNo());
-            winners.add(winnerInfo);
-        });
-        msgVO.setWinners(winners);
-        return msgVO;
+        return settlementBO;
     }
 
     private List<HoldemGameRewardPoolBO> calculateRewardPool(GameDO gameDO, List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
@@ -359,19 +375,36 @@ public class HoldemGameProcessor implements IGameProcessor {
      * 1. 如果只有一个人，就结束游戏，等待结算
      * 2. 当所有未fold和未掉线的人下注一样，就翻转到下一个阶段
      */
-    public HoldemWssMsgVO advanceGameStage(PlayerDO playerDO, GameDO gameDO, HoldemGameBO gameBO) {
-        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.buildPlayerResList(gameDO.getId());
+    public HoldemGameStageVO advanceGameStage(PlayerDO playerDO, GameDO gameDO, HoldemGameBO gameBO) {
+        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.listPlayerResByGameId(gameDO.getId());
         //活跃用户为：未进行FOLD & 未ALL-IN
         List<HoldemPlayerResVO> activePlayers = playerResVOS.stream()
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
                 .collect(Collectors.toList());
 
-        HoldemWssMsgVO wssMsgVO = new HoldemWssMsgVO();
+        HoldemGameStageVO wssMsgVO = new HoldemGameStageVO();
         //关闭游戏 & 结算 & WSS 消息通知
         if (this.needClose(gameDO, gameBO, activePlayers)) {
             gameDO.setBizValue(JSON.toJSONString(gameBO));
-            wssMsgVO.setWinAct(gameHelper.closeGame(gameDO));
+            gameDO.setStatus(GameStatus.CLOSE.getCode());
+            GameSettlementBO settlementBO = gameHelper.doSettlement(gameDO);
+            Map<Long, HoldemPlayerResVO> playerMap = playerResVOS.stream().collect(Collectors.toMap(HoldemPlayerResVO::getId, player -> player));
+            HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
+            List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
+            if (CollectionUtils.isNotEmpty(settlementBO.getWinners())) {
+                for (GameSettlementBO.GameWinnerInfo winner : settlementBO.getWinners()) {
+                    HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = new HoldemWssWinnerMsgVO.WinnerInfo();
+                    winnerInfo.setAmt(winner.getAmount());
+                    winnerInfo.setPlayerId(winner.getPlayerId());
+                    winnerInfo.setSeatNo(playerMap.get(winner.getPlayerId()).getSeatNo());
+                    winners.add(winnerInfo);
+                }
+                msgVO.setWinners(winners);
+            }
+            //写入结算信息
+            wssMsgVO.setSettlementBO(settlementBO);
+            wssMsgVO.setWinAct(msgVO);
             return wssMsgVO;
         }
         //轮次翻转 & WSS消息通知
