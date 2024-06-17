@@ -120,18 +120,27 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      */
     public void initGamePlayers(GameDO newGame, List<PlayerDO> playerDOS,
                                 HoldemTableRuleResVO tableRuleResVO, HoldemGameBO gameBO) {
+
+        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(newGame.getTableId());
+        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+
+        BigDecimal antyAmt = tableRuleBO.getAnte();
+
+        if (BigDecimal.ZERO.compareTo(antyAmt) <= 0) { //签注不足的玩家不进入游戏
+            for (PlayerDO playerDO : playerDOS) {
+                playerDO.setGameId(newGame.getId());
+                playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
+                playerDO.setBizValue(JacksonUtils.toJsonString(new HoldemPlayerBO()));
+            }
+        }
+
+        List<PlayerDO> runningPlayers = playerDOS;
         // 全部置为游戏中
         for (PlayerDO playerDO : playerDOS) {
+            runningPlayers.remove(playerDO);
             playerDO.setGameId(newGame.getId());
             playerDO.setStatus(PlayerStatus.ONLINE.getCode());
-
-            HoldemPlayerBO playerBO = new HoldemPlayerBO();
-            playerBO.setCurrentBet(BigDecimal.ZERO);
-            playerBO.setFolded(0);
-            playerBO.setHasAllIn(0);
-            playerBO.setHoldCards(Lists.newArrayList());
-
-            playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
+            playerDO.setBizValue(JacksonUtils.toJsonString(new HoldemPlayerBO()));
         }
         playerRepository.updateBatchById(playerDOS);
 
@@ -199,7 +208,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
             return null;
         }
-        playerActionHelper.createPlayerAction(playerId, BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
+        playerActionHelper.createPlayerAction(playerId, gameDO.getWalletType(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
         // 更新player状态为fold
         playerBO.setFolded(1);
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
@@ -273,7 +282,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         //计算都在前面完成，所有的数据库操作都集中到这里进行
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             // 新增相应action
-            playerActionHelper.createPlayerAction(playerDO.getId(), amount, null, playerAction.getCode());
+            playerActionHelper.createPlayerAction(playerDO.getId(), gameDO.getWalletType(), amount, null, playerAction.getCode());
             // 更新player
             playerRepository.updateById(playerDO);
             // 更新game

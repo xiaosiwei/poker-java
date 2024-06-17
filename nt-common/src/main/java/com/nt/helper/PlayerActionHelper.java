@@ -46,13 +46,14 @@ public class PlayerActionHelper {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void createPlayerAction(Long playerId, BigDecimal opAmount,
+    public void createPlayerAction(Long playerId, Integer walletType, BigDecimal opAmount,
                                     TableAction tableAction, Integer playerAction) {
         PlayerDO playerDO = playerRepository.getById(playerId);
         // 新增相应action
         PlayerActionDO playerActionDO = new PlayerActionDO();
         playerActionDO.setPlayerId(playerDO.getId());
         playerActionDO.setTableId(playerDO.getTableId());
+        playerActionDO.setWalletType(walletType);
         playerActionDO.setOpChipAmount(opAmount);
         playerActionDO.setStatus(PlayerActionStatus.NEW.getCode());
         if (Objects.nonNull(tableAction)) {
