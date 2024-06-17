@@ -1,8 +1,14 @@
 package com.nt.facade;
 
+import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.enums.RedisLockTypeEnum;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.common.lock.AutoReleaseLock;
+import com.nt.common.lock.RedisLock;
 import com.nt.helper.processor.HoldemPlayerProcessor;
+import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.game.PlayerActionReqVO;
 import com.nt.model.req.game.TableInfoReqVO;
 import com.nt.model.res.Holdem.HoldemGameStageVO;
@@ -30,9 +36,12 @@ public class HoldemPlayerFacade {
     private PlayerRepository playerRepository;
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
-
     @Resource
     private WssFacade wssFacade;
+    @Resource
+    private HoldemPlayerReadyCache playerReadyCache;
+    @Resource
+    private RedisLock redisLock;
 
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         AssertUtils.notNull(request.getGameId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
@@ -72,8 +81,29 @@ public class HoldemPlayerFacade {
         return msgVO;
     }
 
-    public HoldemReadyResVO ready(Long id, TableInfoReqVO request) {
-        // TODO: 2024/6/17 待实现
+    public HoldemReadyResVO ready(Long userId, TableInfoReqVO request) {
+        HoldemReadyResVO resVO = new HoldemReadyResVO();
+        Long tableId = request.getTableId();
+        PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userId, tableId);
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableId, 3, 3)) {
+            if (!lock.getSuccess()) {
+                log.warn("加入游戏，加入失败，未成功获取到分布式锁!!!");
+                return resVO;
+            }
+            HoldemPlayerReadyDTO readyDTO = playerReadyCache.get(tableId.toString());
+            if (readyDTO == null) {
+                readyDTO = new HoldemPlayerReadyDTO(tableId);
+            }
+            readyDTO.getPlayerIds().add(playerDO.getId());
+            playerReadyCache.put(tableId.toString(), readyDTO);
+            long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
+            if (readyDTO.getPlayerIds().size() == sitNum) {
+                // TODO: 2024/6/17 start GAME
+            }
+        } catch (Throwable t) {
+            log.error("未知异常", t);
+            return resVO;
+        }
         return null;
     }
 }

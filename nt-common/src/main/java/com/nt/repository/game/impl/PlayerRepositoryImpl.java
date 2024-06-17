@@ -37,6 +37,14 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
     }
 
     @Override
+    public int countByStatus(Long tableId, Integer status) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getTableId, tableId);
+        wrapper.eq(PlayerDO::getStatus, status);
+        return (int) count(wrapper);
+    }
+
+    @Override
     public List<PlayerDO> listOnlineByTableId(Long tableId) {
         LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PlayerDO::getTableId, tableId);

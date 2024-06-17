@@ -3,6 +3,7 @@ package com.nt.common.enums;
 public enum RedisLockTypeEnum {
 
     TELEGRAM_CHAT_ID(0, "nt:telegram:update:chat_id:%s", "TG消息更新处理锁-会话维度"),
+    TABLE_ID(1, "nt:table:id:%s", "桌子维度-锁"),
     ;
 
     private final Integer code;

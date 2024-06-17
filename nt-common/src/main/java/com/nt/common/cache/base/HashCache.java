@@ -48,7 +48,7 @@ public abstract class HashCache<V> extends BaseCache<V> {
                     .collect(Collectors.toList());
 
             if (CollectionUtils.isNotEmpty(expireList)) {
-                this.remove(expireList.stream().map(BaseHashCacheDTO::getKey).collect(Collectors.toList()).toArray());
+                this.remove(expireList.stream().map(BaseHashCacheDTO::getKey).toArray());
                 cacheList.removeAll(expireList);
             }
             return CollectionUtils.isEmpty(cacheList) ? new ArrayList<>()

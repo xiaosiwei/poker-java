@@ -28,4 +28,6 @@ public interface PlayerRepository extends IService<PlayerDO> {
     boolean addChipAmount(Long playerId, BigDecimal amount);
 
     boolean subChipAmount(Long playerId, BigDecimal amount);
+
+    int countByStatus(Long tableId, Integer status);
 }

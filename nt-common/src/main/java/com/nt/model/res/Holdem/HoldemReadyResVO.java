@@ -10,9 +10,9 @@ import lombok.Data;
 public class HoldemReadyResVO {
 
     @ApiModelProperty("是否成功加入游戏")
-    private Boolean joined;
+    private Boolean joined = false;
 
     @ApiModelProperty("是否需要买入")
-    private Boolean needBuyIn;
+    private Boolean needBuyIn = false;
 
 }

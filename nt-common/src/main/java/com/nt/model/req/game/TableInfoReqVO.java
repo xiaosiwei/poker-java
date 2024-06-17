@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @ApiModel(value = "TableInfoReqVO", description = "桌子详情求求")
 public class TableInfoReqVO {
 
-    @ApiModelProperty("游戏ID")
+    @ApiModelProperty("桌子ID")
     private Long tableId;
 
 }
