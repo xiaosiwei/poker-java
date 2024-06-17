@@ -3,7 +3,6 @@ package com.nt.helper.processor;
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
@@ -14,7 +13,6 @@ import com.nt.model.bo.PlayerActionBO;
 import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
-import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
@@ -48,20 +46,14 @@ public class HoldemGameProcessor implements IGameProcessor {
     private GameRepository gameRepository;
     @Resource
     private PlayerRepository playerRepository;
-
     @Resource
     private TableRuleRepository tableRuleRepository;
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
-
     @Resource
     private PlayerActionRepository playerActionRepository;
-
     @Resource
     private GameHelper gameHelper;
-
-    @Resource
-    private DividendFacade dividendFacade;
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
@@ -79,16 +71,19 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public HoldemWssMsgVO startGame(TableDO tableDO, GameDO newGame, HoldemTableRuleResVO tableRuleResVO) {
-        List<PlayerDO> playerDOS = playerRepository.listOnTableByTableId(tableDO.getId());
-        HoldemGameResVO lastGame = buildGameRes(tableDO.getGameId());       // 上一场游戏信息
-        HoldemGameBO gameBO = initGameBO(lastGame, playerDOS);
+    public HoldemWssMsgVO startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
+        HoldemGameResVO lastGame = buildGameRes(tableDO.getGameId());// 上一场游戏信息
+        HoldemGameBO gameBO = initGameBO(lastGame, playerList);
+        //创建游戏
+        GameDO newGame = new GameDO();
+        newGame.setTableId(tableDO.getId());
+        newGame.setWalletType(tableDO.getWalletType());
+        newGame.setStatus(GameStatus.RUNNING.getCode());
         newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.save(newGame);
         // 初始化玩家: 模拟玩家投注，前注、大小盲
-        holdemPlayerProcessor.initGamePlayers(newGame, playerDOS, tableRuleResVO, gameBO);
-
-        //构建游戏消息
+        holdemPlayerProcessor.initGamePlayers(newGame, playerList, tableRuleResVO, gameBO);
+        // 构建游戏消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
         return msgVO;
@@ -319,7 +314,6 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setPot(BigDecimal.ZERO);
         gameBO.setCurrentStage(HoldemGameStage.PREFLOP.getCode());
         gameBO.setWinnerPlayerId(-1L);
-
         List<Integer> existSeatNos = tablePlayers.stream().map(PlayerDO::getSeatNo).collect(Collectors.toList());
         gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, 0));
         // 如果上一场游戏不为空，则重新调整庄家位置
@@ -329,14 +323,12 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
         gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
         gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
-
         return gameBO;
     }
 
     private Integer nextAvailableSeatNo(List<Integer> seatNos, Integer curSeatNo) {
-        Integer size = seatNos.size();
+        int size = seatNos.size();
         AssertUtils.isTrue(size > 1, IResponseStatusMsg.APIEnum.GAME_START_ERROR);
-
         Integer result = curSeatNo;
         while (true) {
             result = (result + 1) % 8 + 1;

@@ -14,6 +14,9 @@ public class HoldemWssMsgVO {
     @ApiModelProperty("对局游戏动作")
     private HoldemWssGameActionMsgVO gameAct;
 
+    @ApiModelProperty("带入提醒消息")
+    private HoldemWssBuyInMsgVO buyInAct;
+
     @ApiModelProperty("桌子动作")
     private HoldemTableActionMsgVO tableAct;
 

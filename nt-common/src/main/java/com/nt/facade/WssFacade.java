@@ -10,6 +10,8 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -37,6 +39,15 @@ public class WssFacade {
             reqVO.setToUserIds(toUserIds);
             BeehiveUtils.sendMsg(reqVO);
         }
+    }
+
+    public void send4Holdem(Long tableId, Long toUserId, HoldemWssMsgVO message) {
+        SendMessageReqVO reqVO = new SendMessageReqVO();
+        reqVO.setTableId(tableId);
+        reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+        reqVO.setBody(message);
+        reqVO.setToUserIds(Collections.singletonList(toUserId));
+        BeehiveUtils.sendMsg(reqVO);
     }
 
 }

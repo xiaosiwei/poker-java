@@ -1,23 +1,24 @@
 package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
-import com.google.common.collect.Lists;
-import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
-import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
@@ -25,10 +26,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
+@Slf4j
 public class HoldemTableProcessor implements ITableProcessor {
     @Resource
     private TableRepository tableRepository;
@@ -84,19 +88,67 @@ public class HoldemTableProcessor implements ITableProcessor {
 //        }
     }
 
+    @Resource
+    private TableRuleRepository tableRuleRepository;
+
     @Override
-    public void startGame(TableDO tableDO, GameDO newGame) {
+    @Transactional(rollbackFor = Throwable.class)
+    public void startGame(TableDO tableDO) {
         // 判断桌上有两人以上处理准备状态
-        List<PlayerDO> playerDOList = playerRepository.listOnTableByTableId(tableDO.getId());
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
-        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知:并且恢复为观战模式，推一条带入提示消息
-        if (CollectionUtils.size(playerDOList) < 2) {
+
+        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
+        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+
+        List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
+        if (playerList.size() < 2) {
+            log.warn("Game Start -> 当前桌子玩家不足，无法开局:{}", JSON.toJSONString(tableDO));
             return;
         }
-        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
+
+        List<PlayerDO> beggars = new ArrayList<>();
+        BigDecimal minAmt = tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
+        for (PlayerDO player : playerList) {
+            if (minAmt.compareTo(player.getChipAmount()) >= 0) { //余额不足
+                player.setStatus(PlayerStatus.SIT_DOWN.getCode());
+                beggars.add(player);
+            }
+        }
+
+        if (CollectionUtils.isNotEmpty(beggars)) {
+            //删除乞丐玩家
+            playerList.removeAll(beggars);
+            if (playerList.size() < 2) {
+                log.warn("Game Start -> 当前桌子乞丐太多了，无法开局:{}", JSON.toJSONString(tableDO));
+                return;
+            }
+            this.notifyBeggars(beggars);
+        }
+
+        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
         if (null != msgVO) {
             wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
         }
+    }
+
+    private void notifyBeggars(List<PlayerDO> beggars) {
+        List<PlayerDO> updateList = new ArrayList<>();
+        beggars.forEach(playerDO -> {
+            PlayerDO update = new PlayerDO();
+            update.setId(playerDO.getId());
+            update.setStatus(PlayerStatus.SIT_DOWN.getCode());
+            updateList.add(update);
+        });
+        playerRepository.updateBatchById(updateList);
+        beggars.forEach(playerDO -> {
+            HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
+            HoldemWssBuyInMsgVO buyInMsg = new HoldemWssBuyInMsgVO();
+            buyInMsg.setAmt(playerDO.getChipAmount());
+            buyInMsg.setPlayerId(playerDO.getId());
+            buyInMsg.setSeatNo(playerDO.getSeatNo());
+            msgVO.setBuyInAct(buyInMsg);
+            wssFacade.send4Holdem(playerDO.getTableId(), playerDO.getUserId(), msgVO);
+        });
     }
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
@@ -133,7 +185,7 @@ public class HoldemTableProcessor implements ITableProcessor {
             result.setViewPlayers(allPlayerResList.stream().filter(
                     o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
             result.setPlayers(allPlayerResList.stream().filter(
-                    o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
+                            o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
                     .collect(Collectors.toList()));
         }
         return result;

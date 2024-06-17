@@ -6,5 +6,5 @@ import com.nt.repository.game.domain.TableDO;
 public interface ITableProcessor {
     void notifyTableAll(TableDO tableDO);
 
-    void startGame(TableDO tableDO, GameDO newGame);
+    void startGame(TableDO tableDO);
 }

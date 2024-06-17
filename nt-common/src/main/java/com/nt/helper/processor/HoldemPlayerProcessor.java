@@ -112,45 +112,21 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      * 2. 下前注
      * 3. 下小盲，下大盲
      * 4. TODO: 硬下枪口
-     *
-     * @param newGame
-     * @param playerDOS
-     * @param tableRuleResVO
-     * @param gameBO
      */
-    public void initGamePlayers(GameDO newGame, List<PlayerDO> playerDOS,
-                                HoldemTableRuleResVO tableRuleResVO, HoldemGameBO gameBO) {
-
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(newGame.getTableId());
-        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
-
-        BigDecimal antyAmt = tableRuleBO.getAnte();
-
-        if (BigDecimal.ZERO.compareTo(antyAmt) <= 0) { //签注不足的玩家不进入游戏
-            for (PlayerDO playerDO : playerDOS) {
-                playerDO.setGameId(newGame.getId());
-                playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
-                playerDO.setBizValue(JacksonUtils.toJsonString(new HoldemPlayerBO()));
-            }
-        }
-
-        List<PlayerDO> runningPlayers = playerDOS;
+    public void initGamePlayers(GameDO newGame, List<PlayerDO> playerDOS, HoldemTableRuleResVO tableRuleResVO, HoldemGameBO gameBO) {
         // 全部置为游戏中
         for (PlayerDO playerDO : playerDOS) {
-            runningPlayers.remove(playerDO);
             playerDO.setGameId(newGame.getId());
             playerDO.setStatus(PlayerStatus.ONLINE.getCode());
             playerDO.setBizValue(JacksonUtils.toJsonString(new HoldemPlayerBO()));
         }
         playerRepository.updateBatchById(playerDOS);
-
         // 前注
         if (BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
             for (PlayerDO playerDO : playerDOS) {
                 bet(playerDO, newGame, null, HoldemPlayerAction.ANTE);
             }
         }
-
         // 小盲，这里只能按顺序，所以多个for
         for (PlayerDO playerDO : playerDOS) {
             if (gameBO.getSmallBlindPosition().equals(playerDO.getSeatNo())) {
@@ -158,7 +134,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                 break;
             }
         }
-
         // 大盲
         for (PlayerDO playerDO : playerDOS) {
             if (gameBO.getBigBlindPosition().equals(playerDO.getSeatNo())) {
