@@ -83,6 +83,15 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
 
     public List<HoldemPlayerResVO> listPlayerResByGameId(Long gameId) {
         List<PlayerDO> playerDOS = playerRepository.listOnlineByGameId(gameId);
+        return this.buildHoldemPlayerResVO(playerDOS);
+    }
+
+    public List<HoldemPlayerResVO> listPlayerResByTableId(Long tableId) {
+        List<PlayerDO> playerDOS = playerRepository.listOnlineByTableId(tableId);
+        return this.buildHoldemPlayerResVO(playerDOS);
+    }
+
+    private List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS){
         List<HoldemPlayerResVO> result = Lists.newArrayList();
         for (PlayerDO playerDO : playerDOS) {
             HoldemPlayerResVO resVO = new HoldemPlayerResVO();
@@ -94,7 +103,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             resVO.setCurrentBet(playerBO.getCurrentBet());
             result.add(resVO);
         }
-
         return result;
     }
 
@@ -261,7 +269,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
 
         gameDO.setBizValue(JSON.toJSONString(gameBO));
 
-        List<SendMessageReqVO> leaveMsgList = new ArrayList<>();
+        List<HoldemWssMsgVO> leaveMsgList = new ArrayList<>();
         //计算都在前面完成，所有的数据库操作都集中到这里进行
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             // 新增相应action
@@ -293,7 +301,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             if (CollectionUtils.isNotEmpty(playerDOS)) {
                 TableDO tableDO = tableRepository.getById(gameDO.getTableId());
                 for (PlayerDO player : playerDOS) {
-                    SendMessageReqVO leaveMsg = this.playerLeave(tableDO, player);
+                    HoldemWssMsgVO leaveMsg = this.playerLeave(tableDO, player);
                     if (null != leaveMsg) {
                         leaveMsgList.add(leaveMsg);
                     }
@@ -385,9 +393,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         return true;
     }
 
-    public SendMessageReqVO playerLeave(TableDO tableDO, PlayerDO playerDO) {
-        //获取所有桌子上的player
-        List<HoldemPlayerResVO> playerList = this.listPlayerResByGameId(playerDO.getGameId());
+    public HoldemWssMsgVO playerLeave(TableDO tableDO, PlayerDO playerDO) {
         PlayerDO updated = new PlayerDO();
         updated.setId(playerDO.getId());
         updated.setStatus(PlayerStatus.LEAVE.getCode());
@@ -414,15 +420,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.setTableAct(tableAct);
-        if (CollectionUtils.isNotEmpty(playerList)) {
-            SendMessageReqVO messageReqVO = new SendMessageReqVO();
-            messageReqVO.setTableId(playerDO.getTableId());
-            messageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-            messageReqVO.setBody(msgVO);
-            List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
-            messageReqVO.setToUserIds(toUserIds);
-            return messageReqVO;
-        }
-        return null;
+        return msgVO;
     }
 }

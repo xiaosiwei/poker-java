@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.beehive.SendMessageReqVO;
@@ -40,48 +41,47 @@ public class HoldemTableProcessor implements ITableProcessor {
     @Resource
     private HoldemPlayerProcessor playerProcessor;
     @Resource
-    private HoldemPlayerActionProcessor playerActionProcessor;
-
+    private WssFacade wssFacade;
     @Resource
     private GameRepository gameRepository;
 
     @Override
     public void notifyTableAll(TableDO tableDO) {
-        List<PlayerDO> playerDOList = playerRepository.listOnlineByTableId(tableDO.getId());
-        if (CollectionUtils.isEmpty(playerDOList)) {
-            return;
-        }
-        HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
-        // 观看玩家，需要屏蔽所有底牌
-        if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
-            // 有人观看
-            if (CollectionUtils.isNotEmpty(commonRes.getViewPlayers())) {
-                HoldemTableInfoResVO viewRes = new HoldemTableInfoResVO();
-                BeanUtils.copyProperties(commonRes, viewRes);
-                // mask所有人的牌
-                viewRes.setPlayers(playerProcessor.maskPlayerCards(viewRes.getPlayers(), -1L));
-                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
-                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-                sendMessageReqVO.setBody(viewRes);
-                sendMessageReqVO.setToUserIds(viewRes.getViewPlayers().stream().map(
-                        HoldemPlayerResVO::getUserId).collect(Collectors.toList()));
-
-                BeehiveUtils.sendMsg(sendMessageReqVO);
-            }
-
-            // 桌上玩家
-            for (HoldemPlayerResVO tablePlayer : commonRes.getPlayers()) {
-                HoldemTableInfoResVO tableRes = new HoldemTableInfoResVO();
-                BeanUtils.copyProperties(commonRes, tableRes);
-                // mask非自己的牌
-                tableRes.setPlayers(playerProcessor.maskPlayerCards(tableRes.getPlayers(), tablePlayer.getUserId()));
-                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
-                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-                sendMessageReqVO.setBody(tableRes);
-                sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
-                BeehiveUtils.sendMsg(sendMessageReqVO); //发送wss消息
-            }
-        }
+//        List<PlayerDO> playerDOList = playerRepository.listOnlineByTableId(tableDO.getId());
+//        if (CollectionUtils.isEmpty(playerDOList)) {
+//            return;
+//        }
+//        HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
+//        // 观看玩家，需要屏蔽所有底牌
+//        if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
+//            // 有人观看
+//            if (CollectionUtils.isNotEmpty(commonRes.getViewPlayers())) {
+//                HoldemTableInfoResVO viewRes = new HoldemTableInfoResVO();
+//                BeanUtils.copyProperties(commonRes, viewRes);
+//                // mask所有人的牌
+//                viewRes.setPlayers(playerProcessor.maskPlayerCards(viewRes.getPlayers(), -1L));
+//                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
+//                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+//                sendMessageReqVO.setBody(viewRes);
+//                sendMessageReqVO.setToUserIds(viewRes.getViewPlayers().stream().map(
+//                        HoldemPlayerResVO::getUserId).collect(Collectors.toList()));
+//
+//                BeehiveUtils.sendMsg(sendMessageReqVO);
+//            }
+//
+//            // 桌上玩家
+//            for (HoldemPlayerResVO tablePlayer : commonRes.getPlayers()) {
+//                HoldemTableInfoResVO tableRes = new HoldemTableInfoResVO();
+//                BeanUtils.copyProperties(commonRes, tableRes);
+//                // mask非自己的牌
+//                tableRes.setPlayers(playerProcessor.maskPlayerCards(tableRes.getPlayers(), tablePlayer.getUserId()));
+//                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
+//                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+//                sendMessageReqVO.setBody(tableRes);
+//                sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
+//                BeehiveUtils.sendMsg(sendMessageReqVO); //发送wss消息
+//            }
+//        }
     }
 
     @Override
@@ -89,13 +89,13 @@ public class HoldemTableProcessor implements ITableProcessor {
         // 判断桌上有两人以上处理准备状态
         List<PlayerDO> playerDOList = playerRepository.listOnTableByTableId(tableDO.getId());
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
-        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知 通知之后怎么处理呢？？？
+        // TODO: 确认玩家剩下chip与最小注，如果不够则主动通知:并且恢复为观战模式，推一条带入提示消息
         if (CollectionUtils.size(playerDOList) < 2) {
             return;
         }
-        SendMessageReqVO messageReqVO = gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
-        if (null != messageReqVO) {
-            BeehiveUtils.sendMsg(messageReqVO);
+        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
+        if (null != msgVO) {
+            wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
         }
     }
 

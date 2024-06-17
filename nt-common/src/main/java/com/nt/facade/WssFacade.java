@@ -1,0 +1,42 @@
+package com.nt.facade;
+
+import com.nt.common.enums.beehive.MsgTypeEnum;
+import com.nt.helper.processor.HoldemPlayerProcessor;
+import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.res.Holdem.HoldemPlayerResVO;
+import com.nt.model.res.Holdem.HoldemWssMsgVO;
+import com.nt.utils.BeehiveUtils;
+import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.Resource;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * @Author tutu
+ * @Date 2024/6/17
+ **/
+@Component
+public class WssFacade {
+    @Resource
+    private HoldemPlayerProcessor playerProcessor;
+
+    public void send4HoldemByTableId(Long tableId, HoldemWssMsgVO message) {
+        List<HoldemPlayerResVO> playerList = playerProcessor.listPlayerResByTableId(tableId);
+        this.send4Holdem(tableId, playerList, message);
+    }
+
+    public void send4Holdem(Long tableId, List<HoldemPlayerResVO> playerList, HoldemWssMsgVO message) {
+        if (CollectionUtils.isNotEmpty(playerList)) {
+            SendMessageReqVO reqVO = new SendMessageReqVO();
+            reqVO.setTableId(tableId);
+            reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+            reqVO.setBody(message);
+            List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
+            reqVO.setToUserIds(toUserIds);
+            BeehiveUtils.sendMsg(reqVO);
+        }
+    }
+
+}

@@ -16,6 +16,6 @@ public class HoldemGameStageVO extends HoldemWssMsgVO {
     private GameSettlementBO settlementBO;
 
     @ApiModelProperty("离场消息列表")
-    private List<SendMessageReqVO> leaveMsgList;
+    private List<HoldemWssMsgVO> leaveMsgList;
 
 }
