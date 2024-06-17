@@ -12,9 +12,7 @@ public enum PlayerStatus {
     VIEW(1, "观战"),
     SIT_DOWN(2, "坐下，还未开始"),
     ONLINE(3, "正常游戏中"),
-    GAME_COMPLETE(4, "游戏完成"),
-    OFFLINE(5, "掉线"),
-    LEAVE(6, "已退出");
+    LEAVE(-1, "已退出");
     private Integer code;
 
     private String message;
@@ -35,7 +33,7 @@ public enum PlayerStatus {
 
     // 表示正在桌上的状态
     public static List<Integer> statusCodeOnTable() {
-        return Arrays.asList(SIT_DOWN.code, ONLINE.code, OFFLINE.code);
+        return Arrays.asList(SIT_DOWN.code, ONLINE.code);
     }
 
     public static List<Integer> statusCodeOnline() {

@@ -1,6 +1,5 @@
 package com.nt.repository.wallet;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
@@ -11,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 
-public interface AppUseWalletLogRepository extends IService<AppUserWalletLogDO> {
+public interface AppUserWalletLogRepository extends IService<AppUserWalletLogDO> {
 
 
     void saveLog(Long walletId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType,

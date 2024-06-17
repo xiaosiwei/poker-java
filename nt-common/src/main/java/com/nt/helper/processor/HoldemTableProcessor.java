@@ -1,11 +1,15 @@
 package com.nt.helper.processor;
 
+import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
+import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GameDO;
@@ -15,6 +19,7 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,15 +43,16 @@ public class HoldemTableProcessor implements ITableProcessor {
     @Resource
     private HoldemPlayerActionProcessor playerActionProcessor;
 
+    @Resource
+    private GameRepository gameRepository;
+
     @Override
     public void notifyTableAll(TableDO tableDO) {
         List<PlayerDO> playerDOList = playerRepository.listOnlineByTableId(tableDO.getId());
         if (CollectionUtils.isEmpty(playerDOList)) {
             return;
         }
-
         HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
-
         // 观看玩家，需要屏蔽所有底牌
         if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
             // 有人观看
@@ -89,25 +95,39 @@ public class HoldemTableProcessor implements ITableProcessor {
         if (CollectionUtils.size(playerDOList) < 2) {
             return;
         }
-
         gameProcessor.startGame(tableDO, newGame, tableRuleResVO);
     }
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
         HoldemTableInfoResVO result = new HoldemTableInfoResVO();
-
         TableDO tableDO = tableRepository.getById(tableId);
         BeanUtils.copyProperties(tableDO, result);
+        //设置消息序列号
+        result.setMsgSerialNo(BeehiveUtils.getTableSerialNo(TableSerialNoReqVO.builder().tableId(tableId).build()));
+
         HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
         result.setDealerPosition(tableBO.getDealerPosition());
         result.setSmallBlindPosition(tableBO.getSmallBlindPosition());
         result.setBigBlindPosition(tableBO.getBigBlindPosition());
 
         result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
-        result.setGameResVO(gameProcessor.buildGameRes(tableDO.getGameId()));
-        result.setPlayerActionResVOS(playerActionProcessor.buildPlayerActionRes(tableDO.getGameId()));
 
-        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(tableDO.getId());
+        GameDO gameDO = gameRepository.getById(tableDO.getGameId());
+        result.setGameResVO(gameProcessor.buildGameRes(gameDO));
+
+        HoldemGameBO gameBO = JSON.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+
+
+        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.buildPlayerResList(gameDO.getId());
+        //活跃用户为：未进行FOLD & 未ALL-IN
+        List<HoldemPlayerResVO> activePlayers = allPlayerResList.stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
+                .collect(Collectors.toList());
+
+        HoldemNextActionVO curActionVO = gameProcessor.buildHoldemNextActionVO(gameBO, activePlayers, gameBO.getCurSeatNo());
+        result.setCurAction(curActionVO);
+//        result.setPlayerActionResVOS(playerActionProcessor.buildPlayerActionRes(tableDO.getGameId()));
         if (CollectionUtils.isNotEmpty(allPlayerResList)) {
             result.setViewPlayers(allPlayerResList.stream().filter(
                     o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
@@ -115,7 +135,6 @@ public class HoldemTableProcessor implements ITableProcessor {
                     o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
                     .collect(Collectors.toList()));
         }
-
         return result;
     }
 }

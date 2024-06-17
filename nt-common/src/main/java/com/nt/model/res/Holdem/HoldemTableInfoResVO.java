@@ -23,6 +23,8 @@ public class HoldemTableInfoResVO extends TableInfoResVO {
     private HoldemGameResVO gameResVO;
     @ApiModelProperty("游戏规则实体")
     private HoldemTableRuleResVO tableRuleResVO;
-    @ApiModelProperty("最新游戏所有玩家动作")
-    private List<HoldemPlayerActionResVO> playerActionResVOS;
+//    @ApiModelProperty("最新游戏所有玩家动作")
+//    private List<HoldemPlayerActionResVO> playerActionResVOS;
+    @ApiModelProperty("当前游戏玩家动作信息")
+    private HoldemNextActionVO curAction;
 }

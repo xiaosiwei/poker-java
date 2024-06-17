@@ -1,19 +1,27 @@
 package com.nt.facade;
 
+import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.processor.HoldemPlayerProcessor;
+import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.req.game.PlayerActionReqVO;
+import com.nt.model.res.Holdem.HoldemPlayerResVO;
+import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.BeehiveUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -25,26 +33,41 @@ public class HoldemPlayerFacade {
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
 
-    @Transactional(rollbackFor = Throwable.class)
-    public Boolean playerAction(Long userId, PlayerActionReqVO request) {
+    public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         AssertUtils.notNull(request.getGameId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
         GameDO gameDO = gameRepository.getById(request.getGameId());
         PlayerDO playerDO = playerRepository.getOneByUserIdAndGameId(userId, gameDO.getId());
         HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
 
+        HoldemWssMsgVO msgVO = null;
         switch (playerAction) {
             case CHECK:
-                holdemPlayerProcessor.check(playerDO.getId());
+                msgVO = holdemPlayerProcessor.check(playerDO.getId());
                 break;
             case FOLD:
-                holdemPlayerProcessor.fold(playerDO.getId());
+                msgVO = holdemPlayerProcessor.fold(playerDO.getId());
                 break;
             case CALL:
             case RAISE:
             case ALL_IN:
-                holdemPlayerProcessor.bet(playerDO.getId(), request.getAmount(), playerAction);
+                msgVO = holdemPlayerProcessor.bet(playerDO, gameDO, request.getAmount(), playerAction);
         }
-        return true;
+
+        if (null != msgVO) {
+            List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.buildPlayerResList(gameDO.getId());
+            if (CollectionUtils.isNotEmpty(playerList)) {
+                SendMessageReqVO reqVO = new SendMessageReqVO();
+                reqVO.setTableId(gameDO.getTableId());
+                reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
+                reqVO.setBody(msgVO);
+                List<Long> toUserIds = playerList.stream().map(HoldemPlayerResVO::getUserId).collect(Collectors.toList());
+                //发起者不用进行发送
+                toUserIds.remove(playerDO.getUserId());
+                reqVO.setToUserIds(toUserIds);
+                BeehiveUtils.sendMsg(reqVO);
+            }
+        }
+        return msgVO;
     }
 }

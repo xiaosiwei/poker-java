@@ -1,10 +1,9 @@
 package com.nt.service.impl;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.OpType;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.repository.wallet.AppUseWalletLogRepository;
+import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
@@ -28,7 +27,7 @@ public class AppUserWalletServiceImpl implements AppUserWalletService {
     private AppUserWalletRepository appUserWalletRepository;
 
     @Autowired
-    private AppUseWalletLogRepository appUserWalletLogRepository;
+    private AppUserWalletLogRepository appUserWalletLogRepository;
 
     @Override
     public List<AppUserWalletLogDO> listWalletLog(Long userId, Integer walletType, Integer walletBizType, Integer page, Integer pageSize) {

@@ -2,12 +2,10 @@ package com.nt.repository.wallet.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.repository.wallet.AppUseWalletLogRepository;
+import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.wallet.mapper.AppUserWalletLogMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +20,7 @@ import java.util.Map;
 
 @Repository
 @Slf4j
-public class AppUseWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLogMapper, AppUserWalletLogDO> implements AppUseWalletLogRepository {
+public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLogMapper, AppUserWalletLogDO> implements AppUserWalletLogRepository {
 
     @Override
     public void saveLog(Long walletId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId,

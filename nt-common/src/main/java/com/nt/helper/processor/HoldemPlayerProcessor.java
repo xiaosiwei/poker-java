@@ -1,14 +1,18 @@
 package com.nt.helper.processor;
 
+import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.common.enums.game.holdem.HoldemWssType;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
+import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
+import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.utils.AssertUtils;
@@ -18,11 +22,11 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -41,6 +45,9 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     private HoldemGameProcessor holdemGameProcessor;
     @Resource
     private PlayerActionHelper playerActionHelper;
+
+    @Resource
+    private TransactionTemplate transactionTemplate;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -70,13 +77,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         return result;
     }
 
-    public List<HoldemPlayerResVO> buildPlayerResList(Long tableId) {
-        TableDO tableDO = tableRepository.getById(tableId);
-        if (Objects.isNull(tableDO.getGameId())) {
-            return Lists.newArrayList();
-        }
-
-        List<PlayerDO> playerDOS = playerRepository.listOnlineByTableId(tableDO.getGameId());
+    public List<HoldemPlayerResVO> buildPlayerResList(Long gameId) {
+        List<PlayerDO> playerDOS = playerRepository.listOnlineByTableId(gameId);
         List<HoldemPlayerResVO> result = Lists.newArrayList();
         for (PlayerDO playerDO : playerDOS) {
             HoldemPlayerResVO resVO = new HoldemPlayerResVO();
@@ -86,7 +88,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             resVO.setHasAllIn(playerBO.getHasAllIn());
             resVO.setHoldCards(playerBO.getHoldCards());
             resVO.setCurrentBet(playerBO.getCurrentBet());
-
             result.add(resVO);
         }
 
@@ -125,14 +126,14 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         // 前注
         if (BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
             for (PlayerDO playerDO : playerDOS) {
-                bet(playerDO.getId(), null, HoldemPlayerAction.ANTE);
+                bet(playerDO, newGame, null, HoldemPlayerAction.ANTE);
             }
         }
 
         // 小盲，这里只能按顺序，所以多个for
         for (PlayerDO playerDO : playerDOS) {
             if (gameBO.getSmallBlindPosition().equals(playerDO.getSeatNo())) {
-                bet(playerDO.getId(), null, HoldemPlayerAction.BET_SMALL_BLIND);
+                bet(playerDO, newGame, null, HoldemPlayerAction.BET_SMALL_BLIND);
                 break;
             }
         }
@@ -140,7 +141,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         // 大盲
         for (PlayerDO playerDO : playerDOS) {
             if (gameBO.getBigBlindPosition().equals(playerDO.getSeatNo())) {
-                bet(playerDO.getId(), null, HoldemPlayerAction.BET_BIG_BLIND);
+                bet(playerDO, newGame, null, HoldemPlayerAction.BET_BIG_BLIND);
                 break;
             }
         }
@@ -151,8 +152,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      *
      * @param playerId
      */
-    @Transactional(rollbackFor = Throwable.class)
-    public void check(Long playerId) {
+    public HoldemWssMsgVO check(Long playerId) {
         // 判断是否可以 check
         PlayerDO playerDO = playerRepository.getById(playerId);
         HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
@@ -163,14 +163,13 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
         // 判断是否可以check
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
-            return;
+            return null;
         }
         // 如果小于当前最大下注，则不能 CHECK
         if (playerBO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) {
-            return;
+            return null;
         }
-        playerActionHelper.createPlayerAction(playerDO.getId(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
-        advance(playerDO, null, HoldemPlayerAction.CHECK);
+        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, null, HoldemPlayerAction.CHECK);
     }
 
     /**
@@ -178,8 +177,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      *
      * @param playerId
      */
-    @Transactional(rollbackFor = Throwable.class)
-    public void fold(Long playerId) {
+    public HoldemWssMsgVO fold(Long playerId) {
         PlayerDO playerDO = playerRepository.getById(playerId);
         HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
 
@@ -187,34 +185,28 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
 
         TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
-            return;
+            return null;
         }
         playerActionHelper.createPlayerAction(playerId, BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
         // 更新player状态为fold
         playerBO.setFolded(1);
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
-        playerRepository.updateById(playerDO);
 
-        advance(playerDO, null, HoldemPlayerAction.CHECK);
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, null, HoldemPlayerAction.FOLD);
     }
 
 
     /**
      * 有比较多冗余IO，先这样写，后续再考虑优化
-     *
-     * @param playerId
      * @param amount
      * @param playerAction
      * @return
      */
     @Transactional(rollbackFor = Throwable.class)
-    public void bet(Long playerId, BigDecimal amount, HoldemPlayerAction playerAction) {
-        PlayerDO playerDO = playerRepository.getById(playerId);
+    public HoldemWssMsgVO bet(PlayerDO playerDO, GameDO gameDO, BigDecimal amount, HoldemPlayerAction playerAction) {
         HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
-
-        GameDO gameDO = gameRepository.getById(playerDO.getGameId());
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-
         TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
         HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
         switch (playerAction) {
@@ -235,61 +227,54 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                 playerBO.setHasAllIn(1); //用户ALL-IN
                 break;
         }
-
         if (!betCheck(playerDO, gameDO, tableRuleDO, amount, playerAction)) {
-            return;
+            return null;
         }
-
-        // 新增相应action
-        playerActionHelper.createPlayerAction(playerId, amount, null, playerAction.getCode());
-
+        //更新奖池金额
+        if (Objects.nonNull(amount)) {
+            gameBO.setPot(gameBO.getPot().add(amount));
+        }
+        //下轮结束座位转移到当前加注者
+        if (HoldemPlayerAction.RAISE.equals(playerAction)) {
+            gameBO.setNextRoundStartSeatNo(playerDO.getSeatNo());
+        }
         // 更新 player相关数据
         AssertUtils.isTrue(playerDO.getChipAmount().compareTo(amount) > 0, IResponseStatusMsg.APIEnum.BET_ERROR);
         playerBO.setCurrentBet(playerBO.getCurrentBet().add(amount));
         playerDO.setChipAmount(playerDO.getChipAmount().subtract(amount));
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
-        playerRepository.updateById(playerDO);
 
-        // 翻转座位
-        advance(playerDO, amount, playerAction);
+        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, amount, playerAction);
     }
 
-    /**
-     * 翻转座位号，翻转阶段
-     *
-     * @param playerDO
-     * @param betAmount
-     * @param playerAction
-     */
-    private void advance(PlayerDO playerDO, BigDecimal betAmount, HoldemPlayerAction playerAction) {
-        advanceSeat(playerDO, betAmount, playerAction);
-        holdemGameProcessor.advanceGameStage(playerDO.getGameId());
+    private HoldemWssMsgVO doUpdateDBAndNotify(GameDO gameDO, HoldemGameBO gameBO, PlayerDO playerDO, BigDecimal amount,
+                                     HoldemPlayerAction playerAction) {
+        // 轮次翻转｜结束游戏｜结算
+        HoldemWssMsgVO wssMsgVO = holdemGameProcessor.advanceGameStage(playerDO, gameDO, gameBO);
+        //本次action所产生的消息内容
+        wssMsgVO.setGameAct(this.buildHoldemWssGameActionMsgVO(playerDO, amount, playerAction));
+
+        gameDO.setBizValue(JSON.toJSONString(gameBO));
+        transactionTemplate.executeWithoutResult(transactionStatus -> {
+            // 新增相应action
+            playerActionHelper.createPlayerAction(playerDO.getId(), amount, null, playerAction.getCode());
+            // 更新player
+            playerRepository.updateById(playerDO);
+            // 更新game
+            gameRepository.updateById(gameDO);
+        });
+        return wssMsgVO;
     }
 
-    /**
-     * 座位号转移，增加奖池
-     *
-     * @param playerDO
-     * @param betAmount
-     * @param playerAction
-     */
-    private void advanceSeat(PlayerDO playerDO, BigDecimal betAmount, HoldemPlayerAction playerAction) {
-        GameDO gameDO = gameRepository.getById(playerDO.getGameId());
-        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-        // 座位号转移
-        List<PlayerDO> playerDOS = playerRepository.listByTableIdAndStatus(playerDO.getTableId(), PlayerStatus.ONLINE.getCode());
-        gameBO.setCurSeatNo(nextActPlayerSeatNo(playerDOS, gameBO.getCurSeatNo()));
-        if (Objects.nonNull(betAmount)) {
-            gameBO.setPot(gameBO.getPot().add(betAmount));
-        }
-        // 下轮结束座位转移到当前加注者
-        if (HoldemPlayerAction.RAISE.equals(playerAction)) {
-            gameBO.setNextRoundStartSeatNo(playerDO.getSeatNo());
-        }
-        gameDO.setBizValue(JacksonUtils.toJsonString(gameBO));
-        gameRepository.updateById(gameDO);
+    private HoldemWssGameActionMsgVO buildHoldemWssGameActionMsgVO(PlayerDO playerDO, BigDecimal amount, HoldemPlayerAction playerAction) {
+        HoldemWssGameActionMsgVO gameAct = new HoldemWssGameActionMsgVO();
+        gameAct.setPlayerId(playerDO.getId());
+        gameAct.setSeatNo(playerDO.getSeatNo());
+        gameAct.setAct(playerAction.getCode());
+        gameAct.setAmt(amount);
+        gameAct.setAfterAmt(playerDO.getChipAmount());
+        return gameAct;
     }
-
 
     /**
      * 1. 是否弃权
@@ -315,17 +300,10 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         if (BooleanUtils.toBoolean(playerBO.getFolded())) {
             return false;
         }
-
-        // 比牌阶段不可操作
-        if (HoldemGameStage.SHOWHAND.equals(gameBO.getCurrentStage())) {
-            return false;
-        }
-
         // 不是当前可操作 (按座位号)
         if (playerDO.getSeatNo().equals(gameBO.getCurSeatNo())) {
             return false;
         }
-
         // 如果是check || fold，则返回真，则各自逻辑自己判断
         if (HoldemPlayerAction.CHECK.equals(playerAction) || HoldemPlayerAction.FOLD.equals(playerAction)) {
             return true;
@@ -377,7 +355,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      */
     private Integer nextActPlayerSeatNo(List<PlayerDO> playerDOS, Integer curSeatNo) {
         // 可行动的座位号，去除 fold 和 all in 玩家，当前下注玩家
-        List<Integer> liveSeatNos = this.lsitLiveSeatNos(playerDOS, curSeatNo);
+        List<Integer> liveSeatNos = this.listLiveSeatNos(playerDOS, curSeatNo);
         if (CollectionUtils.isEmpty(liveSeatNos)) {
             return -1;
         }
@@ -391,14 +369,13 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         }
     }
 
-    private List<Integer> lsitLiveSeatNos(List<PlayerDO> playerDOS, Integer curSeatNo) {
+    private List<Integer> listLiveSeatNos(List<PlayerDO> playerDOS, Integer curSeatNo) {
         // 可行动的座位号，去除 fold 和 all in 玩家，当前下注玩家
-        List<Integer> liveSeatNos = playerDOS.stream().filter(o -> {
+        return playerDOS.stream().filter(o -> {
                     HoldemPlayerBO playerBO = JacksonUtils.parseObject(o.getBizValue(), HoldemPlayerBO.class);
                     return playerBO.getFolded() != 0 && playerBO.getHasAllIn() != 0;
                 }).map(PlayerDO::getSeatNo)
                 .filter(seatNo -> !Objects.equals(seatNo, curSeatNo))
                 .collect(Collectors.toList());
-        return liveSeatNos;
     }
 }

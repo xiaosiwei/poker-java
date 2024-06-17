@@ -77,7 +77,6 @@ public class TableHelper {
             return;
         }
 
-        // TODO
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         GameDO newGame = new GameDO();
         newGame.setTableId(tableDO.getId());
@@ -85,7 +84,7 @@ public class TableHelper {
 
         tableProcessor.startGame(tableDO, newGame);
 
-        notifyTableAll(tableDO.getId());
+//        notifyTableAll(tableDO.getId());
     }
 
     private Integer nextTableNo() {
