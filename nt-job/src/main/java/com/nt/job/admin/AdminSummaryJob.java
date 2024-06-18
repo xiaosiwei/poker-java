@@ -5,6 +5,7 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.facade.SummaryFacade;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
 import com.nt.repository.admin.AdminSummaryRepository;
@@ -43,17 +44,7 @@ public class AdminSummaryJob {
     @Resource
     private AdminUserRepository adminUserRepository;
     @Resource
-    private AdminSummaryRepository adminSummaryRepository;
-    @Resource
-    private AppUserRepository appUserRepository;
-    @Resource
-    private AppUserWalletLogRepository appUserWalletLogRepository;
-    @Resource
-    private GameRepository gameRepository;
-    @Resource
-    private AppUserDividendDayRepository appUserDividendDayRepository;
-    @Resource
-    private PlayerActionRepository playerActionRepository;
+    private SummaryFacade summaryFacade;
 
     /**
      * 每天0点执行昨日数据汇总任务
@@ -73,74 +64,7 @@ public class AdminSummaryJob {
         LocalDateTime endOfYesterday = now.minusDays(1).with(LocalTime.MAX);
 
         for (AdminUserDO adminUserDO : adminUserDOS) {
-            doSummary(adminUserDO, startOfYesterday, endOfYesterday);
+            summaryFacade.summary(adminUserDO.getId(), null, startOfYesterday, endOfYesterday);
         }
-    }
-
-    /**
-     * 每天统计汇总数据，并落库
-     * @see com.nt.repository.admin.domain.AdminSummaryDO
-     * @param adminUserDO
-     */
-    public void doSummary(AdminUserDO adminUserDO, LocalDateTime start, LocalDateTime end) {
-        AdminSummaryDO result = new AdminSummaryDO();
-        result.setSummaryDay(LocalDate.now());
-        result.setAdminUserId(adminUserDO.getId());
-
-        // 会员人数
-        // 会员总数
-        result.setNewMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserDO.getId(), null, null));
-        // 新增会员数
-        result.setNewMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserDO.getId(), start, end));
-
-        // 充值相关
-        // 美元入金
-        result.setTotalDepositUSDT(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_CHARGE, null, start, end));
-        // 金币兑入
-        result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_2_COIN_4_C, null, start, end));
-        // 美元兑入
-        result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserDO.getId(), WalletBizTypeEnum.USDT_2_COIN_4_U, null, start, end));
-
-        // 游戏汇总
-        // 游戏场次
-        result.setTotalGameCountCoin(gameRepository.countByTime(adminUserDO.getId(), null, WalletTypeEnum.COIN, start, end));
-        // 下注总额
-        result.setTotalBetAmountCoin(calcTotalBetAmount(adminUserDO.getId(), null, WalletTypeEnum.COIN, start, end));
-        // TODO：保险总收入
-
-        // 直推分红
-        result.setTotalReferDividendAmountCoin(appUserDividendDayRepository.calcTotalAmount(
-                adminUserDO.getId(), null, UserTypeEnum.NORMAL, WalletTypeEnum.COIN, LocalDate.now()));
-        // 代理分红
-        result.setTotalAgentDividendAmountCoin(appUserDividendDayRepository.calcTotalAmount(
-                adminUserDO.getId(), null, UserTypeEnum.AGENT, WalletTypeEnum.COIN, LocalDate.now()));
-        // 总抽水收入
-        result.setTotalDividendAmountCoin(result.getTotalReferDividendAmountCoin().add(result.getTotalAgentDividendAmountCoin()));
-
-        adminSummaryRepository.save(result);
-    }
-
-    private BigDecimal calcTotalBetAmount(Long adminUserId, Long userId, WalletTypeEnum walletType,
-                                          LocalDateTime start, LocalDateTime end) {
-        BigDecimal result = BigDecimal.ZERO;
-        // 分页获取PlayerAction数据
-        Integer pageSize = 1000;
-        for (Integer page = 0; ;page++) {
-            IPage<PlayerActionDO> actionPage = playerActionRepository.pageByTime(adminUserId, userId, walletType, start, end, page, pageSize);
-            if (CollectionUtils.isEmpty(actionPage.getRecords())) {
-                break;
-            }
-            List<PlayerActionDO> playerActionDOS = actionPage.getRecords();
-            for (PlayerActionDO playerActionDO : playerActionDOS) {
-                HoldemPlayerActionBO playerActionBO = JacksonUtils.parseObject(playerActionDO.getBizValue(), HoldemPlayerActionBO.class);
-                // 只有真实下注的，才需要统计注额
-                HoldemPlayerAction action = HoldemPlayerAction.byCode(playerActionBO.getAction());
-                if (HoldemPlayerAction.realBetList().contains(action)) {
-                    result = result.add(playerActionDO.getOpChipAmount());
-                }
-            }
-        }
-
-        return result;
     }
 }
