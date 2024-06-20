@@ -2,9 +2,13 @@ package com.nt.repository.wallet.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.model.query.AppUserWalletLogQueryParam;
+import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.user.domain.AppUserDividendDayDO;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
@@ -124,5 +128,35 @@ public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLog
         }
 
         return BigDecimal.valueOf(Double.valueOf(map.get("s").toString()));
+    }
+
+    @Override
+    public IPage<AppUserWalletLogDO> pageByParam(AppUserWalletLogQueryParam logQueryParam, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<AppUserWalletLogDO> wrapper = buildQueryWrapperByParam(logQueryParam);
+        IPage<AppUserWalletLogDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
+    }
+
+    private LambdaQueryWrapper<AppUserWalletLogDO> buildQueryWrapperByParam(AppUserWalletLogQueryParam param) {
+        LambdaQueryWrapper<AppUserWalletLogDO> wrapper = new LambdaQueryWrapper<>();
+        if (Objects.nonNull(param.getAdminUserId())) {
+            wrapper.eq(AppUserWalletLogDO::getAdminUserId, param.getAdminUserId());
+        }
+        if (Objects.nonNull(param.getUserId())) {
+            wrapper.eq(AppUserWalletLogDO::getUserId, param.getUserId());
+        }
+        if (Objects.nonNull(param.getWalletType())) {
+            wrapper.eq(AppUserWalletLogDO::getWalletType, param.getWalletType());
+        }
+        if (Objects.nonNull(param.getBizType())) {
+            wrapper.eq(AppUserWalletLogDO::getBizType, param.getBizType());
+        }
+        if (Objects.nonNull(param.getStartCreateTime())) {
+            wrapper.ge(AppUserWalletLogDO::getCreateTime, param.getStartCreateTime());
+        }
+        if (Objects.nonNull(param.getEndCreateTime())) {
+            wrapper.le(AppUserWalletLogDO::getCreateTime, param.getEndCreateTime());
+        }
+        return wrapper;
     }
 }

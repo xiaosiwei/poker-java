@@ -1,8 +1,10 @@
 package com.nt.repository.wallet;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.model.query.AppUserWalletLogQueryParam;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 
 import java.math.BigDecimal;
@@ -25,4 +27,6 @@ public interface AppUserWalletLogRepository extends IService<AppUserWalletLogDO>
     BigDecimal sumLogAmount(List<Long> userIds, WalletBizTypeEnum bizType);
 
     BigDecimal sumLogAmount(Long adminUserId, WalletBizTypeEnum bizType, Long userId, LocalDateTime start, LocalDateTime end);
+
+    IPage<AppUserWalletLogDO> pageByParam(AppUserWalletLogQueryParam logQueryParam, Integer page, Integer pageSize);
 }
