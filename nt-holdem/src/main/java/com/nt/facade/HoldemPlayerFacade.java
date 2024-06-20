@@ -5,9 +5,7 @@ import com.nt.common.cache.UserTableCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.common.enums.game.PlayerMarkStatus;
-import com.nt.common.enums.game.PlayerStatus;
-import com.nt.common.enums.game.TableAction;
+import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
@@ -175,8 +173,11 @@ public class HoldemPlayerFacade {
                     playerReadyCache.put(tableId.toString(), readyDTO);
                     long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
                     if (readyDTO.getPlayerIds().size() >= sitNum) {
-                        //开始游戏
-                        tableHelper.startGame(tableDO, readyDTO);
+                        // 桌上的游戏正在运行中
+                        if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
+                            //开始游戏
+                            tableHelper.startGame(tableDO, readyDTO);
+                        }
                     }
                     //成功加入
                     resVO.setJoined(true);

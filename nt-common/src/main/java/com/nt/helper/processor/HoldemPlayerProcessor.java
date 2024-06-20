@@ -6,25 +6,30 @@ import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.cache.UserTableCache;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.common.enums.beehive.MsgTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableAction;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.game.GameSettlementBO;
-import com.nt.model.bo.game.holdem.*;
-import com.nt.model.dto.HoldemPlayerReadyDTO;
-import com.nt.model.req.beehive.SendMessageReqVO;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.res.Holdem.*;
-import com.nt.repository.game.*;
-import com.nt.repository.game.domain.*;
+import com.nt.repository.game.GameRepository;
+import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.GameDO;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.service.AppUserWalletService;
 import com.nt.utils.AssertUtils;
-import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
 import com.nt.utils.SimpleSnowflake;
 import org.apache.commons.collections4.CollectionUtils;
@@ -39,7 +44,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Component
 public class HoldemPlayerProcessor implements IPlayerProcessor {
@@ -286,20 +290,26 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                                 dividend.getAmount(), dividend.getDividendRate());
                     }
                 }
-            }
-            //清理离场的player
-            List<PlayerDO> playerDOS = playerRepository.listMarkLeaveByGameId(gameDO.getId());
-            if (CollectionUtils.isNotEmpty(playerDOS)) {
-                TableDO tableDO = tableRepository.getById(gameDO.getTableId());
-                for (PlayerDO player : playerDOS) {
-                    HoldemWssMsgVO leaveMsg = this.playerLeave(tableDO, player);
-                    if (null != leaveMsg) {
-                        leaveMsgList.add(leaveMsg);
+                //更新table状态
+                TableDO update = new TableDO();
+                update.setId(gameDO.getId());
+                update.setStatus(TableStatus.OPEN.getCode());
+                tableRepository.updateById(update);
+                //清理离场的player
+                List<PlayerDO> playerDOS = playerRepository.listMarkLeaveByGameId(gameDO.getId());
+                if (CollectionUtils.isNotEmpty(playerDOS)) {
+                    TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+                    for (PlayerDO player : playerDOS) {
+                        HoldemWssMsgVO leaveMsg = this.playerLeave(tableDO, player);
+                        if (null != leaveMsg) {
+                            leaveMsgList.add(leaveMsg);
+                        }
                     }
                 }
+                //重置游戏等待时间
+                playerReadyCache.resetBeginMatchMills(gameDO.getTableId());
             }
-            //重置游戏等待时间
-            playerReadyCache.resetBeginMatchMills(gameDO.getTableId());
+
         });
 
 
