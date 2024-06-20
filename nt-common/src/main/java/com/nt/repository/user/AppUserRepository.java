@@ -3,6 +3,7 @@ package com.nt.repository.user;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.model.query.AppUserQueryParam;
+import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
 import com.nt.repository.user.domain.AppUserDO;
 
 import java.time.LocalDateTime;
@@ -25,4 +26,6 @@ public interface AppUserRepository extends IService<AppUserDO> {
     IPage<AppUserDO> pageByParam(AppUserQueryParam param, Integer page, Integer pageSize);
 
     Map<Long, AppUserDO> mapByIds(List<Long> userIds);
+
+    AppUserDO getOneByParam(AppUserQueryParam userQueryParam);
 }
