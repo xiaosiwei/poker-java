@@ -1,11 +1,13 @@
 package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
+import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
+import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.GameRepository;
@@ -49,107 +51,59 @@ public class HoldemTableProcessor implements ITableProcessor {
     @Resource
     private GameRepository gameRepository;
 
-    @Override
-    public void notifyTableAll(TableDO tableDO) {
-//        List<PlayerDO> playerDOList = playerRepository.listOnlineByTableId(tableDO.getId());
-//        if (CollectionUtils.isEmpty(playerDOList)) {
-//            return;
-//        }
-//        HoldemTableInfoResVO commonRes = buildTableRes(tableDO.getId());
-//        // 观看玩家，需要屏蔽所有底牌
-//        if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
-//            // 有人观看
-//            if (CollectionUtils.isNotEmpty(commonRes.getViewPlayers())) {
-//                HoldemTableInfoResVO viewRes = new HoldemTableInfoResVO();
-//                BeanUtils.copyProperties(commonRes, viewRes);
-//                // mask所有人的牌
-//                viewRes.setPlayers(playerProcessor.maskPlayerCards(viewRes.getPlayers(), -1L));
-//                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
-//                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-//                sendMessageReqVO.setBody(viewRes);
-//                sendMessageReqVO.setToUserIds(viewRes.getViewPlayers().stream().map(
-//                        HoldemPlayerResVO::getUserId).collect(Collectors.toList()));
-//
-//                BeehiveUtils.sendMsg(sendMessageReqVO);
-//            }
-//
-//            // 桌上玩家
-//            for (HoldemPlayerResVO tablePlayer : commonRes.getPlayers()) {
-//                HoldemTableInfoResVO tableRes = new HoldemTableInfoResVO();
-//                BeanUtils.copyProperties(commonRes, tableRes);
-//                // mask非自己的牌
-//                tableRes.setPlayers(playerProcessor.maskPlayerCards(tableRes.getPlayers(), tablePlayer.getUserId()));
-//                SendMessageReqVO sendMessageReqVO = new SendMessageReqVO();
-//                sendMessageReqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
-//                sendMessageReqVO.setBody(tableRes);
-//                sendMessageReqVO.setToUserIds(Lists.newArrayList(tablePlayer.getUserId()));
-//                BeehiveUtils.sendMsg(sendMessageReqVO); //发送wss消息
-//            }
-//        }
-    }
-
     @Resource
-    private TableRuleRepository tableRuleRepository;
+    private HoldemPlayerReadyCache playerReadyCache;
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public void startGame(TableDO tableDO) {
+    public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
         // 判断桌上有两人以上处理准备状态
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
-
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
-        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
-
         List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
-        if (playerList.size() < 2) {
+
+        List<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
+
+        if (CollectionUtils.isEmpty(playerList) || CollectionUtils.isEmpty(readyPlayerIds)) {
+            log.warn("Game Start -> 当前桌子没有玩家，无法开局:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
+            return;
+        }
+        //就绪玩家列表
+        List<PlayerDO> readyPlayerList = playerList.stream().filter(player -> readyPlayerIds.contains(player.getId()))
+                .collect(Collectors.toList());
+
+        //删除就绪缓存
+        playerReadyCache.remove(tableDO.getId().toString());
+
+        if (readyPlayerList.size() < 2) {
             log.warn("Game Start -> 当前桌子玩家不足，无法开局:{}", JSON.toJSONString(tableDO));
             return;
         }
 
-        List<PlayerDO> beggars = new ArrayList<>();
-        BigDecimal minAmt = tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
-        for (PlayerDO player : playerList) {
-            if (minAmt.compareTo(player.getChipAmount()) >= 0) { //余额不足
-                player.setStatus(PlayerStatus.SIT_DOWN.getCode());
-                beggars.add(player);
-            }
-        }
-
-        if (CollectionUtils.isNotEmpty(beggars)) {
-            //删除乞丐玩家
-            playerList.removeAll(beggars);
-            if (playerList.size() < 2) {
-                log.warn("Game Start -> 当前桌子乞丐太多了，无法开局:{}", JSON.toJSONString(tableDO));
-                return;
-            }
-            this.notifyBeggars(beggars);
-        }
-
-        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
+        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
         if (null != msgVO) {
             wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
         }
     }
 
-    private void notifyBeggars(List<PlayerDO> beggars) {
-        List<PlayerDO> updateList = new ArrayList<>();
-        beggars.forEach(playerDO -> {
-            PlayerDO update = new PlayerDO();
-            update.setId(playerDO.getId());
-            update.setStatus(PlayerStatus.SIT_DOWN.getCode());
-            updateList.add(update);
-        });
-        playerRepository.updateBatchById(updateList);
-        beggars.forEach(playerDO -> {
-            HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
-            HoldemWssBuyInMsgVO buyInMsg = new HoldemWssBuyInMsgVO();
-            buyInMsg.setAmt(playerDO.getChipAmount());
-            buyInMsg.setPlayerId(playerDO.getId());
-            buyInMsg.setSeatNo(playerDO.getSeatNo());
-            msgVO.setBuyInAct(buyInMsg);
-            wssFacade.send4Holdem(playerDO.getTableId(), playerDO.getUserId(), msgVO);
-        });
-    }
+//    private void notifyBeggars(List<PlayerDO> beggars) {
+//        List<PlayerDO> updateList = new ArrayList<>();
+//        beggars.forEach(playerDO -> {
+//            PlayerDO update = new PlayerDO();
+//            update.setId(playerDO.getId());
+//            update.setStatus(PlayerStatus.SIT_DOWN.getCode());
+//            updateList.add(update);
+//        });
+//        playerRepository.updateBatchById(updateList);
+//        beggars.forEach(playerDO -> {
+//            HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
+//            HoldemWssBuyInMsgVO buyInMsg = new HoldemWssBuyInMsgVO();
+//            buyInMsg.setAmt(playerDO.getChipAmount());
+//            buyInMsg.setPlayerId(playerDO.getId());
+//            buyInMsg.setSeatNo(playerDO.getSeatNo());
+//            msgVO.setBuyInAct(buyInMsg);
+//            wssFacade.send4Holdem(playerDO.getTableId(), playerDO.getUserId(), msgVO);
+//        });
+//    }
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
         HoldemTableInfoResVO result = new HoldemTableInfoResVO();

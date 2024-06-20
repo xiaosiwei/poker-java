@@ -14,6 +14,15 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
 
     @Override
     protected Long timeout() {
-        return 10 * 1000L; //5秒有效期
+        return 24 * 60 * 60 * 1000L; //一天有效期
     }
+
+    public void remove(Long tableId, Long playerId) {
+        HoldemPlayerReadyDTO readyDTO = this.get(tableId.toString());
+        if (null != readyDTO && null != readyDTO.getPlayerIds() && readyDTO.getPlayerIds().contains(playerId)) {
+            readyDTO.getPlayerIds().remove(playerId);
+            this.put(tableId.toString(), readyDTO);
+        }
+    }
+
 }

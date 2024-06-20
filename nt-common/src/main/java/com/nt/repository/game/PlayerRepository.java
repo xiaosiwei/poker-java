@@ -23,6 +23,8 @@ public interface PlayerRepository extends IService<PlayerDO> {
 
     PlayerDO getOneByUserIdAndGameId(Long userId, Long gameId);
 
+    PlayerDO getOneByUserIdAndTableId(Long userId, Long tableId);
+
     List<PlayerDO> listByGameId(Long gameId);
 
     boolean addChipAmount(Long playerId, BigDecimal amount);

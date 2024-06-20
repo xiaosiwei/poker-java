@@ -93,6 +93,14 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
     }
 
     @Override
+    public PlayerDO getOneByUserIdAndTableId(Long userId, Long tableId) {
+        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PlayerDO::getTableId, tableId);
+        wrapper.eq(PlayerDO::getUserId, userId);
+        return getOne(wrapper);
+    }
+
+    @Override
     public List<PlayerDO> listByGameId(Long gameId) {
         LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PlayerDO::getGameId, gameId);

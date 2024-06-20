@@ -7,4 +7,6 @@ public interface RedisLock {
 
     AutoReleaseLock tryLockAndWait(RedisLockTypeEnum lockType, Object lockKey, int waitSeconds, int expireSeconds);
 
+    AutoReleaseLock tryLockAndWait(RedisLockTypeEnum lockType, Object lockKey);
+
 }

@@ -35,6 +35,10 @@ public class PlayerHelper {
 
     @Transactional(rollbackFor = Throwable.class)
     public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount) {
+        return this.initPlayer(userId, tableDO, buyInAmount, false);
+    }
+
+    public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount, Boolean isView) {
         RoomType roomType = RoomType.byCode(tableDO.getRoomType());
         // 先初始化通用参数
         PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userId, tableDO.getId());
@@ -43,16 +47,22 @@ public class PlayerHelper {
             playerDO = new PlayerDO();
             playerDO.setUserId(userId);
         }
-        playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
-        playerDO.setGameId(-1L);
-        playerDO.setChipAmount(buyInAmount.add(playerDO.getChipAmount()));
-        playerDO.setTotalChipAmount(buyInAmount.add(playerDO.getTotalChipAmount()));
-        playerDO.setTableGameRound(tableDO.getGameRound());
-
-        // 计算座位号
-        List<PlayerDO> buyInPlayers = playerRepository.listOnTableByTableId(tableDO.getId());
-        playerDO.setSeatNo(calcNextSeatNo(buyInPlayers));
-
+        if (isView) {
+            playerDO.setStatus(PlayerStatus.VIEW.getCode());
+            playerDO.setGameId(-1L);
+            playerDO.setChipAmount(BigDecimal.ZERO);
+            playerDO.setTotalChipAmount(BigDecimal.ZERO);
+            playerDO.setTableGameRound(tableDO.getGameRound());
+        } else {
+            playerDO.setStatus(PlayerStatus.SIT_DOWN.getCode());
+            playerDO.setGameId(-1L);
+            playerDO.setChipAmount(buyInAmount.add(playerDO.getChipAmount()));
+            playerDO.setTotalChipAmount(buyInAmount.add(playerDO.getTotalChipAmount()));
+            playerDO.setTableGameRound(tableDO.getGameRound());
+            // 计算座位号
+            List<PlayerDO> buyInPlayers = playerRepository.listOnTableByTableId(tableDO.getId());
+            playerDO.setSeatNo(calcNextSeatNo(buyInPlayers));
+        }
         IPlayerProcessor playerProcessor = processorMap.get(roomType);
         playerDO = playerProcessor.initBizValue(playerDO, tableDO);
         playerRepository.saveOrUpdate(playerDO);

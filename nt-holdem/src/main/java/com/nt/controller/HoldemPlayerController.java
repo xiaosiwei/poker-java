@@ -3,10 +3,10 @@ package com.nt.controller;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.HoldemPlayerFacade;
-import com.nt.facade.TableFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
+import com.nt.model.res.Holdem.JoinResVO;
 import com.nt.model.res.Holdem.HoldemReadyResVO;
 import com.nt.model.res.Holdem.HoldemTableInfoResVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
@@ -35,15 +35,12 @@ public class HoldemPlayerController {
     private HoldemTableProcessor tableProcessor;
     @Resource
     private HoldemPlayerProcessor playerProcessor;
-    @Resource
-    private TableFacade tableFacade;
 
     @PostMapping("/ready")
     @ApiOperation(value = "用户行为-就绪请求开始游戏")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public HoldemReadyResVO ready(@RequestBody TableInfoReqVO request) {
-        AppUserDO userDO = ServletUtils.getUserLogin();
-        return playerFacade.ready(userDO.getId(), request);
+        return playerFacade.ready(ServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/action")
@@ -57,40 +54,40 @@ public class HoldemPlayerController {
     @PostMapping("/view")
     @ApiOperation(value = "用户行为-观战")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemTableInfoResVO view(@RequestBody TableInfoReqVO request) {
-        return this.tableInfo(request);
+    public JoinResVO view(@RequestBody TableInfoReqVO request) {
+        return playerFacade.view(ServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/table/buyIn")
     @ApiOperation(value = "用户行为-坐下")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemWssMsgVO buyIn(@RequestBody BuyInReqVO request) {
+    public JoinResVO buyIn(@RequestBody BuyInReqVO request) {
         CreateTableReqVO reqVO = new CreateTableReqVO();
         BeanUtils.copyProperties(request, reqVO);
-        return tableFacade.buyIn(reqVO);
+        return playerFacade.buyIn(reqVO);
     }
 
     @PostMapping("/table/leave")
     @ApiOperation(value = "用户行为-离开: true=完成退场直接退出桌子页面，false=等待wss消息之后离场")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public Boolean leaveTable(@RequestBody TableActionReqVO reqVO) {
-        return tableFacade.leaveTable(reqVO);
+        return playerFacade.leaveTable(ServletUtils.getUserLogin(), reqVO.getTableId());
     }
 
     @PostMapping("/table/create")
     @ApiOperation(value = "用户行为-创建桌子")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemWssMsgVO createTable(@RequestBody CreateTableReqVO request) {
-        return tableFacade.buyIn(request);
+    public JoinResVO createTable(@RequestBody CreateTableReqVO request) {
+        return playerFacade.buyIn(request);
     }
 
     @PostMapping("/table/buyInWithPwd")
     @ApiOperation(value = "用户行为-通过密码加入对局")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemWssMsgVO buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
+    public JoinResVO buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
         CreateTableReqVO reqVO = new CreateTableReqVO();
         BeanUtils.copyProperties(request, reqVO);
-        return tableFacade.buyIn(reqVO);
+        return playerFacade.buyIn(reqVO);
     }
 
     @PostMapping("/tableInfo")
@@ -104,6 +101,13 @@ public class HoldemPlayerController {
             playerProcessor.maskPlayerCards(commonRes.getPlayers(), userDO.getId());
         }
         return commonRes;
+    }
+
+    @PostMapping("/alreadyJoinTableId")
+    @ApiOperation(value = "查看用户是否存在已经加入的桌子,若存在，则直接跳转到对应桌子")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public JoinResVO alreadyJoinTableId() {
+        return playerFacade.alreadyJoinTableId(ServletUtils.getUserLogin());
     }
 
 }

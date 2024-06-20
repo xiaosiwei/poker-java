@@ -37,6 +37,11 @@ public class RedisLockImpl implements RedisLock {
 
     }
 
+    @Override
+    public AutoReleaseLock tryLockAndWait(RedisLockTypeEnum lockType, Object lockKey) {
+        return this.tryLockAndWait(lockType, lockKey, 5, 10);
+    }
+
     private String getKey(RedisLockTypeEnum lockType, String lockKey) {
         return String.format(lockType.getKey(), lockKey);
     }

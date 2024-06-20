@@ -72,22 +72,22 @@ public class HoldemTableJob {
      * 2. 动作阶段为已处理之前
      * 3. 尝试开始一场游戏
      */
-    @Scheduled(cron = "0/1 * * * * ?")
-    @Async("gameJobPool")
-    public void startOneGame() {
-        List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusListAndRoomType(
-                Lists.newArrayList(PlayerActionStatus.NEW.getCode(), PlayerActionStatus.NOTIFIED.getCode())
-                ,RoomType.HOLDEM.getCode());
-        if (CollectionUtils.isEmpty(unNotifiedAction)) {
-            return;
-        }
-
-        // 按桌筛选
-        Set<Long> tableIdSet = unNotifiedAction.stream().map(PlayerActionDO::getTableId).collect(Collectors.toSet());
-        List<TableDO> tableDOS = tableRepository.listByIds(Lists.newArrayList(tableIdSet));
-
-        for (TableDO tableDO : tableDOS) {
-            tableHelper.startGame(tableDO);
-        }
-    }
+//    @Scheduled(cron = "0/1 * * * * ?")
+//    @Async("gameJobPool")
+//    public void startOneGame() {
+//        List<PlayerActionDO> unNotifiedAction = playerActionRepository.listByStatusListAndRoomType(
+//                Lists.newArrayList(PlayerActionStatus.NEW.getCode(), PlayerActionStatus.NOTIFIED.getCode())
+//                ,RoomType.HOLDEM.getCode());
+//        if (CollectionUtils.isEmpty(unNotifiedAction)) {
+//            return;
+//        }
+//
+//        // 按桌筛选
+//        Set<Long> tableIdSet = unNotifiedAction.stream().map(PlayerActionDO::getTableId).collect(Collectors.toSet());
+//        List<TableDO> tableDOS = tableRepository.listByIds(Lists.newArrayList(tableIdSet));
+//
+//        for (TableDO tableDO : tableDOS) {
+//            tableHelper.startGame(tableDO);
+//        }
+//    }
 }

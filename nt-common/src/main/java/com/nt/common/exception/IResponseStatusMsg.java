@@ -95,6 +95,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         NO_GATHER_WALLET(5010, "this admin has no gather wallet!!!!"),
 
+        LOCK_FAIL(5011, "lock fail!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

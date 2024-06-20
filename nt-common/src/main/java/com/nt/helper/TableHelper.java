@@ -5,6 +5,7 @@ import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.helper.processor.ITableProcessor;
+import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.TableRepository;
@@ -68,14 +69,14 @@ public class TableHelper {
 //    }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void startGame(TableDO tableDO) {
+    public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
         GameDO gameDO = gameRepository.getById(tableDO.getGameId());
         // 桌上的游戏正在运行中
         if (GameStatus.RUNNING.equalByCode(gameDO.getStatus()) && TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
             return;
         }
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
-        tableProcessor.startGame(tableDO);
+        tableProcessor.startGame(tableDO, readyDTO);
     }
 
     private Integer nextTableNo() {
