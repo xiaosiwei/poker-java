@@ -16,4 +16,6 @@ public interface AppUserRepository extends IService<AppUserDO> {
     List<String> existAddr(List<String> addrList);
 
     Long countByAdminUserIdAndCreateTime(Long adminUserId, LocalDateTime start, LocalDateTime end);
+
+    AppUserDO getByTelegramId(Long telegramUserId);
 }

@@ -54,4 +54,11 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
 
         return count(wrapper);
     }
+
+    @Override
+    public AppUserDO getByTelegramId(Long telegramUserId) {
+        LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppUserDO::getTelegramUserId, telegramUserId);
+        return getOne(wrapper);
+    }
 }
