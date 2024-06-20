@@ -17,6 +17,9 @@ public class HoldemPlayerReadyDTO {
     @ApiModelProperty("玩家ID")
     private List<Long> playerIds;
 
+    @ApiModelProperty("开始匹配时间戳，超过3秒，强制开始游戏")
+    private Long beginMatchMills;
+
     public HoldemPlayerReadyDTO(Long tableId) {
         this.tableId = tableId;
         this.playerIds = new ArrayList<>();

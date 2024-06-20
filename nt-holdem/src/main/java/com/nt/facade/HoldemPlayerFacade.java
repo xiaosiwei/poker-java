@@ -214,10 +214,6 @@ public class HoldemPlayerFacade {
                 } else {
                     TableDO tableDO = tableRepository.getById(tableId);
                     HoldemWssMsgVO wssMsgVO = holdemPlayerProcessor.playerLeave(tableDO, playerDO);
-                    //解绑玩家 && 桌子关系
-                    userTableCache.unbind(userDO.getId(), tableDO.getId());
-                    //删除桌子ready缓存
-                    playerReadyCache.remove(tableDO.getId(), playerDO.getId());
                     wssFacade.send4HoldemByTableId(tableDO.getId(), wssMsgVO);
                     return true;
                 }

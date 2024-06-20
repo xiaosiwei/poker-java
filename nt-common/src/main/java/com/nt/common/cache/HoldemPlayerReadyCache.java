@@ -25,4 +25,12 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
         }
     }
 
+    public void resetBeginMatchMills(Long tableId) {
+        HoldemPlayerReadyDTO readyDTO = this.get(tableId.toString());
+        if (null != readyDTO) {
+            readyDTO.setBeginMatchMills(System.currentTimeMillis());
+            this.put(tableId.toString(), readyDTO);
+        }
+    }
+
 }

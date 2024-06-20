@@ -2,6 +2,8 @@ package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
+import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.cache.UserTableCache;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.beehive.MsgTypeEnum;
@@ -15,6 +17,7 @@ import com.nt.facade.DividendFacade;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
+import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.beehive.SendMessageReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
@@ -58,6 +61,10 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     private AppUserWalletService walletService;
     @Resource
     private TableRepository tableRepository;
+    @Resource
+    private HoldemPlayerReadyCache playerReadyCache;
+    @Resource
+    private UserTableCache userTableCache;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -291,7 +298,11 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                     }
                 }
             }
+            //重置游戏等待时间
+            playerReadyCache.resetBeginMatchMills(gameDO.getTableId());
         });
+
+
         wssMsgVO.setLeaveMsgList(leaveMsgList);
         return wssMsgVO;
     }
@@ -395,6 +406,11 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         updated.setBizValue(JSON.toJSONString(new HoldemPlayerBO()));
         updated.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerRepository.updateById(updated);
+        //解绑玩家 && 桌子关系
+        userTableCache.unbind(playerDO.getUserId(), tableDO.getId());
+        //删除桌子ready缓存
+        playerReadyCache.remove(tableDO.getId(), playerDO.getId());
+
         //构建消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
