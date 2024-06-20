@@ -1,9 +1,12 @@
 package com.nt.repository.chain;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 
 public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
 
@@ -15,4 +18,5 @@ public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
 
     boolean subAmount(Long id, BigDecimal amount);
 
+    Map<Long, ChainUserWalletDO> mapByUserIdsAndProtocol(List<Long> userIds, ProtocolTypeEnum protocolType);
 }

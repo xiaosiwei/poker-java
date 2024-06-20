@@ -10,6 +10,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -68,4 +70,7 @@ public class AppUserDO extends BaseDO {
 
     @TableField(exist = false)
     private String token;
+
+    @ApiModelProperty("最后登录时间")
+    private LocalDateTime lastLoginTime;
 }

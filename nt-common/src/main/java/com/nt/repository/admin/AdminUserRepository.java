@@ -5,6 +5,7 @@ import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.game.domain.GameDO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface AdminUserRepository extends IService<AdminUserDO> {
 
@@ -13,4 +14,6 @@ public interface AdminUserRepository extends IService<AdminUserDO> {
     AdminUserDO getByUserName(String userName);
 
     List<AdminUserDO> listOnlineAgent();
+
+    Map<Long, AdminUserDO> mapByIds(List<Long> adminUserIds);
 }

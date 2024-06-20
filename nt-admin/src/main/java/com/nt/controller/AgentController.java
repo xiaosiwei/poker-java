@@ -2,11 +2,17 @@ package com.nt.controller;
 
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
+import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.AgentFacade;
 import com.nt.facade.SummaryFacade;
+import com.nt.model.req.PageRequestVO;
+import com.nt.model.req.admin.AdminMemberListRequestVO;
 import com.nt.model.req.admin.AdminSummaryRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
+import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminMemberListResVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
+import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +32,8 @@ public class AgentController {
     private AgentFacade agentFacade;
     @Resource
     private SummaryFacade summaryFacade;
+    @Resource
+    private AdminCommonFacade adminCommonFacade;
 
     @PostMapping("/createOperator")
     @ApiOperation(value = "创建运营")
@@ -39,5 +47,12 @@ public class AgentController {
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public AdminSummaryResVO summary(@RequestBody AdminSummaryRequestVO request) {
         return summaryFacade.requestSummary(request);
+    }
+
+    @PostMapping("/member/list")
+    @ApiOperation(value = "会员列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminMemberListResVO> memberList(@RequestBody PageRequestVO<AdminMemberListRequestVO> request) {
+        return adminCommonFacade.getMemberList(AdminServletUtils.getUserLogin(), request);
     }
 }

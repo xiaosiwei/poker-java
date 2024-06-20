@@ -8,9 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
-@Builder
 @ApiModel(value = "AdminSummaryResVO", description = "汇总信息")
 public class AdminSummaryResVO extends AdminSummaryDO {
 
