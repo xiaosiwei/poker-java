@@ -9,9 +9,13 @@ import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.AppUserQueryParam;
+import com.nt.model.query.AppUserWalletLogQueryParam;
 import com.nt.model.req.PageRequestVO;
+import com.nt.model.req.admin.AdminBaseRequestVO;
+import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
 import com.nt.model.req.admin.AdminMemberListRequestVO;
 import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
@@ -22,6 +26,7 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
+import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.utils.AssertUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -33,6 +38,7 @@ import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -62,7 +68,7 @@ public class AdminCommonFacade {
         }
 
         // 做一些权限校验
-        authValidate(tokenDTO, request.getParam(), userDOList);
+        authValidate(tokenDTO, request.getParam());
 
         List<AdminMemberListResVO> resVOList = Lists.newArrayList();
         List<Long> userIds = Lists.transform(userDOList, AppUserDO::getId);
@@ -183,10 +189,81 @@ public class AdminCommonFacade {
         return result;
     }
 
-    private void authValidate(AdminTokenDTO tokenDTO, AdminMemberListRequestVO request, List<AppUserDO> userDOList) {
+    public PageResponseVO<AdminMemberBalanceListResVO> getMemberBalanceDetailList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberBalanceListRequestVO> request) {
+        paramValidate(request);
+        authValidate(tokenDTO, request.getParam());
+
+        // 根据telegramId和name获得可能用户ID
+        AdminMemberBalanceListRequestVO param = request.getParam();
+        AppUserQueryParam userQueryParam = new AppUserQueryParam();
+        userQueryParam.setTelegramUserId(param.getTelegramId());
+        userQueryParam.setAdminUserId(param.getAdminUserId());
+        userQueryParam.setName(param.getName());
+        AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
+        Long userId = Optional.ofNullable(appUserDO.getId()).orElse(null);
+
+        // 分页获取日志
+        AppUserWalletLogQueryParam logQueryParam = new AppUserWalletLogQueryParam();
+        logQueryParam.setAdminUserId(param.getAdminUserId());
+        logQueryParam.setUserId(userId);
+        logQueryParam.setBizType(param.getBizType());
+        logQueryParam.setStartCreateTime(param.getStartCreateTime());
+        logQueryParam.setEndCreateTime(param.getEndCreateTime());
+        IPage<AppUserWalletLogDO> logDOIPage = appUserWalletLogRepository.pageByParam(logQueryParam, request.getPage(), request.getPageSize());
+
+        // 填充返回数据
+        PageResponseVO<AdminMemberBalanceListResVO> result = new PageResponseVO<>();
+        result.setTotal(logDOIPage.getTotal());
+        List<AppUserWalletLogDO> logDOS = logDOIPage.getRecords();
+        if (CollectionUtils.isEmpty(logDOS)) {
+            List<Long> userIds = logDOS.stream().map(AppUserWalletLogDO::getUserId).distinct().collect(Collectors.toList());
+            List<Long> adminUserIds = logDOS.stream().map(AppUserWalletLogDO::getAdminUserId).distinct().collect(Collectors.toList());
+            Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
+            Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+            List<AdminMemberBalanceListResVO> resVOS = Lists.newArrayList();
+            for (AppUserWalletLogDO logDO : logDOS) {
+                AdminMemberBalanceListResVO resVO = new AdminMemberBalanceListResVO();
+                // type, bizType, walletType, opAmount, beforeAmount, afterAmount, createTime
+                BeanUtils.copyProperties(logDO, resVOS);
+
+                // name, telegramId
+                AppUserDO userDO = userDOMap.get(logDO.getUserId());
+                if (Objects.nonNull(userDO)) {
+                    resVO.setTelegramId(userDO.getTelegramUserId());
+                    resVO.setName(userDO.getName());
+                }
+
+                // adminUserid, adminUserName
+                AdminUserDO adminUserDO = adminUserDOMap.get(logDO.getAdminUserId());
+                if (Objects.nonNull(adminUserDO)) {
+                    resVO.setAdminUserId(adminUserDO.getId());
+                    resVO.setAdminUserName(adminUserDO.getUserName());
+                }
+
+                resVOS.add(resVO);
+            }
+            result.setRecords(resVOS);
+        }
+
+        return result;
+    }
+
+    private void paramValidate(PageRequestVO<?> request) {
+        AssertUtils.isTrue(Objects.nonNull(request.getParam()) && Objects.nonNull(request.getPage())
+                && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+    }
+
+    private void authValidate(AdminTokenDTO tokenDTO, AdminBaseRequestVO request) {
         UserTypeEnum userType = UserTypeEnum.byCode(tokenDTO.getUserType());
 
         if (UserTypeEnum.MANAGER.equals(userType) || UserTypeEnum.MANAGER_OPERATOR.equals(userType)) {
+            if (StringUtils.isNotBlank(request.getAdminUserName())) {
+                AdminUserDO adminUserDO = adminUserRepository.getByUserName(request.getAdminUserName());
+                if (Objects.nonNull(adminUserDO)) {
+                    request.setAdminUserId(adminUserDO.getAdminUserId());
+                }
+            }
             return;
         }
 
@@ -195,14 +272,5 @@ public class AdminCommonFacade {
         // 修正adminUserId
         request.setAdminUserId(adminUserId);
 
-        for (AppUserDO userDO : userDOList) {
-            AssertUtils.equal(userDO.getAdminUserId(), adminUserId, IResponseStatusMsg.APIEnum.USER_AUTH_FAIL);
-        }
-    }
-
-    private void paramValidate(PageRequestVO<AdminMemberListRequestVO> request) {
-        AssertUtils.isTrue(Objects.nonNull(request.getParam()) && Objects.nonNull(request.getPage())
-                && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-        AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);
     }
 }

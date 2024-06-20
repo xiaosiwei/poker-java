@@ -6,10 +6,12 @@ import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.AgentFacade;
 import com.nt.facade.SummaryFacade;
 import com.nt.model.req.PageRequestVO;
+import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
 import com.nt.model.req.admin.AdminMemberListRequestVO;
 import com.nt.model.req.admin.AdminSummaryRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
 import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.utils.AdminServletUtils;
@@ -54,5 +56,12 @@ public class AgentController {
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public PageResponseVO<AdminMemberListResVO> memberList(@RequestBody PageRequestVO<AdminMemberListRequestVO> request) {
         return adminCommonFacade.getMemberList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/balance/list")
+    @ApiOperation(value = "会员余额详情列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminMemberBalanceListResVO> memberBalanceDetailList(@RequestBody PageRequestVO<AdminMemberBalanceListRequestVO> request) {
+        return adminCommonFacade.getMemberBalanceDetailList(AdminServletUtils.getUserLogin(), request);
     }
 }

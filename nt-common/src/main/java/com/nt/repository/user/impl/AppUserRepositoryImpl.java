@@ -70,6 +70,24 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
 
     @Override
     public IPage<AppUserDO> pageByParam(AppUserQueryParam param, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<AppUserDO> wrapper = buildQueryByParam(param);
+        IPage<AppUserDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
+    }
+
+    @Override
+    public Map<Long, AppUserDO> mapByIds(List<Long> userIds) {
+        List<AppUserDO> appUserDOS = listByIds(userIds);
+        return appUserDOS.stream().collect(Collectors.toMap(AppUserDO::getId, o -> o));
+    }
+
+    @Override
+    public AppUserDO getOneByParam(AppUserQueryParam userQueryParam) {
+        LambdaQueryWrapper<AppUserDO> wrapper = buildQueryByParam(userQueryParam);
+        return getOne(wrapper);
+    }
+
+    private LambdaQueryWrapper<AppUserDO> buildQueryByParam(AppUserQueryParam param) {
         LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
         if (Objects.nonNull(param.getAdminUserId())) {
             wrapper.eq(AppUserDO::getAdminUserId, param.getAdminUserId());
@@ -102,13 +120,6 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
             wrapper.le(AppUserDO::getLastLoginTime, param.getStartLastLoginTime());
         }
 
-        IPage<AppUserDO> paramPage = new Page<>(page, pageSize);
-        return this.page(paramPage, wrapper);
-    }
-
-    @Override
-    public Map<Long, AppUserDO> mapByIds(List<Long> userIds) {
-        List<AppUserDO> appUserDOS = listByIds(userIds);
-        return appUserDOS.stream().collect(Collectors.toMap(AppUserDO::getId, o -> o));
+        return wrapper;
     }
 }
