@@ -311,8 +311,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             }
 
         });
-
-
         wssMsgVO.setLeaveMsgList(leaveMsgList);
         return wssMsgVO;
     }

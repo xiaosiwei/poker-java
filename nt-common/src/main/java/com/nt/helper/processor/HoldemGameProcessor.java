@@ -7,6 +7,7 @@ import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
 import com.nt.helper.GameHelper;
@@ -371,40 +372,166 @@ public class HoldemGameProcessor implements IGameProcessor {
                 .collect(Collectors.toList());
 
         HoldemGameStageVO wssMsgVO = new HoldemGameStageVO();
-        //关闭游戏 & 结算 & WSS 消息通知
+        //关闭游戏 & 结算 & 保险 & WSS 消息通知
         if (this.needClose(gameDO, gameBO, activePlayers)) {
-            gameDO.setBizValue(JSON.toJSONString(gameBO));
-            gameDO.setStatus(GameStatus.CLOSE.getCode());
-            GameSettlementBO settlementBO = gameHelper.doSettlement(gameDO);
-            Map<Long, HoldemPlayerResVO> playerMap = playerResVOS.stream().collect(Collectors.toMap(HoldemPlayerResVO::getId, player -> player));
-            HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
-            List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
-            if (CollectionUtils.isNotEmpty(settlementBO.getWinners())) {
-                for (GameSettlementBO.GameWinnerInfo winner : settlementBO.getWinners()) {
-                    HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = new HoldemWssWinnerMsgVO.WinnerInfo();
-                    winnerInfo.setAmt(winner.getAmount());
-                    winnerInfo.setPlayerId(winner.getPlayerId());
-                    winnerInfo.setSeatNo(playerMap.get(winner.getPlayerId()).getSeatNo());
-                    winners.add(winnerInfo);
+            log.info("游戏已经达到关闭的条件，gameId={}", gameDO.getId());
+            IncrStatus incrStatus = this.needIncr(gameBO, playerResVOS);
+            gameBO.setIncrStatus(incrStatus.getCode());
+            if (incrStatus.equals(IncrStatus.BUYING)) {
+                log.info("游戏已经达购买保险的条件，gameId={}", gameDO.getId());
+                HoldemIncrActionVO incrActionVO = this.buildHoldemIncrActionVO(gameBO, playerResVOS);
+                wssMsgVO.setIncrAct(incrActionVO);
+                //更新gameBO
+                gameBO.setIncrOdds(incrActionVO.getOdds());
+                gameBO.setIncrPlayerId(incrActionVO.getPlayerId());
+                gameBO.setIncrAmount(incrActionVO.getIncrAmount());
+                gameDO.setBizValue(JSON.toJSONString(gameBO));
+                // TODO: 2024/6/20 发送WSS消息
+                return wssMsgVO;
+            } else { //只有河牌阶段才能结束游戏
+                if (HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage())) {
+                    gameDO.setStatus(GameStatus.CLOSE.getCode());
+                    GameSettlementBO settlementBO = gameHelper.doSettlement(gameDO);
+                    Map<Long, HoldemPlayerResVO> playerMap = playerResVOS.stream().collect(Collectors.toMap(HoldemPlayerResVO::getId, player -> player));
+                    HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
+                    List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
+                    if (CollectionUtils.isNotEmpty(settlementBO.getWinners())) {
+                        for (GameSettlementBO.GameWinnerInfo winner : settlementBO.getWinners()) {
+                            HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = new HoldemWssWinnerMsgVO.WinnerInfo();
+                            winnerInfo.setAmt(winner.getAmount());
+                            winnerInfo.setPlayerId(winner.getPlayerId());
+                            winnerInfo.setSeatNo(playerMap.get(winner.getPlayerId()).getSeatNo());
+                            winners.add(winnerInfo);
+                        }
+                        msgVO.setWinners(winners);
+                    }
+                    // TODO: 2024/6/20 需要补充每个玩家的持卡情况
+                    //写入结算信息
+                    wssMsgVO.setSettlementBO(settlementBO);
+                    wssMsgVO.setWinAct(msgVO);
+                    gameDO.setBizValue(JSON.toJSONString(gameBO));
+                    return wssMsgVO;
+                } else {
+                    //下一个用户行为计算
+                    Integer nextSeatNo = this.nextActPlayerSeatNo(activePlayers, playerDO.getSeatNo());
+                    //更新下一个位置
+                    gameBO.setCurSeatNo(nextSeatNo);
+                    HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(gameBO, activePlayers, nextSeatNo);
+                    wssMsgVO.setNextAct(nextActionVO);
                 }
-                msgVO.setWinners(winners);
             }
-            //写入结算信息
-            wssMsgVO.setSettlementBO(settlementBO);
-            wssMsgVO.setWinAct(msgVO);
-            return wssMsgVO;
         }
         //轮次翻转 & WSS消息通知
         if (this.needToNextStage(gameDO, gameBO, activePlayers)) {
             wssMsgVO.setStageAct(this.toNextStage(gameBO));
         }
-        //下一个用户行为计算
-        Integer nextSeatNo = this.nextActPlayerSeatNo(activePlayers, playerDO.getSeatNo());
-        //更新下一个位置
-        gameBO.setCurSeatNo(nextSeatNo);
-        HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(gameBO, activePlayers, nextSeatNo);
-        wssMsgVO.setNextAct(nextActionVO);
         return wssMsgVO;
+    }
+
+    private HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
+        List<HoldemPlayerResVO> unFoldPlayers = playerList.stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                .collect(Collectors.toList());
+
+        HoldemIncrActionVO actionVO = new HoldemIncrActionVO();
+        //获取胜利者
+        HoldemPlayerResVO curWinner = this.selectWinner(unFoldPlayers, gameBO);
+        actionVO.setPlayerId(curWinner.getId());
+        actionVO.setSeatNo(curWinner.getSeatNo());
+        List<HoldemIncrActionVO.PlayerCard> playerCards = new ArrayList<>();
+        for (HoldemPlayerResVO unFoldPlayer : unFoldPlayers) {
+            HoldemIncrActionVO.PlayerCard playerCard = new HoldemIncrActionVO.PlayerCard();
+            playerCard.setHoldCards(unFoldPlayer.getHoldCards());
+            playerCard.setName(unFoldPlayer.getName());
+            playerCard.setPlayerId(unFoldPlayer.getId());
+            playerCards.add(playerCard);
+        }
+        actionVO.setHandCards(playerCards);
+        actionVO.setCommCards(gameBO.getCommunityCards());
+
+        int slotsNum = 5 - gameBO.getCommunityCards().size();
+        //outs
+        Set<Card> outsSet = this.calculateOuts(gameBO, curWinner, slotsNum);
+        //倒序
+        List<Card> outs = new ArrayList<>(outsSet);
+        outs.sort(Comparator.reverseOrder());
+        actionVO.setOuts(outs);
+
+        List<HoldemPlayerResVO> otherPlayer = new ArrayList<>(playerList);
+        otherPlayer.removeAll(unFoldPlayers);
+
+        List<Card> otherCards4Out = new ArrayList<>();
+        List<Card> otherCards = new ArrayList<>();
+        for (HoldemPlayerResVO other : otherPlayer) {
+            for (Card holdCard : other.getHoldCards()) {
+                if (outs.contains(holdCard)) {
+                    otherCards4Out.add(holdCard);
+                } else {
+                    otherCards.add(holdCard);
+                }
+            }
+        }
+        otherCards4Out.sort(Comparator.reverseOrder());
+        otherCards.sort(Comparator.reverseOrder());
+        actionVO.setOtherCards(otherCards);
+        actionVO.setOtherCards4Out(otherCards4Out);
+        //设置赔率
+        actionVO.setOdds(BigDecimal.valueOf(gameBO.getDeck().size())
+                .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
+                .multiply(BigDecimal.valueOf(0.95))
+                .subtract(BigDecimal.ONE));
+        //整数返回，向上取整
+        actionVO.setIncrAmount(curWinner.getCurrentBet().divide(actionVO.getOdds(), 0, RoundingMode.UP));
+        return actionVO;
+    }
+
+    private Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, int cardNum){
+        HandEvaluator evaluator = new HandEvaluator();
+        //当前最大的手牌
+        PokerHand curHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
+
+        Set<Card> outs = new HashSet<>();
+
+        if (cardNum == 1) {
+            for (int i = 0; i < gameBO.getDeck().size(); i++) {
+                List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+                tmpCards.add(gameBO.getDeck().get(i));
+                PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
+                if (tmpHand.compareTo(curHand) > 0) {
+                    outs.add(gameBO.getDeck().get(i));
+                }
+            }
+        }
+
+        if (cardNum == 2) {
+            for (int i = 0; i < gameBO.getDeck().size() - 1; i++) {
+                for (int j = i + 1; j < gameBO.getDeck().size(); j++) {
+                    List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+                    tmpCards.add(gameBO.getDeck().get(i));
+                    tmpCards.add(gameBO.getDeck().get(j));
+                    PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
+                    if (tmpHand.compareTo(curHand) > 0) {
+                        outs.add(gameBO.getDeck().get(i));
+                        outs.add(gameBO.getDeck().get(j));
+                    }
+                }
+            }
+        }
+        return outs;
+    }
+
+    private HoldemPlayerResVO selectWinner(List<HoldemPlayerResVO> players, HoldemGameBO gameBO) {
+        HandEvaluator evaluator = new HandEvaluator();
+        PokerHand maxHand = evaluator.evaluateHand(players.get(0).getHoldCards(), gameBO.getCommunityCards());
+        HoldemPlayerResVO winner = players.get(0);
+        for (HoldemPlayerResVO player : players) {
+            PokerHand curHand = evaluator.evaluateHand(player.getHoldCards(), gameBO.getCommunityCards());
+            if (maxHand.compareTo(curHand) < 0) {
+                maxHand = curHand;
+                winner = player;
+            }
+        }
+        return winner;
     }
 
     public HoldemNextActionVO buildHoldemNextActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers, Integer nextSeatNo) {
@@ -534,5 +661,28 @@ public class HoldemGameProcessor implements IGameProcessor {
             }
         }
         return false;
+    }
+
+    private IncrStatus needIncr(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
+        if (!IncrStatus.INIT.equalByCode(gameBO.getIncrStatus())) {
+            return IncrStatus.byCode(gameBO.getIncrStatus());
+        }
+        //活跃用户为：未进行FOLD & 未ALL-IN
+        List<HoldemPlayerResVO> unFoldPlayers = playerList.stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                .collect(Collectors.toList());
+        List<HoldemPlayerResVO> allinPlayers = unFoldPlayers.stream()
+                .filter(playerRes -> BooleanUtils.toBoolean(playerRes.getHasAllIn()))
+                .collect(Collectors.toList());
+        // 仅剩下两人 && 均 ALL_IN
+        boolean p1 = allinPlayers.size() == 2 && unFoldPlayers.size() == 2;
+        // 公牌必须已经展示3张或者4张
+        boolean p2 = gameBO.getCommunityCards().size() < 5 && gameBO.getCommunityCards().size() >= 3;
+
+        if (p1 && p2) {
+            return IncrStatus.BUYING;
+        } else {
+            return IncrStatus.NON;
+        }
     }
 }

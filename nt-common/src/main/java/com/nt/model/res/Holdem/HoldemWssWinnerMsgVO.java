@@ -14,6 +14,8 @@ public class HoldemWssWinnerMsgVO {
     @ApiModelProperty("胜利者列表")
     private List<WinnerInfo> winners;
 
+    // TODO: 2024/6/20 待补充每个玩家的持卡情况
+
     @Data
     public static class WinnerInfo {
 
