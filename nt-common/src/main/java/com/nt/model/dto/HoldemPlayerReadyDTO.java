@@ -22,6 +22,7 @@ public class HoldemPlayerReadyDTO {
 
     public HoldemPlayerReadyDTO(Long tableId) {
         this.tableId = tableId;
+        this.beginMatchMills = System.currentTimeMillis();
         this.playerIds = new ArrayList<>();
     }
 }

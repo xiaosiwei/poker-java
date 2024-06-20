@@ -70,16 +70,15 @@ public class HoldemTableProcessor implements ITableProcessor {
         //就绪玩家列表
         List<PlayerDO> readyPlayerList = playerList.stream().filter(player -> readyPlayerIds.contains(player.getId()))
                 .collect(Collectors.toList());
-
-        //删除就绪缓存
-        playerReadyCache.remove(tableDO.getId().toString());
-
         if (readyPlayerList.size() < 2) {
             log.warn("Game Start -> 当前桌子玩家不足，无法开局:{}", JSON.toJSONString(tableDO));
             return;
         }
-
         HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
+
+        //删除就绪缓存
+        playerReadyCache.remove(tableDO.getId().toString());
+
         if (null != msgVO) {
             wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
         }

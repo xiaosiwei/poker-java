@@ -4,10 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.RedisLockTypeEnum;
-import com.nt.common.enums.game.PlayerActionStatus;
-import com.nt.common.enums.game.PlayerMarkStatus;
-import com.nt.common.enums.game.PlayerStatus;
-import com.nt.common.enums.game.RoomType;
+import com.nt.common.enums.game.*;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.common.lock.AutoReleaseLock;
@@ -69,7 +66,6 @@ public class HoldemTableJob {
     @Scheduled(cron = "0/1 * * * * ?")
     @Async("cdsJobPool")
     public void startOneGame() {
-
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
             log.warn("【Log同步】上一个任务正在执行中, 本次调度直接忽略");
@@ -81,7 +77,6 @@ public class HoldemTableJob {
             if (CollectionUtils.isEmpty(tableCacheList)) {
                 return;
             }
-
             CountDownLatch countDownLatch = new CountDownLatch(tableCacheList.size());
             for (HoldemPlayerReadyDTO readyDTO : tableCacheList) {
                 Long cur = System.currentTimeMillis();
@@ -89,6 +84,7 @@ public class HoldemTableJob {
                 if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) < 0) {
                     continue;
                 }
+
                 AsyncUtils.execute(() -> {
                     log.info("定时启动游戏，尝试开始游戏, readyDTO={}", JSON.toJSONString(readyDTO));
                     try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
@@ -97,7 +93,11 @@ public class HoldemTableJob {
                             return;
                         }
                         TableDO tableDO = tableRepository.getById(readyDTO.getTableId());
-                        tableHelper.startGame(tableDO, readyDTO);
+                        // 桌上的游戏正在运行中
+                        if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
+                            //开始游戏
+                            tableHelper.startGame(tableDO, readyDTO);
+                        }
                     } catch (Throwable t) {
                         log.error("未知异常", t);
                     } finally {
@@ -107,7 +107,6 @@ public class HoldemTableJob {
             }
             //等待完成
             CountDownLatchUtils.await("定时启动游戏", countDownLatch, System.currentTimeMillis(), tableCacheList.size(), 60);
-
         } catch (Throwable t) {
             log.error("【开始游戏】异常", t);
         } finally {

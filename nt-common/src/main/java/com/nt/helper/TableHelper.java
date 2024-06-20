@@ -46,19 +46,17 @@ public class TableHelper {
         TableDO tableDO = new TableDO();
         // 自定义桌号
         tableDO.setTableNo(nextTableNo());
+        tableDO.setStatus(TableStatus.OPEN.getCode());
         if (StringUtils.isNotBlank(password)) {
             tableDO.setOwnerUserId(userId);
             tableDO.setIsSelfDefinition(1);
             tableDO.setPassword(password);
         }
-
         tableRepository.save(tableDO);
-
         // 创建相关运行时rule
         TableRuleDO tableRuleDO = ruleHelper.createTableRule(tableRuleReqVO, tableDO);
         tableDO.setTableRuleId(tableRuleDO.getId());
         tableRepository.updateById(tableDO);
-
         return tableDO;
     }
 
@@ -70,11 +68,6 @@ public class TableHelper {
 
     @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
-        GameDO gameDO = gameRepository.getById(tableDO.getGameId());
-        // 桌上的游戏正在运行中
-        if (GameStatus.RUNNING.equalByCode(gameDO.getStatus()) && TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
-            return;
-        }
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         tableProcessor.startGame(tableDO, readyDTO);
     }
