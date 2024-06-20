@@ -14,6 +14,9 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 @Slf4j
@@ -39,5 +42,11 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AdminUserDO::getStatus, 1);
         return list(wrapper);
+    }
+
+    @Override
+    public Map<Long, AdminUserDO> mapByIds(List<Long> adminUserIds) {
+        List<AdminUserDO> adminUserDOS = listByIds(adminUserIds);
+        return adminUserDOS.stream().collect(Collectors.toMap(AdminUserDO::getAdminUserId, Function.identity()));
     }
 }

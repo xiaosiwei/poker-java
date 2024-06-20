@@ -4,6 +4,7 @@ nt-common/target/*
 nt-server/target/*
 nt-holdem/target/*
 nt-admin/target/*
+nt-beehive/target/*
 logs/*
 nt-job/target/*
 nt-telegram/target/*
