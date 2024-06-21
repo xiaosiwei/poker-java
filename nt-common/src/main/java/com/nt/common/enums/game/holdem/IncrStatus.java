@@ -11,6 +11,7 @@ public enum IncrStatus {
     NON(1, "无需买保险"),
     BUYING(2, "购买保险中"),
     DONE(3, "投保完成"),
+    GIVE_UP(4, "放弃购买"),
     ;
     private Integer code;
 

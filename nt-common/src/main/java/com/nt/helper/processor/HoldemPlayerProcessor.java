@@ -176,7 +176,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         if (playerBO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) {
             return null;
         }
-        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, null, HoldemPlayerAction.CHECK);
+        return this.toNextStageAndUpdateDB(gameDO, gameBO, playerDO, null, HoldemPlayerAction.CHECK);
     }
 
     /**
@@ -200,7 +200,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
 
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, null, HoldemPlayerAction.FOLD);
+        return this.toNextStageAndUpdateDB(gameDO, gameBO, playerDO, null, HoldemPlayerAction.FOLD);
     }
 
 
@@ -252,23 +252,23 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         playerDO.setChipAmount(playerDO.getChipAmount().subtract(amount));
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
 
-        return this.doUpdateDBAndNotify(gameDO, gameBO, playerDO, amount, playerAction);
+        return this.toNextStageAndUpdateDB(gameDO, gameBO, playerDO, amount, playerAction);
     }
 
-    private HoldemGameStageVO doUpdateDBAndNotify(GameDO gameDO, HoldemGameBO gameBO, PlayerDO playerDO, BigDecimal amount,
-                                               HoldemPlayerAction playerAction) {
+    public HoldemGameStageVO toNextStageAndUpdateDB(GameDO gameDO, HoldemGameBO gameBO, PlayerDO playerDO, BigDecimal amount,
+                                                    HoldemPlayerAction playerAction) {
         // 轮次翻转｜结束游戏｜结算
         HoldemGameStageVO wssMsgVO = holdemGameProcessor.advanceGameStage(playerDO, gameDO, gameBO);
         //本次action所产生的消息内容
         wssMsgVO.setGameAct(this.buildHoldemWssGameActionMsgVO(playerDO, amount, playerAction));
 
-        gameDO.setBizValue(JSON.toJSONString(gameBO));
-
         List<HoldemWssMsgVO> leaveMsgList = new ArrayList<>();
         //计算都在前面完成，所有的数据库操作都集中到这里进行
         transactionTemplate.executeWithoutResult(transactionStatus -> {
-            // 新增相应action
-            playerActionHelper.createPlayerAction(playerDO.getId(), gameDO.getWalletType(), amount, null, playerAction.getCode());
+            if (null != playerAction) {
+                // 新增相应action
+                playerActionHelper.createPlayerAction(playerDO.getId(), gameDO.getWalletType(), amount, null, playerAction.getCode());
+            }
             // 更新player
             playerRepository.updateById(playerDO);
             // 更新game
@@ -309,13 +309,15 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                 //重置游戏等待时间
                 playerReadyCache.resetBeginMatchMills(gameDO.getTableId());
             }
-
         });
         wssMsgVO.setLeaveMsgList(leaveMsgList);
         return wssMsgVO;
     }
 
     private HoldemWssGameActionMsgVO buildHoldemWssGameActionMsgVO(PlayerDO playerDO, BigDecimal amount, HoldemPlayerAction playerAction) {
+        if (playerAction == null) {
+            return null;
+        }
         HoldemWssGameActionMsgVO gameAct = new HoldemWssGameActionMsgVO();
         gameAct.setPlayerId(playerDO.getId());
         gameAct.setSeatNo(playerDO.getSeatNo());

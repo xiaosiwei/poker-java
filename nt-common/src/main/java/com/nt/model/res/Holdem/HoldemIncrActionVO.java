@@ -18,38 +18,28 @@ public class HoldemIncrActionVO {
     @ApiModelProperty("可买保险座位号")
     private Integer seatNo;
 
-    @ApiModelProperty("玩家手牌")
-    private List<PlayerCard> handCards;
+    @ApiModelProperty("保险状态：1=无需购买，2=购买中，3=购买完成，4=放弃保险")
+    private Integer incrStatus;
 
-    @ApiModelProperty("其他玩家手牌中的outs")
+    @ApiModelProperty("玩家手牌：incrStatus=2时有值")
+    private List<SimplePlayerCard> handCards;
+
+    @ApiModelProperty("其他玩家手牌中的outs：incrStatus=2时有值")
     private List<Card> otherCards4Out;
 
-    @ApiModelProperty("其他玩家手牌(非outs)")
+    @ApiModelProperty("其他玩家手牌(非outs)：incrStatus=2时有值")
     private List<Card> otherCards;
 
-    @ApiModelProperty("公牌")
+    @ApiModelProperty("公牌：incrStatus=2时有值")
     private List<Card> commCards;
 
-    @ApiModelProperty("outs牌列表")
+    @ApiModelProperty("outs牌列表：incrStatus=2时有值")
     private List<Card> outs;
 
-    @ApiModelProperty("赔率")
+    @ApiModelProperty("赔率：incrStatus=2时有值")
     private BigDecimal odds;
 
-    @ApiModelProperty("保险需要支付的金额")
+    @ApiModelProperty("保险需要支付的金额：incrStatus=2时有值")
     private BigDecimal incrAmount;
-
-
-    @Data
-    public static class PlayerCard {
-        @ApiModelProperty("持卡")
-        private List<Card> holdCards;
-
-        @ApiModelProperty("玩家ID")
-        private Long playerId;
-
-        @ApiModelProperty("玩家名称")
-        private String name;
-    }
 
 }
