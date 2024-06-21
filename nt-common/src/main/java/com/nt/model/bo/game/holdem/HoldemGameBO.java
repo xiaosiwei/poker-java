@@ -15,6 +15,29 @@ public class HoldemGameBO extends AbstractGameBO {
      */
     @ApiModelProperty("当前轮次")
     private Integer currentStage;
+
+    /**
+     * 保险状态
+     *
+     * @see com.nt.common.enums.game.holdem.IncrStatus
+     */
+    private Integer incrStatus;
+
+    /**
+     * 保险赔率
+     */
+    private BigDecimal incrOdds;
+
+    /**
+     * 保险玩家ID
+     */
+    private Long incrPlayerId;
+
+    /**
+     * 保险金额
+     */
+    private BigDecimal incrAmount;
+
     /**
      * @see Card
      */

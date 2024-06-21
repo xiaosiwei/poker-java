@@ -6,10 +6,8 @@ import com.nt.facade.HoldemPlayerFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
-import com.nt.model.res.Holdem.JoinResVO;
-import com.nt.model.res.Holdem.HoldemReadyResVO;
-import com.nt.model.res.Holdem.HoldemTableInfoResVO;
-import com.nt.model.res.Holdem.HoldemWssMsgVO;
+import com.nt.model.req.game.holdem.BuyIncrReqVO;
+import com.nt.model.res.Holdem.*;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
@@ -49,6 +47,14 @@ public class HoldemPlayerController {
     public HoldemWssMsgVO playerAction(@RequestBody PlayerActionReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
         return playerFacade.playerAction(userDO.getId(), request);
+    }
+
+    @PostMapping("/buyIncr")
+    @ApiOperation(value = "用户行为-购买保险")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public BuyIncrResVO buyIncr(@RequestBody BuyIncrReqVO request) {
+        AppUserDO userDO = ServletUtils.getUserLogin();
+        return playerFacade.buyIncr(userDO, request);
     }
 
     @PostMapping("/view")

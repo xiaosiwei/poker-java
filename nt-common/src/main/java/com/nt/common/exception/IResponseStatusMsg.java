@@ -97,6 +97,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         LOCK_FAIL(5011, "lock fail!"),
 
+        GAME_STATUS_INVALID(5012, "Invalid game status!"),
+
+        CAN_NOT_INCR(5013, "can not incr!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

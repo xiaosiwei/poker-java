@@ -26,6 +26,9 @@ public class HoldemWssMsgVO {
     @ApiModelProperty("胜利者消息，只有游戏结束时才会出现")
     private HoldemWssWinnerMsgVO winAct;
 
+    @ApiModelProperty("保险动作信息")
+    private HoldemIncrActionVO incrAct;
+
     @ApiModelProperty("下一个动作信息")
     private HoldemNextActionVO nextAct;
 

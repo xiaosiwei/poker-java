@@ -12,7 +12,6 @@ public enum HoldemGameStage {
     TURN(3, "转牌阶段"),
     RIVER(4, "河牌阶段"),
     SHOWHAND(5, "比牌阶段"),
-    INSURANCE(6, "已投保完成"),
     ;
     private Integer code;
 

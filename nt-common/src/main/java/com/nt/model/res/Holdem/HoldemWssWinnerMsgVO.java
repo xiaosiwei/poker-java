@@ -14,6 +14,9 @@ public class HoldemWssWinnerMsgVO {
     @ApiModelProperty("胜利者列表")
     private List<WinnerInfo> winners;
 
+    @ApiModelProperty("所有玩家手牌")
+    private List<SimplePlayerCard> playerCards;
+
     @Data
     public static class WinnerInfo {
 
@@ -27,5 +30,4 @@ public class HoldemWssWinnerMsgVO {
         private Integer seatNo;
 
     }
-
 }
