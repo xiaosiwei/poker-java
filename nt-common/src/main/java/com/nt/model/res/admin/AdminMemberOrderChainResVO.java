@@ -7,12 +7,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
 @ApiModel(value = "AdminMemberWithdrawListResVO", description = "用户提现列表返回实体")
-public class AdminMemberWithdrawListResVO extends AppOrderChainDO {
+public class AdminMemberOrderChainResVO extends AppOrderChainDO {
     @ApiModelProperty("代理商名称")
     private String adminUserName;
     @ApiModelProperty("用户电报ID")

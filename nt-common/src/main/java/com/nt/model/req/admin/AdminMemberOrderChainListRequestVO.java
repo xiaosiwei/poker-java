@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @ApiModel(value = "AdminMemberWithdrawListRequestVO", description = "用户提现列表请求实体")
-public class AdminMemberWithdrawListRequestVO extends AdminBaseRequestVO {
-    @ApiModelProperty("提现单号")
+public class AdminMemberOrderChainListRequestVO extends AdminBaseRequestVO {
+    @ApiModelProperty("单号")
     private String orderNo;
     @ApiModelProperty("用户电报ID")
     private Long telegramId;

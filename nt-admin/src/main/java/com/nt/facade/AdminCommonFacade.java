@@ -15,11 +15,11 @@ import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.AdminBaseRequestVO;
 import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
 import com.nt.model.req.admin.AdminMemberListRequestVO;
-import com.nt.model.req.admin.AdminMemberWithdrawListRequestVO;
+import com.nt.model.req.admin.AdminMemberOrderChainListRequestVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminMemberWithdrawListResVO;
+import com.nt.model.res.admin.AdminMemberOrderChainResVO;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
@@ -250,33 +250,34 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public PageResponseVO<AdminMemberWithdrawListResVO> getMemberWithdrawList(
-            AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberWithdrawListRequestVO> request) {
+    public PageResponseVO<AdminMemberOrderChainResVO> getMemberOrderChainList(
+            AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberOrderChainListRequestVO> request, Integer orderChainType) {
         paramValidate(request);
         authValidate(tokenDTO, request.getParam());
 
-        AdminMemberWithdrawListRequestVO param = request.getParam();
+        AdminMemberOrderChainListRequestVO param = request.getParam();
         Long queryUserId = queryUserId(param);
 
         AppOrderChainQueryParam queryParam = new AppOrderChainQueryParam();
         BeanUtils.copyProperties(request, queryParam);
         queryParam.setUserId(queryUserId);
+        queryParam.setOrderType(orderChainType);
         IPage<AppOrderChainDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
         List<AppOrderChainDO> orderChainDOS = orderChainDOIPage.getRecords();
 
-        PageResponseVO<AdminMemberWithdrawListResVO> result = new PageResponseVO<>();
+        PageResponseVO<AdminMemberOrderChainResVO> result = new PageResponseVO<>();
         result.setTotal(orderChainDOIPage.getTotal());
         if (CollectionUtils.isEmpty(orderChainDOS)) {
             return result;
         }
 
-        List<AdminMemberWithdrawListResVO> resultRecords = Lists.newArrayList();
+        List<AdminMemberOrderChainResVO> resultRecords = Lists.newArrayList();
         List<Long> userIds = orderChainDOS.stream().map(AppOrderChainDO::getUserId).distinct().collect(Collectors.toList());
         List<Long> adminUserIds = orderChainDOS.stream().map(AppOrderChainDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
         for (AppOrderChainDO orderChainDO : orderChainDOS) {
-            AdminMemberWithdrawListResVO resVO = new AdminMemberWithdrawListResVO();
+            AdminMemberOrderChainResVO resVO = new AdminMemberOrderChainResVO();
             BeanUtils.copyProperties(orderChainDO, resVO);
 
             Long orderUserId = orderChainDO.getUserId();
