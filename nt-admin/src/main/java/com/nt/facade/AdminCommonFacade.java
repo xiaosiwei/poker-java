@@ -8,23 +8,28 @@ import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
+import com.nt.model.query.AppOrderChainQueryParam;
 import com.nt.model.query.AppUserQueryParam;
 import com.nt.model.query.AppUserWalletLogQueryParam;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.AdminBaseRequestVO;
 import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
 import com.nt.model.req.admin.AdminMemberListRequestVO;
+import com.nt.model.req.admin.AdminMemberWithdrawListRequestVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
+import com.nt.model.res.admin.AdminMemberWithdrawListResVO;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.repository.wallet.AppOrderChainRepository;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
+import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.utils.AssertUtils;
@@ -57,6 +62,8 @@ public class AdminCommonFacade {
     private AppUserWalletRepository appUserWalletRepository;
     @Resource
     private AppUserWalletLogRepository appUserWalletLogRepository;
+    @Resource
+    private AppOrderChainRepository appOrderChainRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -108,7 +115,7 @@ public class AdminCommonFacade {
             // 上级用户电报ID
             AppUserDO referUserDO = referUserMap.get(appUserDO.getReferUserId());
             if (Objects.nonNull(referUserDO)) {
-                resVO.setReferUserTelegramId(referUserDO.getTelegramUserId());;
+                resVO.setReferUserTelegramId(referUserDO.getTelegramUserId());
             }
 
             // 直推人数
@@ -195,12 +202,7 @@ public class AdminCommonFacade {
 
         // 根据telegramId和name获得可能用户ID
         AdminMemberBalanceListRequestVO param = request.getParam();
-        AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(param.getTelegramId());
-        userQueryParam.setAdminUserId(param.getAdminUserId());
-        userQueryParam.setName(param.getName());
-        AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
-        Long userId = Optional.ofNullable(appUserDO.getId()).orElse(null);
+        Long userId = queryUserId(param);
 
         // 分页获取日志
         AppUserWalletLogQueryParam logQueryParam = new AppUserWalletLogQueryParam();
@@ -248,6 +250,57 @@ public class AdminCommonFacade {
         return result;
     }
 
+    public PageResponseVO<AdminMemberWithdrawListResVO> getMemberWithdrawList(
+            AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberWithdrawListRequestVO> request) {
+        paramValidate(request);
+        authValidate(tokenDTO, request.getParam());
+
+        AdminMemberWithdrawListRequestVO param = request.getParam();
+        Long queryUserId = queryUserId(param);
+
+        AppOrderChainQueryParam queryParam = new AppOrderChainQueryParam();
+        BeanUtils.copyProperties(request, queryParam);
+        queryParam.setUserId(queryUserId);
+        IPage<AppOrderChainDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
+        List<AppOrderChainDO> orderChainDOS = orderChainDOIPage.getRecords();
+
+        PageResponseVO<AdminMemberWithdrawListResVO> result = new PageResponseVO<>();
+        result.setTotal(orderChainDOIPage.getTotal());
+        if (CollectionUtils.isEmpty(orderChainDOS)) {
+            return result;
+        }
+
+        List<AdminMemberWithdrawListResVO> resultRecords = Lists.newArrayList();
+        List<Long> userIds = orderChainDOS.stream().map(AppOrderChainDO::getUserId).distinct().collect(Collectors.toList());
+        List<Long> adminUserIds = orderChainDOS.stream().map(AppOrderChainDO::getAdminUserId).distinct().collect(Collectors.toList());
+        Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
+        Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+        for (AppOrderChainDO orderChainDO : orderChainDOS) {
+            AdminMemberWithdrawListResVO resVO = new AdminMemberWithdrawListResVO();
+            BeanUtils.copyProperties(orderChainDO, resVO);
+
+            Long orderUserId = orderChainDO.getUserId();
+            AppUserDO userDO = userDOMap.get(orderUserId);
+            if (Objects.nonNull(userDO)) {
+                resVO.setTelegramId(userDO.getTelegramUserId());
+                resVO.setName(userDO.getName());
+            }
+
+            AdminUserDO orderAdminUserDO = adminUserDOMap.get(userDO.getAdminUserId());
+            resVO.setAdminUserName(Optional.ofNullable(orderAdminUserDO.getName()).orElse(null));
+
+            // 累计充值
+            resVO.setTotalChargeAmount(appUserWalletLogRepository.sumLogAmount(Lists.newArrayList(orderUserId), WalletBizTypeEnum.USDT_CHARGE));
+
+            // 累计提现
+            resVO.setTotalWithdrawAmount(appUserWalletLogRepository.sumLogAmount(Lists.newArrayList(orderUserId), WalletBizTypeEnum.WITHDRAW));
+            resultRecords.add(resVO);
+        }
+        result.setRecords(resultRecords);
+
+        return result;
+    }
+
     private void paramValidate(PageRequestVO<?> request) {
         AssertUtils.isTrue(Objects.nonNull(request.getParam()) && Objects.nonNull(request.getPage())
                 && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
@@ -271,6 +324,14 @@ public class AdminCommonFacade {
 
         // 修正adminUserId
         request.setAdminUserId(adminUserId);
+    }
 
+    private Long queryUserId(AdminBaseRequestVO request) {
+        AppUserQueryParam userQueryParam = new AppUserQueryParam();
+        userQueryParam.setTelegramUserId(request.getTelegramId());
+        userQueryParam.setAdminUserId(request.getAdminUserId());
+        userQueryParam.setName(request.getName());
+        AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
+        return Optional.ofNullable(appUserDO.getId()).orElse(null);
     }
 }

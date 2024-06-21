@@ -6,13 +6,11 @@ import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.AgentFacade;
 import com.nt.facade.SummaryFacade;
 import com.nt.model.req.PageRequestVO;
-import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
-import com.nt.model.req.admin.AdminMemberListRequestVO;
-import com.nt.model.req.admin.AdminSummaryRequestVO;
-import com.nt.model.req.admin.CreateSubAdminRequestVO;
+import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
+import com.nt.model.res.admin.AdminMemberWithdrawListResVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
@@ -63,5 +61,12 @@ public class AgentController {
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public PageResponseVO<AdminMemberBalanceListResVO> memberBalanceDetailList(@RequestBody PageRequestVO<AdminMemberBalanceListRequestVO> request) {
         return adminCommonFacade.getMemberBalanceDetailList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/withdraw/list")
+    @ApiOperation(value = "会员提现列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminMemberWithdrawListResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberWithdrawListRequestVO> request) {
+        return adminCommonFacade.getMemberWithdrawList(AdminServletUtils.getUserLogin(), request);
     }
 }

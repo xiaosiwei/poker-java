@@ -1,7 +1,9 @@
 package com.nt.repository.wallet;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.model.bo.OrderChainBO;
+import com.nt.model.query.AppOrderChainQueryParam;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 
 import java.util.List;
@@ -20,4 +22,5 @@ public interface AppOrderChainRepository extends IService<AppOrderChainDO> {
 
     List<AppOrderChainDO> listByUserIdAndType(Long userId, Integer type, Integer status, Integer limit);
 
+    IPage<AppOrderChainDO> pageByParam(AppOrderChainQueryParam param, Integer page, Integer pageSize);
 }

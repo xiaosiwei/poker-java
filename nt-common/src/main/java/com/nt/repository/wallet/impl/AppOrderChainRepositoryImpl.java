@@ -1,11 +1,15 @@
 package com.nt.repository.wallet.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.OrderChainStatusEnum;
 import com.nt.model.bo.OrderChainBO;
+import com.nt.model.query.AppOrderChainQueryParam;
 import com.nt.repository.wallet.AppOrderChainRepository;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.wallet.mapper.AppOrderChainMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -14,6 +18,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 @Repository
 @Slf4j
@@ -87,4 +92,55 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
         return list(wrapper);
     }
 
+    @Override
+    public IPage<AppOrderChainDO> pageByParam(AppOrderChainQueryParam param, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = buildWrapperByParam(param);
+        IPage<AppOrderChainDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
+    }
+
+    private LambdaQueryWrapper<AppOrderChainDO> buildWrapperByParam(AppOrderChainQueryParam param) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        if (Objects.nonNull(param.getOrderNo())) {
+            wrapper.eq(AppOrderChainDO::getOrderNo, param.getOrderNo());
+        }
+
+        if (Objects.nonNull(param.getAdminUserId())) {
+            wrapper.eq(AppOrderChainDO::getAdminUserId, param.getAdminUserId());
+        }
+
+        if (Objects.nonNull(param.getUserId())) {
+            wrapper.eq(AppOrderChainDO::getUserId, param.getUserId());
+        }
+
+        if (Objects.nonNull(param.getProtocol())) {
+            wrapper.eq(AppOrderChainDO::getProtocol, param.getProtocol());
+        }
+
+        if (Objects.nonNull(param.getStatus())) {
+            wrapper.eq(AppOrderChainDO::getStatus, param.getStatus());
+        }
+
+        if (Objects.nonNull(param.getToAddr())) {
+            wrapper.eq(AppOrderChainDO::getToAddr, param.getToAddr());
+        }
+
+        if (Objects.nonNull(param.getStartCreateTime())) {
+            wrapper.ge(AppOrderChainDO::getCreateTime, param.getStartCreateTime());
+        }
+
+        if (Objects.nonNull(param.getEndCreateTime())) {
+            wrapper.le(AppOrderChainDO::getCreateTime, param.getEndCreateTime());
+        }
+
+        if (Objects.nonNull(param.getStartUpdateTime())) {
+            wrapper.ge(AppOrderChainDO::getUpdateTime, param.getStartUpdateTime());
+        }
+
+        if (Objects.nonNull(param.getEndUpdateTime())) {
+            wrapper.le(AppOrderChainDO::getUpdateTime, param.getEndUpdateTime());
+        }
+
+        return wrapper;
+    }
 }
