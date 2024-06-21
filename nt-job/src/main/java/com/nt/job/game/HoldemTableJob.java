@@ -1,22 +1,14 @@
 package com.nt.job.game;
 
 import com.alibaba.fastjson2.JSON;
-import com.google.common.collect.Lists;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.RedisLockTypeEnum;
-import com.nt.common.enums.game.*;
-import com.nt.common.exception.APIRuntimeException;
-import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.lock.AutoReleaseLock;
 import com.nt.common.lock.RedisLock;
-import com.nt.handler.AbstractEventLogHandler;
 import com.nt.helper.TableHelper;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
-import com.nt.model.res.Holdem.HoldemWssMsgVO;
-import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.domain.PlayerActionDO;
-import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.CountDownLatchUtils;
@@ -31,10 +23,8 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
 
 /**
  * 玩家桌上的动作所引起的变化，如进桌、坐下、离开

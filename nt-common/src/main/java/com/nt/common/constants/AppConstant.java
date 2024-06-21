@@ -19,4 +19,9 @@ public abstract class AppConstant {
 
     public static final BigDecimal USDT_APPROVE_AMOUNT = BigDecimal.valueOf(10000000000000000L);
 
+    /**
+     * 动作类型：游戏ID_动作类型_玩家ID
+     */
+    public static final String ACTION_EXPIRE_KEY = "%s_%s_%s";
+
 }

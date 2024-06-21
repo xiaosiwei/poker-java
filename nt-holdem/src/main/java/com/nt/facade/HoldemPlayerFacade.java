@@ -1,6 +1,7 @@
 package com.nt.facade;
 
 import com.alibaba.fastjson2.JSON;
+import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.cache.UserTableCache;
 import com.nt.common.enums.RedisLockTypeEnum;
@@ -89,6 +90,9 @@ public class HoldemPlayerFacade {
 
     @Resource
     private UserTableCache userTableCache;
+
+    @Resource
+    private ActionExpireCache actionExpireCache;
 
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {

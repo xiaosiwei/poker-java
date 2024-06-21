@@ -2,8 +2,10 @@ package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
+import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.cache.UserTableCache;
+import com.nt.common.constants.AppConstant;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;
@@ -69,6 +71,9 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     private HoldemPlayerReadyCache playerReadyCache;
     @Resource
     private UserTableCache userTableCache;
+
+    @Resource
+    private ActionExpireCache actionExpireCache;
 
     @Override
     public PlayerDO initBizValue(PlayerDO playerDO, TableDO tableDO) {
@@ -324,6 +329,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         gameAct.setAct(playerAction.getCode());
         gameAct.setAmt(amount);
         gameAct.setAfterAmt(playerDO.getChipAmount());
+        // TODO: 2024/6/21 写入超时时间 默认11秒
         return gameAct;
     }
 
