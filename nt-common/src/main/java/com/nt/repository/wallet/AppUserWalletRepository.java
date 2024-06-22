@@ -18,7 +18,7 @@ public interface AppUserWalletRepository extends IService<AppUserWalletDO> {
 
     AppUserWalletDO getByUserId(Long userId, WalletTypeEnum walletType);
 
-    AppUserWalletDO create(Long userId, WalletTypeEnum walletType);
+    AppUserWalletDO create(Long adminUserId, Long userId, WalletTypeEnum walletType);
 
 
     List<AppUserWalletDO> listByUserIds(List<Long> userIds, Integer walletType);

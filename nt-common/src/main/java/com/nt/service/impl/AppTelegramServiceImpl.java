@@ -53,6 +53,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             userDividendConfService.create(userDO, defRate);
             //创建配置
             AppTelegramConfigDO saveConfigDO = new AppTelegramConfigDO();
+            saveConfigDO.setAdminUserId(userDO.getAdminUserId());
             saveConfigDO.setTelegramUserId(telegramUserId);
             saveConfigDO.setLanguage(TelegramLanguageTypeEnum.CHINESE.getCode());
             saveConfigDO.setUserId(userDO.getId());

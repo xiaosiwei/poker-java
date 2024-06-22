@@ -4,6 +4,8 @@ import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.model.bo.ChainAddrBO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.repository.user.AppUserRepository;
+import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.ChainUserWalletService;
 import com.nt.utils.NtWalletUtils;
 import com.nt.utils.TronWalletGenerator;
@@ -20,14 +22,21 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     @Resource
     private ChainUserWalletRepository chargeWalletRepository;
 
+    @Resource
+    private AppUserRepository userRepository;
+
 
     @Override
     public ChainUserWalletDO getByUserId(Long userId, ProtocolTypeEnum protocolType) {
         ChainUserWalletDO walletDO = chargeWalletRepository.getByUserIdAndProtocol(userId, protocolType.code());
         if (null == walletDO) {
+
+            AppUserDO userDO = userRepository.getById(userId);
+
             if (ProtocolTypeEnum.ERC.equals(protocolType)) {
                 ChainAddrBO ercWallet = NtWalletUtils.create(userId);
                 walletDO = new ChainUserWalletDO();
+                walletDO.setAdminUserId(userDO.getAdminUserId());
                 walletDO.setUserId(userId);
                 walletDO.setWalletDir(ercWallet.getWalletDir());
                 walletDO.setPassword(ercWallet.getPassword());
@@ -40,6 +49,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 try{
                     TronWalletGenerator.TronWallet wallet = TronWalletGenerator.generateTronWallet();
                     walletDO = new ChainUserWalletDO();
+                    walletDO.setAdminUserId(userDO.getAdminUserId());
                     walletDO.setUserId(userId);
                     walletDO.setWalletDir("");
                     walletDO.setPassword("");

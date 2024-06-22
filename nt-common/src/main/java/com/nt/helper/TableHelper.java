@@ -41,10 +41,11 @@ public class TableHelper {
         tableProcessorMap.put(RoomType.HOLDEM, holdemTableProcessor);
     }
 
-    public TableDO createTable(Long userId, String password, TableRuleReqVO tableRuleReqVO) {
+    public TableDO createTable(Long adminUserId, Long userId, String password, TableRuleReqVO tableRuleReqVO) {
         // table通用字段
         TableDO tableDO = new TableDO();
         // 自定义桌号
+        tableDO.setAdminUserId(adminUserId);
         tableDO.setTableNo(nextTableNo());
         tableDO.setStatus(TableStatus.OPEN.getCode());
         if (StringUtils.isNotBlank(password)) {

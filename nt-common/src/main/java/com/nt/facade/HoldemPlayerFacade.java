@@ -259,7 +259,7 @@ public class HoldemPlayerFacade {
                 if (StringUtils.isNotBlank(request.getPassword())) {
                     tableDO = tableRepository.getByPassword(request.getPassword());
                     if (Objects.isNull(tableDO)) {
-                        tableDO = tableHelper.createTable(userDO.getId(), request.getPassword(), request.getTableRuleReqVO());
+                        tableDO = tableHelper.createTable(userDO.getAdminUserId(), userDO.getId(), request.getPassword(), request.getTableRuleReqVO());
                     }
                 }
             }
@@ -274,9 +274,9 @@ public class HoldemPlayerFacade {
                 AssertUtils.isTrue(amountCheckAndTrans(userDO.getId(), tableRuleDO, request.getBuyInAmount())
                         , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);
                 // 先布置Player的位置等初始化信息
-                PlayerDO playerDO = playerHelper.initPlayer(userDO.getId(), tableDO, request.getBuyInAmount());
+                PlayerDO playerDO = playerHelper.initPlayer(userDO, tableDO, request.getBuyInAmount());
                 // 新增 Player动作
-                playerActionHelper.createPlayerAction(playerDO.getId(), tableDO.getWalletType(), request.getBuyInAmount(), TableAction.BUY_IN, null);
+                playerActionHelper.createPlayerAction(playerDO.getAdminUserId(), playerDO.getId(), tableDO.getWalletType(), request.getBuyInAmount(), TableAction.BUY_IN, null);
 
                 HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
                 HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
@@ -309,7 +309,7 @@ public class HoldemPlayerFacade {
                 return new JoinResVO(false, bindTableId);
             }
             TableDO tableDO = tableRepository.getById(request.getTableId());
-            playerHelper.initPlayer(userLogin.getId(), tableDO, null, true);
+            playerHelper.initPlayer(userLogin, tableDO, null, true);
             return new JoinResVO(true, null);
         } catch (Throwable t) {
             log.error("未知异常", t);

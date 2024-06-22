@@ -30,6 +30,7 @@ public class RuleHelper {
     public TableRuleDO createTableRule(TableRuleReqVO tableRuleReqVO, TableDO tableDO) {
         // 通用字段
         TableRuleDO tableRuleDO = new TableRuleDO();
+        tableRuleDO.setAdminUserId(tableRuleDO.getAdminUserId());
         tableRuleDO.setTableId(tableDO.getId());
         tableRuleDO.setGameScale(tableRuleDO.getGameScale());
         tableRuleDO.setRoomType(tableRuleDO.getRoomType());

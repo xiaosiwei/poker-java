@@ -75,6 +75,7 @@ public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
                         .transactionHash(hash)
                         .eventType(eventType)
                         .content(JSON.toJSONString(value))
+                        .protocol(value.getProtocolType().code())
                         .status(0)
                         .build();
                 logList.add(eventLogDO);

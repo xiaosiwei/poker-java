@@ -118,11 +118,11 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             UsdtTransferEventBO newEvent = buildUsdtTransferEventBO(eventBO.getProtocolType(), eventBO.getFrom(), eventBO.getTo(),
                     eventBO.getAmount(), values.getTransactionHash(), ChainEventType.valueOf(values.getEventType()));
             //创建订单,并且状态为SUCCESS
-            appOrderService.createOrder(walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
+            appOrderService.createOrder(walletDO.getAdminUserId(), walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
                     eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS, newEvent.getProtocolType());
         }
         //创建充值单
-        userWalletChargeRepository.create(walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
+        userWalletChargeRepository.create(walletDO.getAdminUserId(), walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
                 values.getTransactionHash(), eventBO.getAmount());
         return true;
     }
@@ -194,8 +194,8 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
                 .from(from)
                 .to(to)
                 .amount(amount)
-                .protocolType(protocolType)
                 .build();
+        eventBO.setProtocolType(protocolType);
         eventBO.setEventType(eventType);
         eventBO.setTransactionHash(hash);
         return eventBO;

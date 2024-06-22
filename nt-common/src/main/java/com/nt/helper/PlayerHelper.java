@@ -8,6 +8,7 @@ import com.nt.helper.processor.IPlayerProcessor;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.user.domain.AppUserDO;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,18 +35,19 @@ public class PlayerHelper {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount) {
-        return this.initPlayer(userId, tableDO, buyInAmount, false);
+    public PlayerDO initPlayer(AppUserDO userDO, TableDO tableDO, BigDecimal buyInAmount) {
+        return this.initPlayer(userDO, tableDO, buyInAmount, false);
     }
 
-    public PlayerDO initPlayer(Long userId, TableDO tableDO, BigDecimal buyInAmount, Boolean isView) {
+    public PlayerDO initPlayer(AppUserDO userDO, TableDO tableDO, BigDecimal buyInAmount, Boolean isView) {
         RoomType roomType = RoomType.byCode(tableDO.getRoomType());
         // 先初始化通用参数
-        PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userId, tableDO.getId());
+        PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userDO.getId(), tableDO.getId());
         if (Objects.isNull(playerDO)) {
             // 如果没有就创建一个
             playerDO = new PlayerDO();
-            playerDO.setUserId(userId);
+            playerDO.setUserId(userDO.getId());
+            playerDO.setAdminUserId(userDO.getAdminUserId());
         }
         if (isView) {
             playerDO.setStatus(PlayerStatus.VIEW.getCode());

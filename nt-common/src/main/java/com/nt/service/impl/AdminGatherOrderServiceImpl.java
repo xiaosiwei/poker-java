@@ -43,6 +43,7 @@ public class AdminGatherOrderServiceImpl implements AdminGatherOrderService {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.NO_GATHER_WALLET);
         }
         AdminGatherOrderDO orderDO = new AdminGatherOrderDO();
+        orderDO.setAdminUserId(walletDO.getAdminUserId());
         orderDO.setOrderId(SimpleSnowflake.nextId());
         orderDO.setAmount(amount);
         orderDO.setStatus(GatherOrderStatusEnum.INIT.getCode());

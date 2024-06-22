@@ -16,14 +16,14 @@ import java.util.List;
  **/
 public interface AppOrderService {
 
-    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType);
+    Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType);
 
     Long countByUserId(Long userId, OrderChainType orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, OrderChainStatusEnum status);
 
-    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+    Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
                      Object bizObj, OrderChainStatusEnum status, BigDecimal amount, BigDecimal fee, ProtocolTypeEnum protocolType);
 
-    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+    Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
                      Object bizObj, OrderChainStatusEnum status, ProtocolTypeEnum protocolType);
 
     /**

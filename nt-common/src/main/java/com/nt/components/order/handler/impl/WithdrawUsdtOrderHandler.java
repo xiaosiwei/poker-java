@@ -89,7 +89,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
         log.info("数字钱包提现 -> 更新提现单状态为失败，order={}", JSON.toJSONString(orderChainDO));
         WithdrawChainOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         //创建充值单
-        userWalletChargeRepository.create(orderChainDO.getUserId(), orderBO.getWalletType(),
+        userWalletChargeRepository.create(orderChainDO.getAdminUserId(), orderChainDO.getUserId(), orderBO.getWalletType(),
                 WalletBizTypeEnum.WITHDRAW_FAIL, orderChainDO.getId() + "", orderBO.getAmount());
     }
 

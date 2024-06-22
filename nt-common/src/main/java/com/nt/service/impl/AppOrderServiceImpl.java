@@ -32,21 +32,22 @@ public class AppOrderServiceImpl implements AppOrderService {
     private AppOrderChainRepository appOrderChainRepository;
 
     @Override
-    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType) {
-        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT, protocolType);
+    public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType) {
+        return this.createOrder(adminUserId, userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT, protocolType);
     }
 
     @Override
-    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+    public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
                             Object bizObj, OrderChainStatusEnum status, ProtocolTypeEnum protocolType) {
-        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, status, BigDecimal.ZERO, BigDecimal.ZERO, protocolType);
+        return this.createOrder(adminUserId, userId, queueId, orderType, fromAddr, toAddr, bizObj, status, BigDecimal.ZERO, BigDecimal.ZERO, protocolType);
     }
 
 
     @Override
-    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+    public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
                             Object bizObj, OrderChainStatusEnum status, BigDecimal amount, BigDecimal fee, ProtocolTypeEnum protocolType) {
         AppOrderChainDO orderChainDO = new AppOrderChainDO();
+        orderChainDO.setAdminUserId(adminUserId);
         orderChainDO.setOrderNo(SimpleSnowflake.nextId());
         orderChainDO.setFromAddr(fromAddr);
         orderChainDO.setAmount(amount);

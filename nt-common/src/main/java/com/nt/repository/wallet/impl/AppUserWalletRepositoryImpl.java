@@ -41,9 +41,9 @@ public class AppUserWalletRepositoryImpl extends ServiceImpl<AppUserWalletMapper
         return this.getOne(wrapper);
     }
 
-    public AppUserWalletDO create(Long userId, WalletTypeEnum walletType) {
+    public AppUserWalletDO create(Long adminUserId, Long userId, WalletTypeEnum walletType) {
         AppUserWalletDO wallet = new AppUserWalletDO();
-
+        wallet.setAdminUserId(adminUserId);
         wallet.setUserId(userId);
         wallet.setWalletType(walletType.code());
         wallet.setTotalAmount(BigDecimal.ZERO);

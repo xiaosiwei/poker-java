@@ -107,7 +107,7 @@ public class WalletFacade {
         orderBO.setProtocol(reqVO.getProtocol());
         orderBO.setAddr(walletDO.getAddr());
         orderBO.setAmount(reqVO.getAmount());
-        Long orderNo = appOrderService.createOrder(userLogin.getId(), userLogin.getId(), OrderChainType.CHARGE_USDT,
+        Long orderNo = appOrderService.createOrder(userLogin.getAdminUserId(), userLogin.getId(), userLogin.getId(), OrderChainType.CHARGE_USDT,
                 "", walletDO.getAddr(), orderBO, OrderChainStatusEnum.WAIT_PAY, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
         CreateOrderResVO orderResVO = new CreateOrderResVO();
         orderResVO.setOrder(orderNo);
@@ -245,8 +245,9 @@ public class WalletFacade {
 
             String fromAddr = ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol()) ? configDO.getErcAddr() : configDO.getTrcAddr();
             //所有的提现单都要先进行审核，审核后才可进入打款流程
-            Long orderNo = appOrderService.createOrder(userLogin.getId(), userLogin.getId(), OrderChainType.WITHDRAW_USDT,
-                    fromAddr, reqVO.getRecptAddr(), orderBO, status, reqVO.getAmount(), fee, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
+            Long orderNo = appOrderService.createOrder(userLogin.getAdminUserId(), userLogin.getId(), userLogin.getId(),
+                    OrderChainType.WITHDRAW_USDT, fromAddr, reqVO.getRecptAddr(), orderBO, status,
+                    reqVO.getAmount(), fee, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
             return new CreateOrderResVO(orderNo, "");
         } else {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_NOT_ENOUGH);

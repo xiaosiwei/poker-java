@@ -82,7 +82,7 @@ public class GatherOrderJob {
                 orderBO.setAmount(fee);
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     //创建链上订单,进行手续费转入
-                    appOrderService.createOrder(orderDO.getFromUserId(), orderDO.getFromUserId(),
+                    appOrderService.createOrder(orderDO.getAdminUserId(), orderDO.getFromUserId(), orderDO.getFromUserId(),
                             OrderChainType.GATHER_USDT_FEE, orderDO.getToAddr(), orderDO.getFromAddr(),
                             orderBO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
@@ -107,7 +107,7 @@ public class GatherOrderJob {
                 orderBO.setAmount(orderDO.getAmount());
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     //创建链上订单,将目标用户地址的金额转入归集地址
-                    appOrderService.createOrder(orderDO.getFromUserId(), orderDO.getFromUserId(),
+                    appOrderService.createOrder(orderDO.getAdminUserId(), orderDO.getFromUserId(), orderDO.getFromUserId(),
                             OrderChainType.GATHER_USDT, orderDO.getFromAddr(), orderDO.getToAddr(),
                             orderBO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态

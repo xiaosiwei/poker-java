@@ -26,5 +26,4 @@ public class UsdtTransferEventBO extends BaseEventLogBO {
 
     private Long blockNumber;
 
-    private ProtocolTypeEnum protocolType;
 }

@@ -1,8 +1,10 @@
 package com.nt.service.impl;
 
-import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.OpType;
+import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.repository.user.AppUserRepository;
+import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
@@ -11,10 +13,10 @@ import com.nt.service.AppUserWalletService;
 import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -23,11 +25,14 @@ import java.util.List;
 @Slf4j
 public class AppUserWalletServiceImpl implements AppUserWalletService {
 
-    @Autowired
+    @Resource
     private AppUserWalletRepository appUserWalletRepository;
 
-    @Autowired
+    @Resource
     private AppUserWalletLogRepository appUserWalletLogRepository;
+
+    @Resource
+    private AppUserRepository userRepository;
 
     @Override
     public List<AppUserWalletLogDO> listWalletLog(Long userId, Integer walletType, Integer walletBizType, Integer page, Integer pageSize) {
@@ -92,18 +97,19 @@ public class AppUserWalletServiceImpl implements AppUserWalletService {
         AppUserWalletDO walletDO = appUserWalletRepository.getByUserId(userId, walletType);
 
         if (null == walletDO) {
-            walletDO = appUserWalletRepository.create(userId, walletType);
+            AppUserDO userDO = userRepository.getById(userId);
+            walletDO = appUserWalletRepository.create(userDO.getAdminUserId(), userId, walletType);
         }
 
         if (OpType.ADD.equals(opType.getOpType())) {
             if (appUserWalletRepository.add(walletDO.getId(), amount)) {
-                appUserWalletLogRepository.saveLog(walletDO.getId(), userId, walletType, opType, bizId,
+                appUserWalletLogRepository.saveLog(walletDO.getId(), walletDO.getAdminUserId(), userId, walletType, opType, bizId,
                         walletDO.getBalance(), amount, walletDO.getBalance().add(amount), opType.getMessage());
                 return true;
             }
         } else {
             if (appUserWalletRepository.sub(walletDO.getId(), amount)) {
-                appUserWalletLogRepository.saveLog(walletDO.getId(), userId, walletType, opType, bizId,
+                appUserWalletLogRepository.saveLog(walletDO.getId(), walletDO.getAdminUserId(), userId, walletType, opType, bizId,
                         walletDO.getBalance(), amount, walletDO.getBalance().subtract(amount), opType.getMessage());
                 return true;
             }

@@ -24,6 +24,11 @@ public class ChainEventLogDO extends BaseDO {
     private String content;
 
     /**
+     * 协议
+     */
+    private Integer protocol;
+
+    /**
      * 状态：0=待处理，1=处理成功, 2=处理失败
      */
     private Integer status;

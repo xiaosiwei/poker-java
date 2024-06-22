@@ -15,7 +15,7 @@ import java.util.List;
 public interface AppUserWalletLogRepository extends IService<AppUserWalletLogDO> {
 
 
-    void saveLog(Long walletId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType,
+    void saveLog(Long walletId, Long adminUserId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType,
                  String bizId, BigDecimal before, BigDecimal amount, BigDecimal after, String remark);
 
     AppUserWalletLogDO getByOpTypeAndBizId(WalletBizTypeEnum opType, WalletTypeEnum walletType, String bizId);

@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface AppUserWalletChargeRepository extends IService<AppUserWalletChargeDO> {
 
-    void create(Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId, BigDecimal amount);
+    void create(Long adminUserId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId, BigDecimal amount);
 
     void createBatch(List<AppUserWalletChargeDO> chargeList);
 

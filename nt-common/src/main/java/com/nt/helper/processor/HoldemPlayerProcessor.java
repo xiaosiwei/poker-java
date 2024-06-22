@@ -202,7 +202,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
             return null;
         }
-        playerActionHelper.createPlayerAction(playerId, gameDO.getWalletType(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
+        playerActionHelper.createPlayerAction(gameDO.getAdminUserId(), playerId, gameDO.getWalletType(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
         // 更新player状态为fold
         playerBO.setFolded(1);
         playerDO.setBizValue(JacksonUtils.toJsonString(playerBO));
@@ -275,7 +275,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             if (null != playerAction) {
                 // 新增相应action
-                playerActionHelper.createPlayerAction(playerDO.getId(), gameDO.getWalletType(), amount, null, playerAction.getCode());
+                playerActionHelper.createPlayerAction(playerDO.getAdminUserId(), playerDO.getId(), gameDO.getWalletType(), amount, null, playerAction.getCode());
             }
             // 更新player
             playerRepository.updateById(playerDO);

@@ -83,6 +83,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         HoldemGameBO gameBO = initGameBO(lastGame, playerList);
         //创建游戏
         GameDO newGame = new GameDO();
+        newGame.setAdminUserId(tableDO.getAdminUserId());
         newGame.setTableId(tableDO.getId());
         newGame.setWalletType(tableDO.getWalletType());
         newGame.setStatus(GameStatus.RUNNING.getCode());

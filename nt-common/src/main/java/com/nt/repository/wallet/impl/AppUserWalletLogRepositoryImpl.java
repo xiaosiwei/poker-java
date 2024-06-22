@@ -29,7 +29,7 @@ import java.util.Objects;
 public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLogMapper, AppUserWalletLogDO> implements AppUserWalletLogRepository {
 
     @Override
-    public void saveLog(Long walletId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId,
+    public void saveLog(Long walletId, Long adminUserId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId,
                         BigDecimal before, BigDecimal amount, BigDecimal after, String remark) {
         AppUserWalletLogDO logDO = AppUserWalletLogDO.builder()
                 .walletId(walletId)
@@ -43,6 +43,7 @@ public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLog
                 .afterAmount(after)
                 .remark(remark)
                 .build();
+        logDO.setAdminUserId(adminUserId);
         logDO.setCreateTime(LocalDateTime.now());
         logDO.setUpdateTime(LocalDateTime.now());
         this.save(logDO);

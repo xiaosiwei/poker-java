@@ -15,7 +15,6 @@ import javax.annotation.Resource;
 @Slf4j
 public class AppConfigRepositoryImpl extends ServiceImpl<AppConfigMapper, AppConfigDO> implements AppConfigRepository {
 
-
     @Resource
     private Cache<String, AppConfigDO> configCache;
 
