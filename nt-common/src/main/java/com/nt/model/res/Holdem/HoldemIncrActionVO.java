@@ -1,6 +1,7 @@
 package com.nt.model.res.Holdem;
 
 import com.nt.model.bo.game.Card;
+import com.nt.model.res.BaseActionVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -10,7 +11,7 @@ import java.util.List;
 
 @Data
 @ApiModel(value = "HoldemIncrActionVO", description = "WSS消息-保险动作信息")
-public class HoldemIncrActionVO {
+public class HoldemIncrActionVO extends BaseActionVO {
 
     @ApiModelProperty("可买保险玩家ID")
     private Long playerId;

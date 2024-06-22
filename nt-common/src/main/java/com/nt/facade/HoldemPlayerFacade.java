@@ -10,6 +10,7 @@ import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.common.lock.AutoReleaseLock;
@@ -126,6 +127,8 @@ public class HoldemPlayerFacade {
                     case ALL_IN:
                         msgVO = holdemPlayerProcessor.bet(playerDO, gameDO, request.getAmount(), playerAction);
                 }
+                //删除超时缓存
+                actionExpireCache.remove(PlayerExpireAction.FOLD, gameDO.getId(), playerDO.getId());
 
                 if (null != msgVO) {
                     if (CollectionUtils.isNotEmpty(playerList)) {
@@ -321,13 +324,14 @@ public class HoldemPlayerFacade {
         return resVO;
     }
 
-    public BuyIncrResVO buyIncr(AppUserDO userDO, BuyIncrReqVO request) {
-        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId())) {
+    @Transactional(rollbackFor = Throwable.class)
+    public BuyIncrResVO buyIncr(Long userId, BuyIncrReqVO request) {
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
-                log.warn("用户动作，加锁失败, userId={}", userDO.getId());
+                log.warn("用户动作，加锁失败, userId={}", userId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            PlayerDO playerDO = playerRepository.getOneByUserIdAndTableId(userDO.getId(), request.getGameId());
+            PlayerDO playerDO = playerRepository.getOneByUserIdAndTableId(userId, request.getGameId());
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, playerDO.getTableId())) {
                 if (!tableLock.getSuccess()) {
                     log.warn("用户动作，加锁失败, tableId={}", playerDO.getTableId());
@@ -337,14 +341,14 @@ public class HoldemPlayerFacade {
                 HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
                 //游戏必须是进行中
                 if (!GameStatus.RUNNING.equalByCode(gameDO.getStatus())) {
-                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.GAME_STATUS_INVALID);
+                   return new BuyIncrResVO(IncrStatus.ERROR.getCode());
                 }
                 //必须为购买保险中 && 必须为当前保险玩家 && 保险金额不能大于全险金额 && 可用带入额度足够
                 if (!IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())
                         || !gameBO.getIncrPlayerId().equals(playerDO.getId())
                         || gameBO.getIncrAmount().compareTo(request.getAmount()) < 0
                         || playerDO.getChipAmount().compareTo(request.getAmount()) < 0) {
-                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.CAN_NOT_INCR);
+                    return new BuyIncrResVO(IncrStatus.ERROR.getCode());
                 }
                 gameBO.setIncrStatus(request.getIncrStatus());
                 gameBO.setIncrAmount(request.getAmount());
@@ -362,6 +366,8 @@ public class HoldemPlayerFacade {
                 incrAct.setPlayerId(playerDO.getId());
                 wssMsgVO.setIncrAct(incrAct);
                 wssFacade.send4HoldemByTableId(playerDO.getTableId(), wssMsgVO);
+                //删除超时缓存
+                actionExpireCache.remove(PlayerExpireAction.NO_INCR, gameDO.getId(), playerDO.getId());
             }
         } catch (Throwable t) {
             log.error("未知异常", t);

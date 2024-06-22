@@ -54,7 +54,7 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public BuyIncrResVO buyIncr(@RequestBody BuyIncrReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        return playerFacade.buyIncr(userDO, request);
+        return playerFacade.buyIncr(userDO.getId(), request);
     }
 
     @PostMapping("/view")

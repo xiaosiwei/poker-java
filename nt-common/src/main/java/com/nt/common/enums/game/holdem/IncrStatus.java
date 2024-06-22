@@ -7,7 +7,8 @@ import java.util.Arrays;
 
 @Getter
 public enum IncrStatus {
-    INIT(4, "初始化"),
+    ERROR(-1, "错误"),
+    INIT(0, "初始化"),
     NON(1, "无需买保险"),
     BUYING(2, "购买保险中"),
     DONE(3, "投保完成"),

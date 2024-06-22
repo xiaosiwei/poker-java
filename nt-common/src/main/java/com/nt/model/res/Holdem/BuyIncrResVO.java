@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @ApiModel(value = "BuyIncrResVO", description = "购买保险响应参数")
 public class BuyIncrResVO {
 
-    @ApiModelProperty("保险状态：3=购买完成，4=放弃保险")
+    @ApiModelProperty("保险状态：-1=异常，3=购买完成，4=放弃保险")
     private Integer incrStatus;
 
 }

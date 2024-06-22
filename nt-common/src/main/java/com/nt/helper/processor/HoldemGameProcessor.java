@@ -2,12 +2,14 @@ package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
+import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
 import com.nt.helper.GameHelper;
@@ -57,6 +59,8 @@ public class HoldemGameProcessor implements IGameProcessor {
     private PlayerActionRepository playerActionRepository;
     @Resource
     private GameHelper gameHelper;
+
+    private ActionExpireCache actionExpireCache;
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
@@ -375,6 +379,8 @@ public class HoldemGameProcessor implements IGameProcessor {
         //关闭游戏 & 结算 & 保险 & WSS 消息通知
         if (this.needClose(gameDO, gameBO, activePlayers)) {
             log.info("游戏已经达到关闭的条件，gameId={}", gameDO.getId());
+            //座位号更新为 -1 ，代表没有下一个
+            gameBO.setCurSeatNo(-1);
             //保险条件判断
             if (this.toIncr(gameDO, gameBO, wssMsgVO, playerResVOS)) {
                 return wssMsgVO;
@@ -448,7 +454,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         wssMsgVO.setWinAct(msgVO);
     }
 
-    private HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
+    public HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
         List<HoldemPlayerResVO> unFoldPlayers = playerList.stream()
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
                 .collect(Collectors.toList());
@@ -549,7 +555,8 @@ public class HoldemGameProcessor implements IGameProcessor {
         return winner;
     }
 
-    public HoldemNextActionVO buildHoldemNextActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers, Integer nextSeatNo) {
+    public HoldemNextActionVO buildHoldemNextActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers,
+                                                      Integer nextSeatNo) {
         HoldemPlayerResVO nextPlayer = activePlayers.stream().filter(player -> player.getSeatNo().equals(nextSeatNo))
                 .findFirst().get();
         HoldemNextActionVO nextActionVO = new HoldemNextActionVO();

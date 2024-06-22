@@ -13,6 +13,8 @@ import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableAction;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.DividendFacade;
@@ -34,6 +36,7 @@ import com.nt.service.AppUserWalletService;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
 import com.nt.utils.SimpleSnowflake;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
@@ -48,6 +51,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Component
+@Slf4j
 public class HoldemPlayerProcessor implements IPlayerProcessor {
     @Resource
     private PlayerRepository playerRepository;
@@ -107,7 +111,7 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         return this.buildHoldemPlayerResVO(playerDOS);
     }
 
-    private List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS){
+    private List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS) {
         List<HoldemPlayerResVO> result = Lists.newArrayList();
         for (PlayerDO playerDO : playerDOS) {
             HoldemPlayerResVO resVO = new HoldemPlayerResVO();
@@ -127,7 +131,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
      * 1. gameId
      * 2. 下前注
      * 3. 下小盲，下大盲
-     * 4. TODO: 硬下枪口
      */
     public void initGamePlayers(GameDO newGame, List<PlayerDO> playerDOS, HoldemTableRuleResVO tableRuleResVO, HoldemGameBO gameBO) {
         // 全部置为游戏中
@@ -287,6 +290,21 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                         playerRepository.addChipAmount(winner.getPlayerId(), winner.getAmount());
                     }
                 }
+                //保险逻辑
+                if (IncrStatus.DONE.equalByCode(gameBO.getIncrStatus())) {
+                    boolean isWinner = false;
+                    for (GameSettlementBO.GameWinnerInfo winner : winners) {
+                        if (winner.getPlayerId().equals(gameBO.getIncrPlayerId())) {
+                            isWinner = true;
+                            break;
+                        }
+                    }
+                    log.info("结算，保险逻辑处理，playerId={}, isWinner={}", gameBO.getIncrPlayerId(), isWinner);
+                    if (!isWinner) {
+                        //买中保险，则将保险获取的金额加入到带入金额
+                        playerRepository.addChipAmount(gameBO.getIncrPlayerId(), gameBO.getIncrAmount().multiply(gameBO.getIncrOdds()));
+                    }
+                }
                 //分成
                 List<GameSettlementBO.DividendInfo> dividends = wssMsgVO.getSettlementBO().getDividends();
                 if (CollectionUtils.isNotEmpty(dividends)) {
@@ -313,6 +331,15 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
                 }
                 //重置游戏等待时间
                 playerReadyCache.resetBeginMatchMills(gameDO.getTableId());
+                //超时缓存
+                if (null != wssMsgVO.getNextAct()) {
+                    long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, gameDO.getId(), playerDO.getId());
+                    wssMsgVO.getNextAct().setExpireMills(expireMills);
+                }
+                if (null != wssMsgVO.getIncrAct()) {
+                    long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, gameDO.getId(), playerDO.getId());
+                    wssMsgVO.getIncrAct().setExpireMills(expireMills);
+                }
             }
         });
         wssMsgVO.setLeaveMsgList(leaveMsgList);
@@ -329,7 +356,6 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         gameAct.setAct(playerAction.getCode());
         gameAct.setAmt(amount);
         gameAct.setAfterAmt(playerDO.getChipAmount());
-        // TODO: 2024/6/21 写入超时时间 默认11秒
         return gameAct;
     }
 
