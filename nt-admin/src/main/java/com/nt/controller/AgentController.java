@@ -1,5 +1,6 @@
 package com.nt.controller;
 
+import com.nt.common.enums.OrderChainType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.AdminCommonFacade;
@@ -10,7 +11,7 @@ import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminMemberWithdrawListResVO;
+import com.nt.model.res.admin.AdminMemberOrderChainResVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
@@ -66,7 +67,14 @@ public class AgentController {
     @PostMapping("/member/withdraw/list")
     @ApiOperation(value = "会员提现列表")
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
-    public PageResponseVO<AdminMemberWithdrawListResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberWithdrawListRequestVO> request) {
-        return adminCommonFacade.getMemberWithdrawList(AdminServletUtils.getUserLogin(), request);
+    public PageResponseVO<AdminMemberOrderChainResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+        return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.WITHDRAW_USDT.code());
+    }
+
+    @PostMapping("/member/charge/list")
+    @ApiOperation(value = "会员充值列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminMemberOrderChainResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+        return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
     }
 }

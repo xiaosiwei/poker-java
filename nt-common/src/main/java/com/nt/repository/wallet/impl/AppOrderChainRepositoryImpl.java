@@ -109,6 +109,10 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
             wrapper.eq(AppOrderChainDO::getAdminUserId, param.getAdminUserId());
         }
 
+        if (Objects.nonNull(param.getOrderType())) {
+            wrapper.eq(AppOrderChainDO::getOrderType, param.getOrderType());
+        }
+
         if (Objects.nonNull(param.getUserId())) {
             wrapper.eq(AppOrderChainDO::getUserId, param.getUserId());
         }
