@@ -6,13 +6,11 @@ import com.nt.common.filter.AuthRequired;
 import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.AgentFacade;
 import com.nt.facade.SummaryFacade;
+import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AdminMemberBalanceListResVO;
-import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminMemberOrderChainResVO;
-import com.nt.model.res.admin.AdminSummaryResVO;
+import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -76,5 +74,21 @@ public class AgentController {
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public PageResponseVO<AdminMemberOrderChainResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
+    }
+
+    @PostMapping("/withdraw/config/update")
+    @ApiOperation(value = "代理提现配置修改 / 新增")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateWithdrawConfig(@RequestBody AdminWithdrawConfigRequestVO request) {
+        return agentFacade.updateWithdrawConfig(request);
+    }
+
+    @PostMapping("/withdraw/config/detail")
+    @ApiOperation(value = "代理提现配置详情")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public AdminWithdrawConfigResVO withdrawConfigDetail() {
+        AdminTokenDTO tokenDTO = AdminServletUtils.getUserLogin();
+        Long adminUserId = UserTypeEnum.AGENT.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
+        return agentFacade.getWithdrawConfigDetail(adminUserId);
     }
 }

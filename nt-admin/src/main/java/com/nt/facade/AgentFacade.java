@@ -3,13 +3,20 @@ package com.nt.facade;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.dto.AdminTokenDTO;
+import com.nt.model.req.PageRequestVO;
+import com.nt.model.req.admin.AdminWithdrawConfigRequestVO;
 import com.nt.model.req.admin.CreateAgentRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
+import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminWithdrawConfigResVO;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
+import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
 import com.nt.repository.admin.domain.AdminSummaryDO;
 import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramBotService;
@@ -18,11 +25,15 @@ import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.BooleanUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -31,6 +42,8 @@ public class AgentFacade {
     private AdminSubUserRepository adminSubUserRepository;
     @Resource
     private LoginLogoutFacade loginLogoutFacade;
+    @Resource
+    private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -49,4 +62,51 @@ public class AgentFacade {
     }
 
 
+    /**
+     * 更新或者插入
+     * @param request
+     * @return
+     */
+    public Boolean updateWithdrawConfig(AdminWithdrawConfigRequestVO request) {
+        // 最小最大金额校验
+        BigDecimal minAmountLimit = request.getMinAmountLimit();
+        BigDecimal maxAmountLimit = request.getMaxAmountLimit();
+        if (Objects.nonNull(minAmountLimit) || Objects.nonNull(maxAmountLimit)) {
+            AssertUtils.isTrue(Objects.nonNull(minAmountLimit) && Objects.nonNull(maxAmountLimit)
+                    && minAmountLimit.compareTo(maxAmountLimit) < 0, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        }
+
+        AdminWithdrawConfigDO updateDO = new AdminWithdrawConfigDO();
+        BeanUtils.copyProperties(request, updateDO);
+        updateDO.setVerifyUserName(AdminServletUtils.getUserLogin().getUserName());
+
+        AdminWithdrawConfigDO oldConfigDO = adminWithdrawConfigRepository.getOneByAdminUserId(request.getAdminUserId());
+        if (Objects.nonNull(oldConfigDO)) {
+            updateDO.setId(oldConfigDO.getId());
+        } else {
+            // 如果是插入，则要校验更多参数
+            if (BooleanUtils.toBoolean(request.getTrcEnable())) {
+                AssertUtils.notBlank(request.getTrcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            }
+            if (BooleanUtils.toBoolean(request.getErcEnable())) {
+                AssertUtils.notBlank(request.getErcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            }
+            AssertUtils.isTrue(Objects.nonNull(minAmountLimit) && Objects.nonNull(maxAmountLimit)
+                    && minAmountLimit.compareTo(maxAmountLimit) < 0, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            AssertUtils.notNull(request.getDayTimesLimit(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            AssertUtils.notNull(request.getNoAuditAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            AssertUtils.notNull(request.getFeeTypeChangeThreshold(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            AssertUtils.notNull(request.getFeeFix(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            AssertUtils.notNull(request.getFeeRelative(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        }
+
+        return adminWithdrawConfigRepository.saveOrUpdate(updateDO);
+    }
+
+    public AdminWithdrawConfigResVO getWithdrawConfigDetail(Long adminUserId) {
+        AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(adminUserId);
+        AdminWithdrawConfigResVO result = new AdminWithdrawConfigResVO();
+        BeanUtils.copyProperties(configDO, result);
+        return result;
+    }
 }
