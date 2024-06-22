@@ -6,8 +6,9 @@ import com.nt.components.Erc20Request;
 import com.nt.components.TronRequest;
 import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.TronTransactionInfo;
-import com.nt.model.bo.UsdtAccountWithdrawConfigBO;
 import com.nt.model.bo.WithdrawChainOrderBO;
+import com.nt.repository.admin.AdminWithdrawConfigRepository;
+import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.wallet.AppUserWalletChargeRepository;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.service.AppConfigService;
@@ -40,18 +41,22 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     @Resource
     private AppConfigService appConfigService;
 
+    @Resource
+    private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
+
     @Override
     protected boolean doSubmit(AppOrderChainDO orderChainDO) {
         WithdrawChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         String transHash;
-        if (ProtocolTypeEnum.ERC.equals(chainOrderBO.getProtocolType())) {
-            UsdtAccountWithdrawConfigBO withdrawConfigBO = appConfigService.getObject(AppConfigType.ERC_WITHDRAW_ACCOUNT, UsdtAccountWithdrawConfigBO.class);
+
+        AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(orderChainDO.getAdminUserId());
+
+        if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, withdrawConfigBO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = erc20Request.transERC20(contractAddr, configDO.getErcPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
         } else {
-            UsdtAccountWithdrawConfigBO withdrawConfigBO = appConfigService.getObject(AppConfigType.TRC_WITHDRAW_ACCOUNT, UsdtAccountWithdrawConfigBO.class);
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
-            transHash = tronRequest.transToken(contractAddr, withdrawConfigBO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = tronRequest.transToken(contractAddr, configDO.getTrcPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
         }
         if (null == transHash) {
             return appOrderService.orderException(orderChainDO.getOrderNo(), "区块服务器没有返回transactionHash");
@@ -61,8 +66,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
 
     @Override
     protected OrderChainStatusEnum checkOrder(AppOrderChainDO orderChainDO) {
-        WithdrawChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
-        if (ProtocolTypeEnum.ERC.equals(chainOrderBO.getProtocolType())) {
+        if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             TransactionReceipt receipt = erc20Request.getTransactionReceipt(orderChainDO.getTransHash());
             if (null != receipt) {
                 return HexUtils.trans16To10(receipt.getStatus()) == 1 ? OrderChainStatusEnum.SUCCESS : OrderChainStatusEnum.FAIL;
@@ -82,7 +86,6 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
 
     @Override
     protected void afterFail(AppOrderChainDO orderChainDO) {
-
         log.info("数字钱包提现 -> 更新提现单状态为失败，order={}", JSON.toJSONString(orderChainDO));
         WithdrawChainOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         //创建充值单

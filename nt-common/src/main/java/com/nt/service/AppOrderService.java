@@ -2,9 +2,12 @@ package com.nt.service;
 
 import com.nt.common.enums.OrderChainStatusEnum;
 import com.nt.common.enums.OrderChainType;
+import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.model.bo.OrderChainBO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -13,21 +16,15 @@ import java.util.List;
  **/
 public interface AppOrderService {
 
-    /**
-     * 创建一笔订单
-     *
-     * @param userId    用户ID
-     * @param queueId   队列ID
-     * @param orderType 订单类型
-     * @param fromAddr  来源地址
-     * @param toAddr    目标地址
-     * @param bizObj    自定义业务对象
-     * @return 订单号
-     */
-    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj);
+    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType);
 
-    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr,
-                     String toAddr, Object bizObj, OrderChainStatusEnum status);
+    Long countByUserId(Long userId, OrderChainType orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, OrderChainStatusEnum status);
+
+    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+                     Object bizObj, OrderChainStatusEnum status, BigDecimal amount, BigDecimal fee, ProtocolTypeEnum protocolType);
+
+    Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+                     Object bizObj, OrderChainStatusEnum status, ProtocolTypeEnum protocolType);
 
     /**
      * 更新订单状态（更新失败会抛出 RuntimeException）

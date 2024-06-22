@@ -2,6 +2,7 @@ package com.nt.handler.impl;
 
 import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.ChainEventType;
+import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.components.TronRequest;
 import com.nt.model.bo.UsdtTransferEventBO;
 import com.nt.model.dto.TronEventLogDTO;
@@ -58,7 +59,7 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
 
     protected UsdtTransferEventBO transferBO(TronEventLogDTO logDTO) {
         Map<String, String> result = logDTO.getResult();
-        return buildUsdtTransferEventBO(result.get("from"),
+        return buildUsdtTransferEventBO(ProtocolTypeEnum.TRC, result.get("from"),
                 result.get("to"),
                 ChainUtils.toTronPlatformVal(new BigDecimal(result.get("value"))),
                 logDTO.getTransaction_id(), ChainEventType.TRC_USDT_TRANS);

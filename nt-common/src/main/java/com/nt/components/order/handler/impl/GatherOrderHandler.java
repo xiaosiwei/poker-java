@@ -42,9 +42,9 @@ public class GatherOrderHandler extends OrderHandler {
     @Override
     protected boolean doSubmit(AppOrderChainDO orderChainDO) {
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
-        ChainUserWalletDO chainUserWalletDO = chainUserWalletService.getByUserId(orderChainDO.getUserId(), chainOrderBO.getProtocolType());
+        ChainUserWalletDO chainUserWalletDO = chainUserWalletService.getByUserId(orderChainDO.getUserId(), ProtocolTypeEnum.byCode(orderChainDO.getProtocol()));
         String transHash;
-        if (ProtocolTypeEnum.ERC.equals(chainOrderBO.getProtocolType())) {
+        if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
             transHash = erc20Request.transERC20(contractAddr, chainUserWalletDO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
         } else {
@@ -68,8 +68,7 @@ public class GatherOrderHandler extends OrderHandler {
 
     @Override
     protected OrderChainStatusEnum checkOrder(AppOrderChainDO orderChainDO) {
-        GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
-        if (ProtocolTypeEnum.ERC.equals(chainOrderBO.getProtocolType())) {
+        if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             TransactionReceipt receipt = erc20Request.getTransactionReceipt(orderChainDO.getTransHash());
             if (null != receipt) {
                 return HexUtils.trans16To10(receipt.getStatus()) == 1 ? OrderChainStatusEnum.SUCCESS : OrderChainStatusEnum.FAIL;

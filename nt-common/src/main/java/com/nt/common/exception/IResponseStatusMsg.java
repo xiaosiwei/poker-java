@@ -101,6 +101,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         CAN_NOT_INCR(5013, "can not incr!"),
 
+        WITHDRAW_FAIL(5014, "withdraw fail!!!!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

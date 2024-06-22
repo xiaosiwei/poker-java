@@ -78,7 +78,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         Address from = (Address) eventValues.getIndexedValues().get(0);
         Address to = (Address) eventValues.getIndexedValues().get(1);
         Uint256 amount = (Uint256) eventValues.getNonIndexedValues().get(0);
-        return buildUsdtTransferEventBO(from.getValue(), to.getValue(),
+        return buildUsdtTransferEventBO(ProtocolTypeEnum.ERC, from.getValue(), to.getValue(),
                 ChainUtils.toPlatformVal(new BigDecimal(amount.getValue())),
                 eventLog.getTransactionHash(), ChainEventType.ERC_USDT_TRANS);
     }
@@ -115,11 +115,11 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
 
         if (!success) {
             log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));
-            UsdtTransferEventBO newEvent = buildUsdtTransferEventBO(eventBO.getFrom(), eventBO.getTo(),
+            UsdtTransferEventBO newEvent = buildUsdtTransferEventBO(eventBO.getProtocolType(), eventBO.getFrom(), eventBO.getTo(),
                     eventBO.getAmount(), values.getTransactionHash(), ChainEventType.valueOf(values.getEventType()));
             //创建订单,并且状态为SUCCESS
             appOrderService.createOrder(walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
-                    eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS);
+                    eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS, newEvent.getProtocolType());
         }
         //创建充值单
         userWalletChargeRepository.create(walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
@@ -189,11 +189,12 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         return valuesList;
     }
 
-    protected UsdtTransferEventBO buildUsdtTransferEventBO(String from, String to, BigDecimal amount, String hash, ChainEventType eventType) {
+    protected UsdtTransferEventBO buildUsdtTransferEventBO(ProtocolTypeEnum protocolType, String from, String to, BigDecimal amount, String hash, ChainEventType eventType) {
         UsdtTransferEventBO eventBO = UsdtTransferEventBO.builder()
                 .from(from)
                 .to(to)
                 .amount(amount)
+                .protocolType(protocolType)
                 .build();
         eventBO.setEventType(eventType);
         eventBO.setTransactionHash(hash);

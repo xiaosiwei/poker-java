@@ -99,6 +99,25 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
         return this.page(paramPage, wrapper);
     }
 
+    @Override
+    public Long countByUserId(Long userId, Integer orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, Integer status) {
+        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppOrderChainDO::getUserId, userId);
+        if (null != orderType) {
+            wrapper.eq(AppOrderChainDO::getOrderType, orderType);
+        }
+        if (null != minCreateTime) {
+            wrapper.ge(AppOrderChainDO::getCreateTime, minCreateTime);
+        }
+        if (null != maxCreateTime) {
+            wrapper.le(AppOrderChainDO::getCreateTime, maxCreateTime);
+        }
+        if (null != status) {
+            wrapper.eq(AppOrderChainDO::getStatus, status);
+        }
+        return count(wrapper);
+    }
+
     private LambdaQueryWrapper<AppOrderChainDO> buildWrapperByParam(AppOrderChainQueryParam param) {
         LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
         if (Objects.nonNull(param.getOrderNo())) {

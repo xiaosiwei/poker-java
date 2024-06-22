@@ -20,10 +20,14 @@ public class AdminWithdrawConfigDO extends BaseDO {
     private Integer trcEnable;
     @ApiModelProperty("trc20地址")
     private String trcAddr;
+    @ApiModelProperty("trc20地址私钥")
+    private String trcPrivateKey;
     @ApiModelProperty("是否开启ERC20")
     private Integer ercEnable;
     @ApiModelProperty("erc20地址")
     private String ercAddr;
+    @ApiModelProperty("erc20地址私钥")
+    private String ercPrivateKey;
     @ApiModelProperty("提现最小限额")
     private BigDecimal minAmountLimit;
     @ApiModelProperty("提现最大限额")

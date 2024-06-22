@@ -1,7 +1,5 @@
 package com.nt.model.bo;
 
-import com.nt.common.enums.ProtocolTypeEnum;
-import com.nt.common.enums.WalletTypeEnum;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -27,10 +25,5 @@ public class GatherUsdtChainOrderBO {
      * 接收地址
      */
     private String recptAddr;
-
-    /**
-     * 提现协议
-     */
-    private ProtocolTypeEnum protocolType;
 
 }

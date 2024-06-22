@@ -28,9 +28,4 @@ public class WithdrawChainOrderBO {
      */
     private String recptAddr;
 
-    /**
-     * 提现协议
-     */
-    private ProtocolTypeEnum protocolType;
-
 }

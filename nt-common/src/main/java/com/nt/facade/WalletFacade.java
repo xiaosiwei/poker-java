@@ -7,15 +7,20 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.ChargeUsdtOrderBO;
 import com.nt.model.bo.WithdrawChainOrderBO;
 import com.nt.model.req.*;
-import com.nt.model.res.*;
+import com.nt.model.res.ChargeUsdtOrderResVO;
+import com.nt.model.res.CreateOrderResVO;
+import com.nt.model.res.UserWalletVO;
+import com.nt.model.res.WalletLogVO;
+import com.nt.repository.admin.AdminWithdrawConfigRepository;
+import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
-import com.nt.service.ChainUserWalletService;
 import com.nt.service.AppOrderService;
 import com.nt.service.AppUserService;
 import com.nt.service.AppUserWalletService;
+import com.nt.service.ChainUserWalletService;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.PasswordEncryptor;
 import com.nt.utils.SimpleSnowflake;
@@ -29,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,10 +54,13 @@ public class WalletFacade {
     @Resource
     private ChainUserWalletService chargeWalletService;
 
+    @Resource
+    private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
+
 
     public List<WalletLogVO> walletLog(AppUserDO userLogin, WalletLogRequestVO requestVO) {
         List<AppUserWalletLogDO> logList = appUserWalletService.listWalletLog(userLogin.getId(),
-                requestVO.getWalletType(), requestVO.getBizType(),1, 100);
+                requestVO.getWalletType(), requestVO.getBizType(), 1, 100);
 
         List<WalletLogVO> voList = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(logList)) {
@@ -98,7 +108,7 @@ public class WalletFacade {
         orderBO.setAddr(walletDO.getAddr());
         orderBO.setAmount(reqVO.getAmount());
         Long orderNo = appOrderService.createOrder(userLogin.getId(), userLogin.getId(), OrderChainType.CHARGE_USDT,
-                "", walletDO.getAddr(), orderBO, OrderChainStatusEnum.WAIT_PAY);
+                "", walletDO.getAddr(), orderBO, OrderChainStatusEnum.WAIT_PAY, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
         CreateOrderResVO orderResVO = new CreateOrderResVO();
         orderResVO.setOrder(orderNo);
         orderResVO.setChargeAddress(walletDO.getAddr());
@@ -173,7 +183,7 @@ public class WalletFacade {
         }
     }
 
-    public BigDecimal getHL(){
+    public BigDecimal getHL() {
         return BigDecimal.ZERO;
     }
 
@@ -196,6 +206,13 @@ public class WalletFacade {
     @Transactional(rollbackFor = Throwable.class)
     public CreateOrderResVO withdraw(AppUserDO userLogin, WithdrawRequestVO reqVO) {
 
+        AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(userLogin.getAdminUserId());
+
+        //提现规则校验
+        if (!this.check(userLogin, reqVO, configDO)) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WITHDRAW_FAIL);
+        }
+
         AppUserDO userDO = appUserService.getById(userLogin.getId());
 
         WalletTypeEnum walletType = WalletTypeEnum.byCode(reqVO.getWalletType());
@@ -216,17 +233,58 @@ public class WalletFacade {
         long bizId = SimpleSnowflake.nextId();
 
         if (appUserWalletService.op(userLogin.getId(), walletType, WalletBizTypeEnum.WITHDRAW, bizId + "", reqVO.getAmount())) {
+
+            BigDecimal fee = this.calFee(reqVO, configDO);
+
+            OrderChainStatusEnum status = reqVO.getAmount().compareTo(configDO.getNoAuditAmount()) > 0 ? OrderChainStatusEnum.WAIT_AUDIT : OrderChainStatusEnum.WAIT_SUBMIT;
+
             WithdrawChainOrderBO orderBO = new WithdrawChainOrderBO();
-            orderBO.setAmount(reqVO.getAmount());
+            orderBO.setAmount(reqVO.getAmount().subtract(fee)); //提现金额需要扣除掉手续费
             orderBO.setWalletType(walletType);
-            orderBO.setProtocolType(ProtocolTypeEnum.byCode(reqVO.getProtocol()));
             orderBO.setRecptAddr(reqVO.getRecptAddr());
+
+            String fromAddr = ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol()) ? configDO.getErcAddr() : configDO.getTrcAddr();
             //所有的提现单都要先进行审核，审核后才可进入打款流程
             Long orderNo = appOrderService.createOrder(userLogin.getId(), userLogin.getId(), OrderChainType.WITHDRAW_USDT,
-                    "", reqVO.getRecptAddr(), orderBO, OrderChainStatusEnum.WAIT_AUDIT);
+                    fromAddr, reqVO.getRecptAddr(), orderBO, status, reqVO.getAmount(), fee, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
             return new CreateOrderResVO(orderNo, "");
         } else {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_NOT_ENOUGH);
+        }
+    }
+
+    private boolean check(AppUserDO userLogin, WithdrawRequestVO reqVO, AdminWithdrawConfigDO configDO) {
+
+        if (ProtocolTypeEnum.TRC.equalByCode(reqVO.getProtocol()) && configDO.getTrcEnable() != 1) {
+            log.warn("提现失败，当前尚未开启TRC通道");
+            return false;
+        }
+
+        if (ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol()) && configDO.getErcEnable() != 1) {
+            log.warn("提现失败，当前尚未开启ERC通道");
+            return false;
+        }
+
+        if (reqVO.getAmount().compareTo(configDO.getMinAmountLimit()) < 0 || reqVO.getAmount().compareTo(configDO.getMaxAmountLimit()) > 0) {
+            log.warn("提现失败，提现金额超出限制");
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        Long orderTimes = appOrderService.countByUserId(userLogin.getId(), OrderChainType.WITHDRAW_USDT,
+                now.with(LocalTime.MIN), now.with(LocalTime.MAX), null);
+        if (orderTimes.compareTo(configDO.getDayTimesLimit().longValue()) <= 0) {
+            log.warn("提现失败，当日提现次数已达上限!!!");
+            return false;
+        }
+        return true;
+    }
+
+    private BigDecimal calFee(WithdrawRequestVO reqVO, AdminWithdrawConfigDO configDO) {
+        if (reqVO.getAmount().compareTo(configDO.getFeeTypeChangeThreshold()) >= 0) {
+            return reqVO.getAmount().multiply(configDO.getFeeRelative());
+        } else {
+            return configDO.getFeeFix();
         }
     }
 }

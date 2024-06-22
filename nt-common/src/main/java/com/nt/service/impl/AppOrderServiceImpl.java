@@ -3,6 +3,7 @@ package com.nt.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.OrderChainStatusEnum;
 import com.nt.common.enums.OrderChainType;
+import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.OrderChainBO;
@@ -15,6 +16,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -28,24 +31,28 @@ public class AppOrderServiceImpl implements AppOrderService {
     @Resource
     private AppOrderChainRepository appOrderChainRepository;
 
-    /**
-     * 创建一笔订单
-     *
-     * @param userId    用户ID
-     * @param orderType 订单类型
-     * @param bizObj    自定义业务对象
-     * @return 订单号
-     */
     @Override
-    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj) {
-        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT);
+    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType) {
+        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT, protocolType);
     }
 
     @Override
-    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, OrderChainStatusEnum status) {
+    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+                            Object bizObj, OrderChainStatusEnum status, ProtocolTypeEnum protocolType) {
+        return this.createOrder(userId, queueId, orderType, fromAddr, toAddr, bizObj, status, BigDecimal.ZERO, BigDecimal.ZERO, protocolType);
+    }
+
+
+    @Override
+    public Long createOrder(Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
+                            Object bizObj, OrderChainStatusEnum status, BigDecimal amount, BigDecimal fee, ProtocolTypeEnum protocolType) {
         AppOrderChainDO orderChainDO = new AppOrderChainDO();
         orderChainDO.setOrderNo(SimpleSnowflake.nextId());
         orderChainDO.setFromAddr(fromAddr);
+        orderChainDO.setAmount(amount);
+        orderChainDO.setFeeAmount(fee);
+        orderChainDO.setRealAmount(amount.subtract(fee));
+        orderChainDO.setProtocol(protocolType.getCode());
         orderChainDO.setToAddr(toAddr);
         orderChainDO.setQueueId(queueId);
         orderChainDO.setOrderType(orderType.getCode());
@@ -54,6 +61,11 @@ public class AppOrderServiceImpl implements AppOrderService {
         orderChainDO.setStatus(status.getCode());
         appOrderChainRepository.save(orderChainDO);
         return orderChainDO.getOrderNo();
+    }
+
+    @Override
+    public Long countByUserId(Long userId, OrderChainType orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, OrderChainStatusEnum status) {
+        return appOrderChainRepository.countByUserId(userId, orderType.getCode(), minCreateTime, maxCreateTime, status.getCode());
     }
 
     /**

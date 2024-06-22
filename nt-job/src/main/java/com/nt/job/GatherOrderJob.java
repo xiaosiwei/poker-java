@@ -77,14 +77,14 @@ public class GatherOrderJob {
             try {
                 GatherUsdtChainOrderBO orderBO = new GatherUsdtChainOrderBO();
                 orderBO.setGatherId(orderDO.getId());
-                orderBO.setProtocolType(ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                 orderBO.setRecptAddr(orderDO.getFromAddr());
                 BigDecimal fee = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ? ERC20_FEE : TRC20_ENERGY;
                 orderBO.setAmount(fee);
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     //创建链上订单,进行手续费转入
                     appOrderService.createOrder(orderDO.getFromUserId(), orderDO.getFromUserId(),
-                            OrderChainType.GATHER_USDT_FEE, orderDO.getToAddr(), orderDO.getFromAddr(), orderBO);
+                            OrderChainType.GATHER_USDT_FEE, orderDO.getToAddr(), orderDO.getFromAddr(),
+                            orderBO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.FEE_WAIT_SUBMIT);
                 });
@@ -103,13 +103,13 @@ public class GatherOrderJob {
             try {
                 GatherUsdtChainOrderBO orderBO = new GatherUsdtChainOrderBO();
                 orderBO.setGatherId(orderDO.getId());
-                orderBO.setProtocolType(ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                 orderBO.setRecptAddr(orderDO.getToAddr());
                 orderBO.setAmount(orderDO.getAmount());
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     //创建链上订单,将目标用户地址的金额转入归集地址
                     appOrderService.createOrder(orderDO.getFromUserId(), orderDO.getFromUserId(),
-                            OrderChainType.GATHER_USDT, orderDO.getFromAddr(), orderDO.getToAddr(), orderBO);
+                            OrderChainType.GATHER_USDT, orderDO.getFromAddr(), orderDO.getToAddr(),
+                            orderBO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT);
                 });

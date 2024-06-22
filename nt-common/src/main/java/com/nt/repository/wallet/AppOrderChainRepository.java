@@ -6,6 +6,7 @@ import com.nt.model.bo.OrderChainBO;
 import com.nt.model.query.AppOrderChainQueryParam;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AppOrderChainRepository extends IService<AppOrderChainDO> {
@@ -23,4 +24,8 @@ public interface AppOrderChainRepository extends IService<AppOrderChainDO> {
     List<AppOrderChainDO> listByUserIdAndType(Long userId, Integer type, Integer status, Integer limit);
 
     IPage<AppOrderChainDO> pageByParam(AppOrderChainQueryParam param, Integer page, Integer pageSize);
+
+    Long countByUserId(Long userId, Integer orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime,
+                       Integer status);
+
 }

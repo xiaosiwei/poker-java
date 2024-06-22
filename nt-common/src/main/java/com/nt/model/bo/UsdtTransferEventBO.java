@@ -1,5 +1,6 @@
 package com.nt.model.bo;
 
+import com.nt.common.enums.ProtocolTypeEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,4 +25,6 @@ public class UsdtTransferEventBO extends BaseEventLogBO {
     private BigDecimal amount;
 
     private Long blockNumber;
+
+    private ProtocolTypeEnum protocolType;
 }
