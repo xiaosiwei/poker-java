@@ -1,5 +1,6 @@
 package com.nt.service.impl;
 
+import com.nt.common.enums.GatherStatusEnum;
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.service.AdminGatherOrderService;
@@ -34,10 +35,13 @@ public class ChainGatherServiceImpl implements ChainGatherService {
             log.info("Gather -> 当前用户钱包没有足够的余额, userId={}, protocol={}", userId, protocolType);
             return null;
         }
-        if (chainUserWalletService.subAmount(walletDO.getId(), walletDO.getAmount())) {
+        ChainUserWalletDO updated = new ChainUserWalletDO();
+        updated.setId(walletDO.getId());
+        updated.setGatherStatus(GatherStatusEnum.PROCESSING.getCode());
+        if (chainUserWalletService.updateById(updated)) {
             return gatherOrderService.createOrder(walletDO, walletDO.getAmount());
         }
-        log.info("Gather -> 扣减钱包余额异常, userId={}, protocol={}", userId, protocolType);
+        log.info("Gather -> 更新钱包状态异常, userId={}, protocol={}", userId, protocolType);
         return null;
     }
 }

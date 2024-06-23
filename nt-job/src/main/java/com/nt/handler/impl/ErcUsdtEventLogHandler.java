@@ -109,9 +109,8 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
             return false;
         }
-
         //wallet的钱包余额更新
-        chainUserWalletService.addAmount(walletDO.getId(), eventBO.getAmount());
+        chainUserWalletService.updateWallet(walletDO.getUserId(), protocolType.getCode(), null);
 
         if (!success) {
             log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));
@@ -121,6 +120,8 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             appOrderService.createOrder(walletDO.getAdminUserId(), walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
                     eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS, newEvent.getProtocolType());
         }
+
+        // TODO: 2024/6/23 最小金额判断
         //创建充值单
         userWalletChargeRepository.create(walletDO.getAdminUserId(), walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
                 values.getTransactionHash(), eventBO.getAmount());
@@ -189,7 +190,8 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         return valuesList;
     }
 
-    protected UsdtTransferEventBO buildUsdtTransferEventBO(ProtocolTypeEnum protocolType, String from, String to, BigDecimal amount, String hash, ChainEventType eventType) {
+    protected UsdtTransferEventBO buildUsdtTransferEventBO(ProtocolTypeEnum protocolType, String from, String to,
+                                                           BigDecimal amount, String hash, ChainEventType eventType) {
         UsdtTransferEventBO eventBO = UsdtTransferEventBO.builder()
                 .from(from)
                 .to(to)

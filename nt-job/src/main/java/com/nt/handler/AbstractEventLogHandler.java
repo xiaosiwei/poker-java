@@ -5,11 +5,12 @@ import com.nt.common.enums.ChainEventType;
 import com.nt.model.bo.BaseEventLogBO;
 import com.nt.repository.chain.ChainEventLogRepository;
 import com.nt.repository.chain.domain.ChainEventLogDO;
+import com.nt.service.ChainUserWalletService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.annotation.Resource;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,11 +23,14 @@ import java.util.stream.Collectors;
 public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
 
 
-    @Autowired
+    @Resource
     private ChainEventLogRepository chainEventLogRepository;
 
-    @Autowired
+    @Resource
     private TransactionTemplate transactionTemplate;
+
+    @Resource
+    protected ChainUserWalletService chainUserWalletService;
 
     protected abstract boolean consume(ChainEventLogDO values);
 

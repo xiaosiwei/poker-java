@@ -21,6 +21,7 @@ import org.tron.trident.utils.Convert;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,34 @@ public class TronRequest {
     private static final String TRANS_INFO = "/walletsolidity/gettransactioninfobyid";
 
     private static final String accessKey = "110cd8d4-672e-40ee-ac32-a96895501f25";
+
+
+    public BigDecimal getTrcBalance(String fromPrivateKey) {
+        try {
+            KeyPair keyPair = new KeyPair(fromPrivateKey);
+            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+            long balance = wrapper.getAccountBalance(keyPair.toPublicKey());
+            return BigDecimal.valueOf(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
+        } catch (Exception e) {
+            log.error("TRC20 transfer -> 发送交易异常", e);
+        }
+        return null;
+    }
+
+    public BigDecimal getTokenBalance(String contractAddr, String fromPrivateKey) {
+        try {
+            KeyPair keyPair = new KeyPair(fromPrivateKey);
+            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+            Contract contract = wrapper.getContract(contractAddr);
+            Trc20Contract token = new Trc20Contract(contract, keyPair.toPublicKey(), wrapper);
+            BigInteger balance = token.balanceOf(keyPair.toPublicKey());
+            return new BigDecimal(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
+        } catch (Exception e) {
+            log.error("TRC20 transfer -> 发送交易异常", e);
+        }
+        return null;
+    }
+
 
     public List<TronEventLogDTO> getLogList(String contractAddr, Long minTimestamp, Long maxTimeStamp, String event) {
         String requestUrl = HOST.concat(String.format(EVENT_LIST, contractAddr));

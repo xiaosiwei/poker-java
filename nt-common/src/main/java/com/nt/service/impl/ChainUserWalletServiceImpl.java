@@ -1,11 +1,16 @@
 package com.nt.service.impl;
 
+import com.nt.common.enums.AppConfigType;
+import com.nt.common.enums.GatherStatusEnum;
 import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.components.Erc20Request;
+import com.nt.components.TronRequest;
 import com.nt.model.bo.ChainAddrBO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.AppConfigService;
 import com.nt.service.ChainUserWalletService;
 import com.nt.utils.NtWalletUtils;
 import com.nt.utils.TronWalletGenerator;
@@ -24,6 +29,15 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
 
     @Resource
     private AppUserRepository userRepository;
+
+    @Resource
+    private AppConfigService appConfigService;
+
+    @Resource
+    private TronRequest tronRequest;
+
+    @Resource
+    private Erc20Request erc20Request;
 
 
     @Override
@@ -46,7 +60,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 walletDO.setAmount(BigDecimal.ZERO);
                 chargeWalletRepository.save(walletDO);
             } else {
-                try{
+                try {
                     TronWalletGenerator.TronWallet wallet = TronWalletGenerator.generateTronWallet();
                     walletDO = new ChainUserWalletDO();
                     walletDO.setAdminUserId(userDO.getAdminUserId());
@@ -81,5 +95,34 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     @Override
     public boolean subAmount(Long id, BigDecimal amount) {
         return chargeWalletRepository.subAmount(id, amount);
+    }
+
+    @Override
+    public boolean updateById(ChainUserWalletDO updated) {
+        return chargeWalletRepository.updateById(updated);
+    }
+
+    @Override
+    public void updateWallet(Long userId, Integer protocol, GatherStatusEnum gatherStatus) {
+        ChainUserWalletDO walletDO = this.getByUserId(userId, ProtocolTypeEnum.byCode(protocol));
+        BigDecimal gasAmount;
+        BigDecimal usdtAmount;
+        if (ProtocolTypeEnum.ERC.equalByCode(protocol)) {
+            String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
+            gasAmount = erc20Request.getETHBalance(walletDO.getAddr());
+            usdtAmount = erc20Request.getTokenBalance(contractAddr, walletDO.getAddr());
+        } else {
+            String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
+            gasAmount = tronRequest.getTrcBalance(walletDO.getPrivateKey());
+            usdtAmount = tronRequest.getTokenBalance(contractAddr, walletDO.getPrivateKey());
+        }
+        ChainUserWalletDO update = new ChainUserWalletDO();
+        update.setId(walletDO.getId());
+        update.setAmount(usdtAmount);
+        update.setGasAmount(gasAmount);
+        if (null != gatherStatus) {
+            update.setGatherStatus(gatherStatus.getCode());
+        }
+        this.updateById(update);
     }
 }

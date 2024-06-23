@@ -103,6 +103,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         WITHDRAW_FAIL(5014, "withdraw fail!!!!"),
 
+        BUY_IN_FAIL(5015, "buy in fail!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

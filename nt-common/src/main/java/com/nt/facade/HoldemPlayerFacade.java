@@ -275,6 +275,12 @@ public class HoldemPlayerFacade {
                         , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);
                 // 先布置Player的位置等初始化信息
                 PlayerDO playerDO = playerHelper.initPlayer(userDO, tableDO, request.getBuyInAmount());
+
+                if (null == playerDO.getSeatNo()) {
+                    log.warn("带入失败，没有找到可以用的座位号。");
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BUY_IN_FAIL);
+                }
+
                 // 新增 Player动作
                 playerActionHelper.createPlayerAction(playerDO.getAdminUserId(), playerDO.getId(), tableDO.getWalletType(), request.getBuyInAmount(), TableAction.BUY_IN, null);
 

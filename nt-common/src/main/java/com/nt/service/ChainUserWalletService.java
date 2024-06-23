@@ -1,5 +1,6 @@
 package com.nt.service;
 
+import com.nt.common.enums.GatherStatusEnum;
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 
@@ -17,5 +18,9 @@ public interface ChainUserWalletService {
     void addAmount(Long id, BigDecimal amount);
 
     boolean subAmount(Long id, BigDecimal amount);
+
+    boolean updateById(ChainUserWalletDO updated);
+
+    void updateWallet(Long userId, Integer protocol, GatherStatusEnum gatherStatus);
 
 }

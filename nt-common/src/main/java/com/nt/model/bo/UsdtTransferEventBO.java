@@ -1,6 +1,5 @@
 package com.nt.model.bo;
 
-import com.nt.common.enums.ProtocolTypeEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

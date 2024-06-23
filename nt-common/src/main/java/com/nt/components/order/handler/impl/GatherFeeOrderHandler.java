@@ -2,15 +2,11 @@ package com.nt.components.order.handler.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.*;
-import com.nt.components.Erc20Request;
-import com.nt.components.TronRequest;
 import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.GatherUsdtChainOrderBO;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
 import com.nt.service.AdminGatherOrderService;
-import com.nt.service.AppConfigService;
-import com.nt.service.ChainUserWalletService;
 import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,14 +22,7 @@ import java.util.List;
 @Component
 @Slf4j
 public class GatherFeeOrderHandler extends OrderHandler {
-    @Resource
-    private Erc20Request erc20Request;
-    @Resource
-    private TronRequest tronRequest;
-    @Resource
-    private AppConfigService appConfigService;
-    @Resource
-    private ChainUserWalletService chainUserWalletService;
+
     @Resource
     private AdminGatherOrderService adminGatherOrderService;
 
@@ -81,6 +70,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
         log.info("Gather Fee -> 更新归集单状态为失败，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_FAIL);
+        chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);
     }
 
     @Override
@@ -88,6 +78,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
         log.info("Gather Fee -> 更新归集单状态为成功，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_SUCCESS);
+        chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);
     }
 
     @Override

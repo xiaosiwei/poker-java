@@ -1,14 +1,19 @@
 package com.nt.components.order.handler;
 
-import com.nt.common.enums.OrderChainStatusEnum;
-import com.nt.common.enums.OrderChainType;
+import com.nt.common.enums.*;
+import com.nt.components.Erc20Request;
+import com.nt.components.TronRequest;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
+import com.nt.service.ChainUserWalletService;
 import com.nt.utils.StringBizUtils;
 import org.apache.logging.log4j.ThreadContext;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -19,6 +24,18 @@ public abstract class OrderHandler {
 
     @Resource
     protected AppOrderService appOrderService;
+
+    @Resource
+    protected ChainUserWalletService chainUserWalletService;
+
+    @Resource
+    protected TronRequest tronRequest;
+
+    @Resource
+    protected Erc20Request erc20Request;
+
+    @Resource
+    protected AppConfigService appConfigService;
 
     /**
      * 执行提交订单，仅处理订单状态为：待提交
