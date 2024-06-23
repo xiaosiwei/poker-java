@@ -103,66 +103,26 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
     public Long countByUserId(Long userId, Integer orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, Integer status) {
         LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AppOrderChainDO::getUserId, userId);
-        if (null != orderType) {
-            wrapper.eq(AppOrderChainDO::getOrderType, orderType);
-        }
-        if (null != minCreateTime) {
-            wrapper.ge(AppOrderChainDO::getCreateTime, minCreateTime);
-        }
-        if (null != maxCreateTime) {
-            wrapper.le(AppOrderChainDO::getCreateTime, maxCreateTime);
-        }
-        if (null != status) {
-            wrapper.eq(AppOrderChainDO::getStatus, status);
-        }
+        wrapper.eq(null != orderType, AppOrderChainDO::getOrderType, orderType);
+        wrapper.ge(null != minCreateTime, AppOrderChainDO::getCreateTime, minCreateTime);
+        wrapper.le(null != maxCreateTime, AppOrderChainDO::getCreateTime, maxCreateTime);
+        wrapper.eq(null != status, AppOrderChainDO::getStatus, status);
         return count(wrapper);
     }
 
     private LambdaQueryWrapper<AppOrderChainDO> buildWrapperByParam(AppOrderChainQueryParam param) {
         LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        if (Objects.nonNull(param.getOrderNo())) {
-            wrapper.eq(AppOrderChainDO::getOrderNo, param.getOrderNo());
-        }
-
-        if (Objects.nonNull(param.getAdminUserId())) {
-            wrapper.eq(AppOrderChainDO::getAdminUserId, param.getAdminUserId());
-        }
-
-        if (Objects.nonNull(param.getOrderType())) {
-            wrapper.eq(AppOrderChainDO::getOrderType, param.getOrderType());
-        }
-
-        if (Objects.nonNull(param.getUserId())) {
-            wrapper.eq(AppOrderChainDO::getUserId, param.getUserId());
-        }
-
-        if (Objects.nonNull(param.getProtocol())) {
-            wrapper.eq(AppOrderChainDO::getProtocol, param.getProtocol());
-        }
-
-        if (Objects.nonNull(param.getStatus())) {
-            wrapper.eq(AppOrderChainDO::getStatus, param.getStatus());
-        }
-
-        if (Objects.nonNull(param.getToAddr())) {
-            wrapper.eq(AppOrderChainDO::getToAddr, param.getToAddr());
-        }
-
-        if (Objects.nonNull(param.getStartCreateTime())) {
-            wrapper.ge(AppOrderChainDO::getCreateTime, param.getStartCreateTime());
-        }
-
-        if (Objects.nonNull(param.getEndCreateTime())) {
-            wrapper.le(AppOrderChainDO::getCreateTime, param.getEndCreateTime());
-        }
-
-        if (Objects.nonNull(param.getStartUpdateTime())) {
-            wrapper.ge(AppOrderChainDO::getUpdateTime, param.getStartUpdateTime());
-        }
-
-        if (Objects.nonNull(param.getEndUpdateTime())) {
-            wrapper.le(AppOrderChainDO::getUpdateTime, param.getEndUpdateTime());
-        }
+        wrapper.eq(Objects.nonNull(param.getOrderNo()), AppOrderChainDO::getOrderNo, param.getOrderNo());
+        wrapper.eq(Objects.nonNull(param.getAdminUserId()), AppOrderChainDO::getAdminUserId, param.getAdminUserId());
+        wrapper.eq(Objects.nonNull(param.getOrderType()), AppOrderChainDO::getOrderType, param.getOrderType());
+        wrapper.eq(Objects.nonNull(param.getUserId()), AppOrderChainDO::getUserId, param.getUserId());
+        wrapper.eq(Objects.nonNull(param.getProtocol()), AppOrderChainDO::getProtocol, param.getProtocol());
+        wrapper.eq(Objects.nonNull(param.getStatus()), AppOrderChainDO::getStatus, param.getStatus());
+        wrapper.eq(Objects.nonNull(param.getToAddr()), AppOrderChainDO::getToAddr, param.getToAddr());
+        wrapper.ge(Objects.nonNull(param.getStartCreateTime()), AppOrderChainDO::getCreateTime, param.getStartCreateTime());
+        wrapper.le(Objects.nonNull(param.getEndCreateTime()), AppOrderChainDO::getCreateTime, param.getEndCreateTime());
+        wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), AppOrderChainDO::getUpdateTime, param.getStartUpdateTime());
+        wrapper.le(Objects.nonNull(param.getEndUpdateTime()), AppOrderChainDO::getUpdateTime, param.getEndUpdateTime());
 
         return wrapper;
     }
