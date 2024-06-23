@@ -91,4 +91,20 @@ public class AgentController {
         Long adminUserId = UserTypeEnum.AGENT.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
         return agentFacade.getWithdrawConfigDetail(adminUserId);
     }
+
+    @PostMapping("/charge/config/update")
+    @ApiOperation(value = "代理充值配置修改 / 新增")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateChargeConfig(@RequestBody AdminChargeConfigRequestVO request) {
+        return agentFacade.updateChargeConfig(request);
+    }
+
+    @PostMapping("/charge/config/detail")
+    @ApiOperation(value = "代理充值配置详情")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public AdminChargeConfigResVO chargeConfigDetail() {
+        AdminTokenDTO tokenDTO = AdminServletUtils.getUserLogin();
+        Long adminUserId = UserTypeEnum.AGENT.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
+        return agentFacade.getChargeConfigDetail(adminUserId);
+    }
 }
