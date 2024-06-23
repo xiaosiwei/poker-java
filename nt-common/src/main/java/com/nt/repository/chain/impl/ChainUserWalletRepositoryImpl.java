@@ -1,12 +1,16 @@
 package com.nt.repository.chain.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.model.query.ChainUserWalletQueryParam;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.chain.mapper.ChainUserWalletMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -57,5 +61,26 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         wrapper.eq(ChainUserWalletDO::getProtocol, protocolType.getCode());
         List<ChainUserWalletDO> chainUserWalletDOS = list(wrapper);
         return chainUserWalletDOS.stream().collect(Collectors.toMap(ChainUserWalletDO::getUserId, Function.identity()));
+    }
+
+    @Override
+    public IPage<ChainUserWalletDO> pageByParam(ChainUserWalletQueryParam param, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<ChainUserWalletDO> wrapper = buildWrapperByParam(param);
+        IPage<ChainUserWalletDO> pageParam = new Page<>(page, pageSize);
+        return page(pageParam, wrapper);
+    }
+
+    private LambdaQueryWrapper<ChainUserWalletDO> buildWrapperByParam(ChainUserWalletQueryParam param) {
+        LambdaQueryWrapper<ChainUserWalletDO> result = new LambdaQueryWrapper<>();
+        result.eq(Objects.nonNull(param.getAdminUserId()), ChainUserWalletDO::getAdminUserId, param.getAdminUserId());
+        result.eq(Objects.nonNull(param.getUserId()), ChainUserWalletDO::getUserId, param.getUserId());
+        result.eq(Objects.nonNull(param.getProtocol()), ChainUserWalletDO::getProtocol, param.getProtocol());
+        result.ge(Objects.nonNull(param.getMinAmount()), ChainUserWalletDO::getAmount, param.getMinAmount());
+        result.le(Objects.nonNull(param.getMaxAmount()), ChainUserWalletDO::getAmount, param.getMaxAmount());
+        result.ge(Objects.nonNull(param.getStartUpdateTime()), ChainUserWalletDO::getUpdateTime, param.getStartUpdateTime());
+        result.le(Objects.nonNull(param.getEndUpdateTime()), ChainUserWalletDO::getUpdateTime, param.getEndUpdateTime());
+        result.eq(StringUtils.isNotBlank(param.getAddr()), ChainUserWalletDO::getAddr, param.getAddr());
+        result.eq(Objects.nonNull(param.getGatherStatus()), ChainUserWalletDO::getGatherStatus, param.getGatherStatus());
+        return result;
     }
 }
