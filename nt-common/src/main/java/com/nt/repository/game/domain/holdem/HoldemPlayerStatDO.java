@@ -1,7 +1,6 @@
 package com.nt.repository.game.domain.holdem;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.nt.common.enums.game.TableScale;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -27,9 +26,6 @@ public class HoldemPlayerStatDO extends BaseDO {
     @ApiModelProperty("桌子ID")
     private Long tableId;
 
-    @ApiModelProperty("房间类型，当前固定为1")
-    private Integer roomType = 1;
-
     @ApiModelProperty("钱包类型")
     private Integer walletType;
 
@@ -41,9 +37,6 @@ public class HoldemPlayerStatDO extends BaseDO {
 
     @ApiModelProperty("带出金额")
     private BigDecimal buyOutAmount;
-
-    @ApiModelProperty("总手数-累计游戏次数")
-    private Integer totalGame;
 
     @ApiModelProperty("小盲次数")
     private Integer smallBlandTimes;

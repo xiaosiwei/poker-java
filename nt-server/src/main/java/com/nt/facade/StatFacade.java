@@ -37,9 +37,6 @@ import java.util.stream.Collectors;
 public class StatFacade {
 
     @Resource
-    private PlayerActionRepository playerActionRepository;
-
-    @Resource
     private HoldemPlayerStatRepository holdemPlayerStatRepository;
 
     @Resource
