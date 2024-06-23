@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 @Builder
 @TableName("nt_admin_gather_order")
 public class AdminGatherOrderDO extends BaseDO {
+    @ApiModelProperty("钱包归属用户ID")
+    private Long userId;
 
     @ApiModelProperty("订单号")
     private Long orderId;

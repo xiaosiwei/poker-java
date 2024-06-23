@@ -8,18 +8,14 @@ import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
-import com.nt.model.query.AppOrderChainQueryParam;
-import com.nt.model.query.AppUserQueryParam;
-import com.nt.model.query.AppUserWalletLogQueryParam;
-import com.nt.model.query.ChainUserWalletQueryParam;
+import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AdminChainUserWalletListResVO;
-import com.nt.model.res.admin.AdminMemberBalanceListResVO;
-import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminMemberOrderChainResVO;
+import com.nt.model.res.admin.*;
+import com.nt.repository.admin.AdminGatherOrderRepository;
 import com.nt.repository.admin.AdminUserRepository;
+import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
@@ -64,6 +60,8 @@ public class AdminCommonFacade {
     private AppUserWalletLogRepository appUserWalletLogRepository;
     @Resource
     private AppOrderChainRepository appOrderChainRepository;
+    @Resource
+    private AdminGatherOrderRepository adminGatherOrderRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -345,7 +343,7 @@ public class AdminCommonFacade {
         Long queryUserId = queryUserId(param);
 
         ChainUserWalletQueryParam walletQueryParam = new ChainUserWalletQueryParam();
-        BeanUtils.copyProperties(walletQueryParam, param);
+        BeanUtils.copyProperties(param, walletQueryParam);
         walletQueryParam.setUserId(queryUserId);
 
         IPage<ChainUserWalletDO> walletDOIPage = chainUserWalletRepository.pageByParam(
@@ -358,11 +356,10 @@ public class AdminCommonFacade {
             return result;
         }
 
-        List<AdminChainUserWalletListResVO> resVOS = Lists.newArrayList();
         // 获得所有需要的用户信息，用于回填昵称和tgId
         // 获得所有需要的代理信息，用于回填名称
         List<AdminChainUserWalletListResVO> resVOList = Lists.newArrayList();
-        List<Long> userIds = Lists.transform(walletDOS, ChainUserWalletDO::getId);
+        List<Long> userIds = Lists.transform(walletDOS, ChainUserWalletDO::getUserId);
         List<Long> adminUserIds = walletDOS.stream().map(ChainUserWalletDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
@@ -386,6 +383,56 @@ public class AdminCommonFacade {
         }
 
         result.setRecords(resVOList);
+        return result;
+    }
+
+    public PageResponseVO<AdminGatherOrderListResVO> getMemberGatherOrderList(
+            AdminTokenDTO tokenDTO, PageRequestVO<AdminGatherOrderListRequestVO> request) {
+        paramValidate(request);
+        authValidate(tokenDTO, request.getParam());
+
+        AdminGatherOrderListRequestVO param = request.getParam();
+        AdminGatherOrderQueryParam queryParam = new AdminGatherOrderQueryParam();
+        BeanUtils.copyProperties(param, queryParam);
+
+        IPage<AdminGatherOrderDO> orderDOIPage = adminGatherOrderRepository.pageByParam(
+                queryParam, request.getPage(), request.getPageSize());
+
+        PageResponseVO<AdminGatherOrderListResVO> result = new PageResponseVO<>();
+        result.setTotal(orderDOIPage.getTotal());
+        List<AdminGatherOrderDO> orderDOS = orderDOIPage.getRecords();
+        if (CollectionUtils.isEmpty(orderDOS)) {
+            return result;
+        }
+
+        List<AdminGatherOrderListResVO> resVOS = Lists.newArrayList();
+        List<Long> userIds = Lists.transform(orderDOS, AdminGatherOrderDO::getUserId);
+        List<Long> adminUserIds = orderDOS.stream().map(AdminGatherOrderDO::getAdminUserId).distinct().collect(Collectors.toList());
+        Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
+        Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+        Map<Long, ChainUserWalletDO> ercWalletMap = chainUserWalletRepository.mapByUserIdsAndProtocol(userIds, ProtocolTypeEnum.ERC);
+        Map<Long, ChainUserWalletDO> trcWalletMap = chainUserWalletRepository.mapByUserIdsAndProtocol(userIds, ProtocolTypeEnum.TRC);
+        for (AdminGatherOrderDO orderDO : orderDOS) {
+            AdminGatherOrderListResVO resVO = new AdminGatherOrderListResVO();
+            BeanUtils.copyProperties(orderDO, resVO);
+
+            AppUserDO appUserDO = userDOMap.get(orderDO.getUserId());
+            if (Objects.nonNull(appUserDO)) {
+                resVO.setUserTelegramId(appUserDO.getTelegramUserId());
+                resVO.setName(appUserDO.getName());
+            }
+
+            AdminUserDO adminUserDO = adminUserDOMap.get(orderDO.getAdminUserId());
+            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+
+            ChainUserWalletDO chainUserWalletDO = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ?
+                    ercWalletMap.get(orderDO.getUserId()) : trcWalletMap.get(orderDO.getUserId());
+            resVO.setBalance(chainUserWalletDO.getAmount());
+
+            resVOS.add(resVO);
+        }
+
+        result.setRecords(resVOS);
         return result;
     }
 }

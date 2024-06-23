@@ -30,11 +30,6 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
     }
 
     @Override
-    public List<Long> listIdByType(Integer userType, int offset, int limit) {
-        return baseMapper.listIdByType(userType, offset, limit);
-    }
-
-    @Override
     public Long countByReferUserIds(List<Long> userIds) {
         LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.in(AppUserDO::getReferUserId, userIds);

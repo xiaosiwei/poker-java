@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -81,6 +82,20 @@ public class AgentController {
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/chainWallet/gather/list")
+    @ApiOperation(value = "会员链上钱包归集记录列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminGatherOrderListResVO> memberGatherOrderList(@RequestBody PageRequestVO<AdminGatherOrderListRequestVO> request) {
+        return adminCommonFacade.getMemberGatherOrderList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/chainWallet/gather/batchGather")
+    @ApiOperation(value = "批量归集")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean batchGather(@RequestBody List<AdminGatherBatchRequestVO> request) {
+        return agentFacade.batchGather(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/withdraw/config/update")

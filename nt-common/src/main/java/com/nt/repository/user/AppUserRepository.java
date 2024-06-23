@@ -13,8 +13,6 @@ import java.util.Map;
 public interface AppUserRepository extends IService<AppUserDO> {
     AppUserDO getByReferCode(String referCode);
 
-    List<Long> listIdByType(Integer code, int offset, int limit);
-
     Long countByReferUserIds(List<Long> userIds);
 
     List<String> existAddr(List<String> addrList);
