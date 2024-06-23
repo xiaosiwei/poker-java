@@ -1,7 +1,11 @@
 package com.nt.facade;
 
+import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.req.admin.AdminChargeConfigRequestVO;
+import com.nt.model.req.admin.AdminGatherBatchRequestVO;
 import com.nt.model.req.admin.AdminWithdrawConfigRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
@@ -10,17 +14,24 @@ import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.*;
+import com.nt.repository.user.AppUserRepository;
+import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.ChainGatherService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -33,6 +44,10 @@ public class AgentFacade {
     private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
     @Resource
     private AdminChargeConfigRepository adminChargeConfigRepository;
+    @Resource
+    private AppUserRepository appUserRepository;
+    @Resource
+    private ChainGatherService chainGatherService;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -125,5 +140,25 @@ public class AgentFacade {
         AdminChargeConfigResVO result = new AdminChargeConfigResVO();
         BeanUtils.copyProperties(configDO, result);
         return result;
+    }
+
+    public Boolean batchGather(AdminTokenDTO tokenDTO, List<AdminGatherBatchRequestVO> request) {
+        if (CollectionUtils.isEmpty(request)) {
+            return true;
+        }
+
+        Map<Long, Integer> param = request.stream().collect(
+                Collectors.toMap(AdminGatherBatchRequestVO::getUserId, AdminGatherBatchRequestVO::getProtocol));
+        // 简单权限拦一道
+        Long adminUserId = UserTypeEnum.AGENT.equals(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
+        List<AppUserDO> appUserDOS = appUserRepository.listByIds(param.keySet());
+        List<Long> userIds = appUserDOS.stream().filter(o -> o.getAdminUserId().equals(adminUserId))
+                .map(AppUserDO::getId).collect(Collectors.toList());
+
+        for (Long userId : userIds) {
+            chainGatherService.doGather(userId, ProtocolTypeEnum.byCode(param.get(userId)));
+        }
+
+        return true;
     }
 }
