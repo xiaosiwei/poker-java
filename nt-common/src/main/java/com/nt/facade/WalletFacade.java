@@ -11,7 +11,9 @@ import com.nt.model.res.ChargeUsdtOrderResVO;
 import com.nt.model.res.CreateOrderResVO;
 import com.nt.model.res.UserWalletVO;
 import com.nt.model.res.WalletLogVO;
+import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
+import com.nt.repository.admin.domain.AdminChargeConfigDO;
 import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.user.domain.AppUserDO;
@@ -57,6 +59,9 @@ public class WalletFacade {
     @Resource
     private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
 
+    @Resource
+    private AdminChargeConfigRepository adminChargeConfigRepository;
+
 
     public List<WalletLogVO> walletLog(AppUserDO userLogin, WalletLogRequestVO requestVO) {
         List<AppUserWalletLogDO> logList = appUserWalletService.listWalletLog(userLogin.getId(),
@@ -100,6 +105,13 @@ public class WalletFacade {
 
     @Transactional(rollbackFor = Throwable.class)
     public CreateOrderResVO charge(AppUserDO userLogin, ChargeReqVO reqVO) {
+
+        AdminChargeConfigDO configDO = adminChargeConfigRepository.getOneByAdminUserId(userLogin.getAdminUserId());
+
+        if (!this.checkCharge(reqVO, configDO)) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.CHARGE_FAIL);
+        }
+
         AppUserDO userInfo = appUserService.getById(userLogin.getId());
         ChainUserWalletDO walletDO = chargeWalletService.getByUserId(userInfo.getId(), ProtocolTypeEnum.byCode(reqVO.getProtocol()));
 
@@ -114,6 +126,28 @@ public class WalletFacade {
         orderResVO.setChargeAddress(walletDO.getAddr());
         return orderResVO;
     }
+
+    private boolean checkCharge(ChargeReqVO reqVO, AdminChargeConfigDO configDO) {
+        if (ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol())) {
+            if (configDO.getErcEnable() != 1) {
+                log.warn("当前充值渠道尚未开启ERC...");
+                return false;
+            }
+        } else {
+            if (configDO.getTrcEnable() != 1) {
+                log.warn("当前充值渠道尚未开启TRC...");
+                return false;
+            }
+        }
+
+        if (reqVO.getAmount().compareTo(configDO.getMinAmountLimit()) < 0
+                || reqVO.getAmount().compareTo(configDO.getMaxAmountLimit()) > 0) {
+            log.warn("充值超过允许的充值金额范围， min={}, max={}, cur={}", configDO.getMinAmountLimit(), configDO.getMaxAmountLimit(), reqVO.getAmount());
+            return false;
+        }
+        return true;
+    }
+
 
     public List<ChargeUsdtOrderResVO> chargeList(AppUserDO userLogin) {
         List<AppOrderChainDO> chainDOList = appOrderService.listByUserIdAndType(userLogin.getId(), OrderChainType.CHARGE_USDT,
@@ -287,5 +321,14 @@ public class WalletFacade {
         } else {
             return configDO.getFeeFix();
         }
+    }
+
+    public AdminChargeConfigDO chargeConfig(AppUserDO userLogin) {
+        AdminChargeConfigDO configDO = adminChargeConfigRepository.getOneByAdminUserId(userLogin.getAdminUserId());
+        if (null != configDO) {
+            configDO.setMark("");
+            configDO.setVerifyUserName("");
+        }
+        return configDO;
     }
 }

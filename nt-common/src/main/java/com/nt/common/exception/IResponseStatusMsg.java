@@ -105,6 +105,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         BUY_IN_FAIL(5015, "buy in fail!"),
 
+        CHARGE_FAIL(5016, "charge fail!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

@@ -6,6 +6,7 @@ import com.nt.model.res.ChargeUsdtOrderResVO;
 import com.nt.model.res.CreateOrderResVO;
 import com.nt.model.res.UserWalletVO;
 import com.nt.model.res.WalletLogVO;
+import com.nt.repository.admin.domain.AdminChargeConfigDO;
 import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -35,6 +36,12 @@ public class WalletController {
     @ApiOperation(value = "钱包信息")
     public UserWalletVO getWalletInfo() {
         return walletFacade.getInfo(ServletUtils.getUserLogin());
+    }
+
+    @PostMapping("/charge/config")
+    @ApiOperation(value = "充值配置")
+    public AdminChargeConfigDO chargeConfig() {
+        return walletFacade.chargeConfig(ServletUtils.getUserLogin());
     }
 
     @PostMapping("/charge")

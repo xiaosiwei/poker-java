@@ -2,6 +2,7 @@ package com.nt.repository.admin.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.repository.base.BaseDO;
+import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 @TableName("nt_admin_withdraw_config")
+@ApiModel(value = "AdminChargeConfigDO", description = "充值配置信息")
 public class AdminChargeConfigDO extends BaseDO {
     @ApiModelProperty("是否开启TRC20")
     private Integer trcEnable;
