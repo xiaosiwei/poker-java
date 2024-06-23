@@ -11,12 +11,11 @@ import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.AppOrderChainQueryParam;
 import com.nt.model.query.AppUserQueryParam;
 import com.nt.model.query.AppUserWalletLogQueryParam;
+import com.nt.model.query.ChainUserWalletQueryParam;
 import com.nt.model.req.PageRequestVO;
-import com.nt.model.req.admin.AdminBaseRequestVO;
-import com.nt.model.req.admin.AdminMemberBalanceListRequestVO;
-import com.nt.model.req.admin.AdminMemberListRequestVO;
-import com.nt.model.req.admin.AdminMemberOrderChainListRequestVO;
+import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminChainUserWalletListResVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
 import com.nt.model.res.admin.AdminMemberOrderChainResVO;
@@ -35,6 +34,7 @@ import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.utils.AssertUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.util.Strings;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -334,5 +334,58 @@ public class AdminCommonFacade {
         userQueryParam.setName(request.getName());
         AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
         return Optional.ofNullable(appUserDO.getId()).orElse(null);
+    }
+
+    public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
+            AdminTokenDTO tokenDTO, PageRequestVO<AdminChainUserWalletListRequestVO> request) {
+        paramValidate(request);
+        authValidate(tokenDTO, request.getParam());
+
+        AdminChainUserWalletListRequestVO param = request.getParam();
+        Long queryUserId = queryUserId(param);
+
+        ChainUserWalletQueryParam walletQueryParam = new ChainUserWalletQueryParam();
+        BeanUtils.copyProperties(walletQueryParam, param);
+        walletQueryParam.setUserId(queryUserId);
+
+        IPage<ChainUserWalletDO> walletDOIPage = chainUserWalletRepository.pageByParam(
+                walletQueryParam, request.getPage(), request.getPageSize());
+
+        PageResponseVO<AdminChainUserWalletListResVO> result = new PageResponseVO<>();
+        result.setTotal(walletDOIPage.getTotal());
+        List<ChainUserWalletDO> walletDOS = walletDOIPage.getRecords();
+        if (CollectionUtils.isEmpty(walletDOS)) {
+            return result;
+        }
+
+        List<AdminChainUserWalletListResVO> resVOS = Lists.newArrayList();
+        // 获得所有需要的用户信息，用于回填昵称和tgId
+        // 获得所有需要的代理信息，用于回填名称
+        List<AdminChainUserWalletListResVO> resVOList = Lists.newArrayList();
+        List<Long> userIds = Lists.transform(walletDOS, ChainUserWalletDO::getId);
+        List<Long> adminUserIds = walletDOS.stream().map(ChainUserWalletDO::getAdminUserId).distinct().collect(Collectors.toList());
+        Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
+        Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+
+        for (ChainUserWalletDO walletDO : walletDOS) {
+            AdminChainUserWalletListResVO resVO = new AdminChainUserWalletListResVO();
+            BeanUtils.copyProperties(resVO, walletDO);
+
+            // 昵称和telegramId
+            AppUserDO appUserDO = userDOMap.get(walletDO.getUserId());
+            if (Objects.nonNull(appUserDO)) {
+                resVO.setUserTelegramId(appUserDO.getTelegramUserId());
+                resVO.setName(appUserDO.getName());
+            }
+
+            // 代理昵称
+            AdminUserDO adminUserDO = adminUserDOMap.get(walletDO.getAdminUserId());
+            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+
+            resVOList.add(resVO);
+        }
+
+        result.setRecords(resVOList);
+        return result;
     }
 }

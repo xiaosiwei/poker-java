@@ -140,24 +140,12 @@ public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLog
 
     private LambdaQueryWrapper<AppUserWalletLogDO> buildQueryWrapperByParam(AppUserWalletLogQueryParam param) {
         LambdaQueryWrapper<AppUserWalletLogDO> wrapper = new LambdaQueryWrapper<>();
-        if (Objects.nonNull(param.getAdminUserId())) {
-            wrapper.eq(AppUserWalletLogDO::getAdminUserId, param.getAdminUserId());
-        }
-        if (Objects.nonNull(param.getUserId())) {
-            wrapper.eq(AppUserWalletLogDO::getUserId, param.getUserId());
-        }
-        if (Objects.nonNull(param.getWalletType())) {
-            wrapper.eq(AppUserWalletLogDO::getWalletType, param.getWalletType());
-        }
-        if (Objects.nonNull(param.getBizType())) {
-            wrapper.eq(AppUserWalletLogDO::getBizType, param.getBizType());
-        }
-        if (Objects.nonNull(param.getStartCreateTime())) {
-            wrapper.ge(AppUserWalletLogDO::getCreateTime, param.getStartCreateTime());
-        }
-        if (Objects.nonNull(param.getEndCreateTime())) {
-            wrapper.le(AppUserWalletLogDO::getCreateTime, param.getEndCreateTime());
-        }
+        wrapper.eq(Objects.nonNull(param.getAdminUserId()), AppUserWalletLogDO::getAdminUserId, param.getAdminUserId());
+        wrapper.eq(Objects.nonNull(param.getUserId()), AppUserWalletLogDO::getUserId, param.getUserId());
+        wrapper.eq(Objects.nonNull(param.getWalletType()), AppUserWalletLogDO::getWalletType, param.getWalletType());
+        wrapper.eq(Objects.nonNull(param.getBizType()), AppUserWalletLogDO::getBizType, param.getBizType());
+        wrapper.ge(Objects.nonNull(param.getStartCreateTime()), AppUserWalletLogDO::getCreateTime, param.getStartCreateTime());
+        wrapper.le(Objects.nonNull(param.getEndCreateTime()), AppUserWalletLogDO::getCreateTime, param.getEndCreateTime());
         return wrapper;
     }
 }
