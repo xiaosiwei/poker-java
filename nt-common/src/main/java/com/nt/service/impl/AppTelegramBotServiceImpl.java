@@ -3,11 +3,13 @@ package com.nt.service.impl;
 import com.nt.common.enums.TelegramBotStatusEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.components.TelegramRequest;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.service.AppTelegramBotService;
 import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -17,8 +19,14 @@ import java.util.List;
 @Service
 public class AppTelegramBotServiceImpl implements AppTelegramBotService {
 
+    @Value("${system.domain:http://www.theaklscdmfo.top/}")
+    private String domain;
+
     @Resource
     private AppTelegramBotRepository appTelegramBotRepository;
+
+    @Resource
+    private TelegramRequest telegramRequest;
 
     @Override
     public List<AppTelegramBotDO> listAllByStatus(TelegramBotStatusEnum statusEnum) {
@@ -41,6 +49,8 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
         telegramBotDO.setStatus(TelegramBotStatusEnum.ENABLE.code());
         telegramBotDO.setThreadNum(3); //默认三个线程处理
         appTelegramBotRepository.save(telegramBotDO);
+        //调用telegram接口进行绑定
+        telegramRequest.bindCallback(telegramBotDO.getToken(), domain, telegramBotDO.getUsername(), telegramBotDO.getCallbackKey());
         return telegramBotDO;
     }
 
