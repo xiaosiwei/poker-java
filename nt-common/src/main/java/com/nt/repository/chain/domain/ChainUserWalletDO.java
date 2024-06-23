@@ -40,6 +40,9 @@ public class ChainUserWalletDO extends BaseDO {
     @ApiModelProperty("当前钱包余额")
     private BigDecimal amount;
 
+    @ApiModelProperty("手续费余额")
+    private BigDecimal gasAmount;
+
     @ApiModelProperty("归集状态：0=未进行，1=归集中")
     private Integer gatherStatus;
 
