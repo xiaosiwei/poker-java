@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_game_holdem_game")
+@TableName("nt_game_info")
 public class GameDO extends BaseDO {
     @ApiModelProperty("桌子ID")
     private Long tableId;

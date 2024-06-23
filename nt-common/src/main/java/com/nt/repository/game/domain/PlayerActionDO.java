@@ -1,5 +1,6 @@
 package com.nt.repository.game.domain;
 
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@TableName("nt_game_player_action")
 public class PlayerActionDO extends BaseDO {
     @ApiModelProperty("用户ID")
     private Long userId;

@@ -406,7 +406,7 @@ public class AdminCommonFacade {
         }
 
         List<AdminGatherOrderListResVO> resVOS = Lists.newArrayList();
-        List<Long> userIds = Lists.transform(orderDOS, AdminGatherOrderDO::getUserId);
+        List<Long> userIds = Lists.transform(orderDOS, AdminGatherOrderDO::getFromUserId);
         List<Long> adminUserIds = orderDOS.stream().map(AdminGatherOrderDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
@@ -416,7 +416,7 @@ public class AdminCommonFacade {
             AdminGatherOrderListResVO resVO = new AdminGatherOrderListResVO();
             BeanUtils.copyProperties(orderDO, resVO);
 
-            AppUserDO appUserDO = userDOMap.get(orderDO.getUserId());
+            AppUserDO appUserDO = userDOMap.get(orderDO.getFromUserId());
             if (Objects.nonNull(appUserDO)) {
                 resVO.setUserTelegramId(appUserDO.getTelegramUserId());
                 resVO.setName(appUserDO.getName());
@@ -426,7 +426,7 @@ public class AdminCommonFacade {
             resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
 
             ChainUserWalletDO chainUserWalletDO = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ?
-                    ercWalletMap.get(orderDO.getUserId()) : trcWalletMap.get(orderDO.getUserId());
+                    ercWalletMap.get(orderDO.getFromUserId()) : trcWalletMap.get(orderDO.getFromUserId());
             resVO.setBalance(chainUserWalletDO.getAmount());
 
             resVOS.add(resVO);

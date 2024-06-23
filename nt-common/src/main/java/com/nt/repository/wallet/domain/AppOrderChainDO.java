@@ -32,7 +32,6 @@ public class AppOrderChainDO extends BaseDO {
     @ApiModelProperty("目标地址")
     private String toAddr;
 
-    // TODO: Artist需要适配
     @ApiModelProperty("订单金额")
     private BigDecimal amount;
 

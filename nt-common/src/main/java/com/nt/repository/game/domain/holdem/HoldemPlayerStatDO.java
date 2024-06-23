@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_holdem_player_stat")
+@TableName("nt_game_holdem_player_stat")
 public class HoldemPlayerStatDO extends BaseDO {
 
     @ApiModelProperty("玩家ID")

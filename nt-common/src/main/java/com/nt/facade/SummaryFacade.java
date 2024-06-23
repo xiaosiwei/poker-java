@@ -64,7 +64,7 @@ public class SummaryFacade {
 
         // 充值相关
         // 美元入金
-        result.setTotalDepositUSDT(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.USDT_CHARGE, userId, start, end));
+        result.setTotalDepositUsdt(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.USDT_CHARGE, userId, start, end));
         // 金币兑入
         result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.USDT_2_COIN_4_C, userId, start, end));
         // 美元兑入
@@ -87,18 +87,18 @@ public class SummaryFacade {
 
         // 游戏汇总 (美元)
         // 游戏场次
-        result.setTotalGameCountUSDT(gameRepository.countByTime(adminUserId, userId, WalletTypeEnum.USDT, start, end));
+        result.setTotalGameCountUsdt(gameRepository.countByTime(adminUserId, userId, WalletTypeEnum.USDT, start, end));
         // 下注总额
-        result.setTotalBetAmountUSDT(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.USDT, start, end));
+        result.setTotalBetAmountUsdt(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.USDT, start, end));
         // TODO：保险总收入
         // 直推分红
-        result.setTotalReferDividendAmountUSDT(appUserDividendDayRepository.calcTotalAmount(
+        result.setTotalReferDividendAmountUsdt(appUserDividendDayRepository.calcTotalAmount(
                 adminUserId, userId, UserTypeEnum.NORMAL, WalletTypeEnum.USDT, LocalDate.now()));
         // 代理分红
-        result.setTotalAgentDividendAmountUSDT(appUserDividendDayRepository.calcTotalAmount(
+        result.setTotalAgentDividendAmountUsdt(appUserDividendDayRepository.calcTotalAmount(
                 adminUserId, userId, UserTypeEnum.AGENT, WalletTypeEnum.USDT, LocalDate.now()));
         // 总抽水收入
-        result.setTotalDividendAmountUSDT(result.getTotalReferDividendAmountCoin().add(result.getTotalAgentDividendAmountCoin()));
+        result.setTotalDividendAmountUsdt(result.getTotalReferDividendAmountCoin().add(result.getTotalAgentDividendAmountCoin()));
 
         return result;
     }
@@ -152,12 +152,12 @@ public class SummaryFacade {
         for (AdminSummaryDO summaryDO : summaryDOS) {
             result.setTotalMemberCount(result.getTotalMemberCount() + summaryDO.getTotalMemberCount());
             result.setNewMemberCount(result.getNewMemberCount() + summaryDO.getNewMemberCount());
-            result.setTotalDepositUSDT(result.getTotalDepositUSDT().add(summaryDO.getTotalDepositUSDT()));
+            result.setTotalDepositUsdt(result.getTotalDepositUsdt().add(summaryDO.getTotalDepositUsdt()));
             result.setTotalCoinExchange(result.getTotalCoinExchange().add(summaryDO.getTotalCoinExchange()));
-            result.setTotalUSDTExchange(result.getTotalUSDTExchange().add(summaryDO.getTotalUSDTExchange()));
-            result.setTotalUSDTWithdraw(result.getTotalUSDTWithdraw().add(summaryDO.getTotalUSDTWithdraw()));
+            result.setTotalUsdtExchange(result.getTotalUsdtExchange().add(summaryDO.getTotalUsdtExchange()));
+            result.setTotalUsdtWithdraw(result.getTotalUsdtWithdraw().add(summaryDO.getTotalUsdtWithdraw()));
             result.setTotalFeeWithdraw(result.getTotalFeeWithdraw().add(summaryDO.getTotalFeeWithdraw()));
-            result.setTotalUSDTPayment(result.getTotalUSDTPayment().add(summaryDO.getTotalUSDTPayment()));
+            result.setTotalUsdtPayment(result.getTotalUsdtPayment().add(summaryDO.getTotalUsdtPayment()));
 
             result.setTotalGameCountCoin(result.getTotalGameCountCoin() + summaryDO.getTotalGameCountCoin());
             result.setTotalBetAmountCoin(result.getTotalBetAmountCoin().add(summaryDO.getTotalBetAmountCoin()));
@@ -166,12 +166,12 @@ public class SummaryFacade {
             result.setTotalReferDividendAmountCoin(result.getTotalReferDividendAmountCoin().add(summaryDO.getTotalReferDividendAmountCoin()));
             result.setTotalAgentDividendAmountCoin(result.getTotalAgentDividendAmountCoin().add(summaryDO.getTotalAgentDividendAmountCoin()));
 
-            result.setTotalGameCountUSDT(result.getTotalGameCountUSDT() + summaryDO.getTotalGameCountUSDT());
-            result.setTotalBetAmountUSDT(result.getTotalBetAmountUSDT().add(summaryDO.getTotalBetAmountUSDT()));
-            result.setInsuranceProfitUSDT(result.getInsuranceProfitUSDT().add(summaryDO.getInsuranceProfitUSDT()));
-            result.setTotalDividendAmountUSDT(result.getTotalDividendAmountUSDT().add(summaryDO.getTotalDividendAmountUSDT()));
-            result.setTotalReferDividendAmountUSDT(result.getTotalReferDividendAmountUSDT().add(summaryDO.getTotalReferDividendAmountUSDT()));
-            result.setTotalAgentDividendAmountUSDT(result.getTotalAgentDividendAmountUSDT().add(summaryDO.getTotalAgentDividendAmountUSDT()));
+            result.setTotalGameCountUsdt(result.getTotalGameCountUsdt() + summaryDO.getTotalGameCountUsdt());
+            result.setTotalBetAmountUsdt(result.getTotalBetAmountUsdt().add(summaryDO.getTotalBetAmountUsdt()));
+            result.setInsuranceProfitUsdt(result.getInsuranceProfitUsdt().add(summaryDO.getInsuranceProfitUsdt()));
+            result.setTotalDividendAmountUsdt(result.getTotalDividendAmountUsdt().add(summaryDO.getTotalDividendAmountUsdt()));
+            result.setTotalReferDividendAmountUsdt(result.getTotalReferDividendAmountUsdt().add(summaryDO.getTotalReferDividendAmountUsdt()));
+            result.setTotalAgentDividendAmountUsdt(result.getTotalAgentDividendAmountUsdt().add(summaryDO.getTotalAgentDividendAmountUsdt()));
         }
 
         return result;

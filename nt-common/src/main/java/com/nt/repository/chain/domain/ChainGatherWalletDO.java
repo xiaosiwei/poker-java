@@ -17,9 +17,6 @@ import java.math.BigDecimal;
 @TableName("nt_chain_gather_wallet")
 public class ChainGatherWalletDO extends BaseDO {
 
-    @ApiModelProperty("用户ID")
-    private Long userId;
-
     @ApiModelProperty("协议")
     private Integer protocol;
 

@@ -9,7 +9,6 @@ import java.util.Arrays;
 public enum GameStatus {
     CLOSE(0, "游戏结束"),
     RUNNING(1, "游戏进行"),
-    DIVIDED(2, "已抽水"),
     ;
     private Integer code;
 

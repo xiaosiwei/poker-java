@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_rule_holdem")
+@TableName("nt_game_holdem_table_rule")
 public class HoldemTableRuleDO extends BaseDO {
     @ApiModelProperty("房间类型")
     private Integer roomType;

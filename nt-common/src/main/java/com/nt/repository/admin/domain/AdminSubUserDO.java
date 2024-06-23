@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_admin_user")
+@TableName("nt_admin_sub_user")
 public class AdminSubUserDO extends BaseDO {
 
     @ApiModelProperty("用户名称")

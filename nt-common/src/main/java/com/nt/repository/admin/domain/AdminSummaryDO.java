@@ -25,19 +25,19 @@ public class AdminSummaryDO extends BaseDO {
 
     // 充值统计
     @ApiModelProperty("美元入金")
-    private BigDecimal totalDepositUSDT = BigDecimal.ZERO;
+    private BigDecimal totalDepositUsdt = BigDecimal.ZERO;
     @ApiModelProperty("金币兑入")
     private BigDecimal totalCoinExchange = BigDecimal.ZERO;
     @ApiModelProperty("美元兑入")
-    private BigDecimal totalUSDTExchange = BigDecimal.ZERO;
+    private BigDecimal totalUsdtExchange = BigDecimal.ZERO;
 
     // 提现统计
     @ApiModelProperty("美元提现")
-    private BigDecimal totalUSDTWithdraw = BigDecimal.ZERO;
+    private BigDecimal totalUsdtWithdraw = BigDecimal.ZERO;
     @ApiModelProperty("提现手续费收入")
     private BigDecimal totalFeeWithdraw = BigDecimal.ZERO;
     @ApiModelProperty("美元打款")
-    private BigDecimal totalUSDTPayment = BigDecimal.ZERO;
+    private BigDecimal totalUsdtPayment = BigDecimal.ZERO;
 
     // 游戏金币汇总
     @ApiModelProperty("游戏总场次")
@@ -55,17 +55,17 @@ public class AdminSummaryDO extends BaseDO {
 
     // 游戏美元汇总
     @ApiModelProperty("游戏总场次")
-    private Long totalGameCountUSDT = 0L;
+    private Long totalGameCountUsdt = 0L;
     @ApiModelProperty("下注总金额")
-    private BigDecimal totalBetAmountUSDT = BigDecimal.ZERO;
+    private BigDecimal totalBetAmountUsdt = BigDecimal.ZERO;
     @ApiModelProperty("保险总收入(可能为负)")
-    private BigDecimal insuranceProfitUSDT = BigDecimal.ZERO;
+    private BigDecimal insuranceProfitUsdt = BigDecimal.ZERO;
     @ApiModelProperty("抽水收入")
-    private BigDecimal totalDividendAmountUSDT = BigDecimal.ZERO;
+    private BigDecimal totalDividendAmountUsdt = BigDecimal.ZERO;
     @ApiModelProperty("直推分红")
-    private BigDecimal totalReferDividendAmountUSDT = BigDecimal.ZERO;
+    private BigDecimal totalReferDividendAmountUsdt = BigDecimal.ZERO;
     @ApiModelProperty("代理分红")
-    private BigDecimal totalAgentDividendAmountUSDT = BigDecimal.ZERO;
+    private BigDecimal totalAgentDividendAmountUsdt = BigDecimal.ZERO;
 
     @ApiModelProperty("统计日期")
     private LocalDate summaryDay;
