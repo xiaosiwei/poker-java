@@ -23,14 +23,14 @@ import javax.servlet.http.HttpServletResponse;
  **/
 
 @Slf4j
-@Aspect
-@Component
+//@Aspect
+//@Component
 public class RequestLogAspect {
 
     /**
      * 定义切点
      */
-    @Pointcut("execution(* com.wy.fzg.wy.controller..*(..))")
+//    @Pointcut("execution(* com.wy.fzg.wy.controller..*(..))")
     public void requestServer() {
     }
 

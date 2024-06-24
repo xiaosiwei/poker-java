@@ -26,11 +26,11 @@ logging:
 knife4j:
   enable: true
   openapi:
-    title: 剑来接口文档
-    description: "Sword Sword Sword!!!"
-    email: jianlai@bnbchain.com
+    title: newtoken接口文档
+    description: "newtoken!!!"
+    email: newtoken@newtoken.com
     concat: Sword
-    url: https://docs.jianlai.com
+    url: https://docs.newtoken.com
     version: v1.0.0
     license: Apache 2.0
     license-url: https://stackoverflow.com/

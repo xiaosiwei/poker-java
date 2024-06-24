@@ -23,18 +23,18 @@ import javax.servlet.http.HttpServletResponse;
  **/
 
 @Slf4j
-@Aspect
-@Component
+//@Aspect
+//@Component
 public class RequestLogAspect {
 
     /**
      * 定义切点
      */
-    @Pointcut("execution(* com.wy.fzg.wy.controller..*(..))")
+//    @Pointcut("execution(* com.wy.fzg.wy.controller..*(..))")
     public void requestServer() {
     }
 
-    @Around("requestServer()")
+//    @Around("requestServer()")
     public Object doAround(ProceedingJoinPoint pjp) throws Throwable {
         //记录请求开始执行时间：
         long beginTime = System.currentTimeMillis();
