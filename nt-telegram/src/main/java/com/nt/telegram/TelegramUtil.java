@@ -36,8 +36,8 @@ public class TelegramUtil {
             buttonInfo.forEach((k, v) -> {
                 row.add(InlineKeyboardButton.builder()
                         .text(k)
-                        .url(v)
-                        .webApp(WebAppInfo.builder().url(v).build()).build());
+                        .url(v).build());
+//                        .webApp(WebAppInfo.builder().url(v).build()).build());
             });
             rowsInline.add(row);
         }
