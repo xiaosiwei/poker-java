@@ -8,7 +8,7 @@ import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.OrderChainBO;
 import com.nt.repository.wallet.AppOrderChainRepository;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppOrderService;
 import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
@@ -46,7 +46,7 @@ public class AppOrderServiceImpl implements AppOrderService {
     @Override
     public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
                             Object bizObj, OrderChainStatusEnum status, BigDecimal amount, BigDecimal fee, ProtocolTypeEnum protocolType) {
-        AppOrderChainDO orderChainDO = new AppOrderChainDO();
+        ChainChainOrderDO orderChainDO = new ChainChainOrderDO();
         orderChainDO.setAdminUserId(adminUserId);
         orderChainDO.setOrderNo(SimpleSnowflake.nextId());
         orderChainDO.setFromAddr(fromAddr);
@@ -82,7 +82,7 @@ public class AppOrderServiceImpl implements AppOrderService {
 
     @Override
     public boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status, String remark) {
-        AppOrderChainDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
+        ChainChainOrderDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
         if (null == orderChainDO) {
             throw new RuntimeException("invalid order no!!!");
         }
@@ -114,7 +114,7 @@ public class AppOrderServiceImpl implements AppOrderService {
      */
     @Override
     public OrderChainStatusEnum getOrderStatus(Long orderNo) {
-        AppOrderChainDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
+        ChainChainOrderDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
         if (null == orderChainDO) {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ORDER);
         }
@@ -131,12 +131,12 @@ public class AppOrderServiceImpl implements AppOrderService {
     }
 
     @Override
-    public AppOrderChainDO getById(Long orderChainId) {
+    public ChainChainOrderDO getById(Long orderChainId) {
         return appOrderChainRepository.getById(orderChainId);
     }
 
     @Override
-    public AppOrderChainDO getByOrderNo(Long orderNo) {
+    public ChainChainOrderDO getByOrderNo(Long orderNo) {
         return appOrderChainRepository.getByOrderNo(orderNo);
     }
 
@@ -146,12 +146,12 @@ public class AppOrderServiceImpl implements AppOrderService {
     }
 
     @Override
-    public List<AppOrderChainDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
+    public List<ChainChainOrderDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
         return appOrderChainRepository.listByUserIdAndType(userId, chainType.getCode(), status == null ? null : status.getCode(), limit);
     }
 
     @Override
-    public List<AppOrderChainDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
+    public List<ChainChainOrderDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit) {
         return appOrderChainRepository.listByToAddrAndType(toAddr, chainType.getCode(), status == null ? null : status.getCode(), limit);
     }
 

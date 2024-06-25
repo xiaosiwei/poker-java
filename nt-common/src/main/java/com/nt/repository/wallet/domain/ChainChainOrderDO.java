@@ -14,8 +14,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_app_order_chain")
-public class AppOrderChainDO extends BaseDO {
+@TableName("nt_chain_order")
+public class ChainChainOrderDO extends BaseDO {
 
     @ApiModelProperty("订单号")
     private Long orderNo;

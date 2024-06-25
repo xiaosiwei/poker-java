@@ -9,7 +9,7 @@ import com.nt.model.bo.ChargeUsdtOrderBO;
 import com.nt.model.bo.UsdtTransferEventBO;
 import com.nt.repository.wallet.AppUserWalletChargeRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.chain.domain.ChainEventLogDO;
 import com.nt.service.ChainUserWalletService;
 import com.nt.service.AppConfigService;
@@ -86,11 +86,11 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
     @Override
     protected boolean consume(ChainEventLogDO values) {
         UsdtTransferEventBO eventBO = JSON.parseObject(values.getContent(), UsdtTransferEventBO.class);
-        List<AppOrderChainDO> orderChainDOList = appOrderService.listByToAddrAndType(eventBO.getTo(), OrderChainType.CHARGE_USDT, OrderChainStatusEnum.WAIT_PAY, 100);
+        List<ChainChainOrderDO> orderChainDOList = appOrderService.listByToAddrAndType(eventBO.getTo(), OrderChainType.CHARGE_USDT, OrderChainStatusEnum.WAIT_PAY, 100);
         //处理订单状态
         boolean success = false;
         if (CollectionUtils.isNotEmpty(orderChainDOList)) {
-            for (AppOrderChainDO orderChainDO : orderChainDOList) {
+            for (ChainChainOrderDO orderChainDO : orderChainDOList) {
                 ChargeUsdtOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), ChargeUsdtOrderBO.class);
                 if (orderBO.getAmount().compareTo(eventBO.getAmount()) == 0) { //金额相同
                     //更新订单状态为完成

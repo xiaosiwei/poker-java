@@ -3,8 +3,7 @@ package com.nt.components.order.handler;
 import com.nt.common.enums.*;
 import com.nt.components.Erc20Request;
 import com.nt.components.TronRequest;
-import com.nt.repository.chain.domain.ChainUserWalletDO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
 import com.nt.service.ChainUserWalletService;
@@ -13,7 +12,6 @@ import org.apache.logging.log4j.ThreadContext;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -40,22 +38,22 @@ public abstract class OrderHandler {
     /**
      * 执行提交订单，仅处理订单状态为：待提交
      */
-    protected abstract boolean doSubmit(AppOrderChainDO orderChainDO);
+    protected abstract boolean doSubmit(ChainChainOrderDO orderChainDO);
 
     /**
      * 执行初始化订单，仅处理订单状态为：待确认状态
      */
-    protected abstract OrderChainStatusEnum checkOrder(AppOrderChainDO orderChainDO);
+    protected abstract OrderChainStatusEnum checkOrder(ChainChainOrderDO orderChainDO);
 
     /**
      * 区块订单执行失败时触发
      */
-    protected abstract void afterFail(AppOrderChainDO orderChainDO);
+    protected abstract void afterFail(ChainChainOrderDO orderChainDO);
 
     /**
      * 区块订单执行成功时触发
      */
-    protected abstract void afterSuccess(AppOrderChainDO orderChainDO);
+    protected abstract void afterSuccess(ChainChainOrderDO orderChainDO);
 
     /**
      * 支持的订单类型
@@ -65,7 +63,7 @@ public abstract class OrderHandler {
     public abstract List<OrderChainType> support();
 
     @Transactional(rollbackFor = Throwable.class)
-    public void doOrder(AppOrderChainDO orderChainDO) {
+    public void doOrder(ChainChainOrderDO orderChainDO) {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (OrderChainStatusEnum.WAIT_SUBMIT.getCode().equals(orderChainDO.getStatus())) {
             this.doSubmit(orderChainDO);

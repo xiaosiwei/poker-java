@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_admin_withdraw_config")
+@TableName("nt_admin_charge_config")
 @ApiModel(value = "AdminChargeConfigDO", description = "充值配置信息")
 public class AdminChargeConfigDO extends BaseDO {
     @ApiModelProperty("是否开启TRC20")

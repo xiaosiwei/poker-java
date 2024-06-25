@@ -24,7 +24,7 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppOrderChainRepository;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.utils.AssertUtils;
@@ -248,7 +248,7 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public PageResponseVO<AdminMemberOrderChainResVO> getMemberOrderChainList(
+    public PageResponseVO<AdminMemberChainOrderResVO> getMemberOrderChainList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberOrderChainListRequestVO> request, Integer orderChainType) {
         paramValidate(request);
         authValidate(tokenDTO, request.getParam());
@@ -256,26 +256,26 @@ public class AdminCommonFacade {
         AdminMemberOrderChainListRequestVO param = request.getParam();
         Long queryUserId = queryUserId(param);
 
-        AppOrderChainQueryParam queryParam = new AppOrderChainQueryParam();
+        AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
         BeanUtils.copyProperties(request, queryParam);
         queryParam.setUserId(queryUserId);
         queryParam.setOrderType(orderChainType);
-        IPage<AppOrderChainDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
-        List<AppOrderChainDO> orderChainDOS = orderChainDOIPage.getRecords();
+        IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
+        List<ChainChainOrderDO> orderChainDOS = orderChainDOIPage.getRecords();
 
-        PageResponseVO<AdminMemberOrderChainResVO> result = new PageResponseVO<>();
+        PageResponseVO<AdminMemberChainOrderResVO> result = new PageResponseVO<>();
         result.setTotal(orderChainDOIPage.getTotal());
         if (CollectionUtils.isEmpty(orderChainDOS)) {
             return result;
         }
 
-        List<AdminMemberOrderChainResVO> resultRecords = Lists.newArrayList();
-        List<Long> userIds = orderChainDOS.stream().map(AppOrderChainDO::getUserId).distinct().collect(Collectors.toList());
-        List<Long> adminUserIds = orderChainDOS.stream().map(AppOrderChainDO::getAdminUserId).distinct().collect(Collectors.toList());
+        List<AdminMemberChainOrderResVO> resultRecords = Lists.newArrayList();
+        List<Long> userIds = orderChainDOS.stream().map(ChainChainOrderDO::getUserId).distinct().collect(Collectors.toList());
+        List<Long> adminUserIds = orderChainDOS.stream().map(ChainChainOrderDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
-        for (AppOrderChainDO orderChainDO : orderChainDOS) {
-            AdminMemberOrderChainResVO resVO = new AdminMemberOrderChainResVO();
+        for (ChainChainOrderDO orderChainDO : orderChainDOS) {
+            AdminMemberChainOrderResVO resVO = new AdminMemberChainOrderResVO();
             BeanUtils.copyProperties(orderChainDO, resVO);
 
             Long orderUserId = orderChainDO.getUserId();

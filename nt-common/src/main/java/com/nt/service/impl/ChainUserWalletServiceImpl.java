@@ -58,6 +58,8 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 walletDO.setPrivateKey(ercWallet.getPrivateKey());
                 walletDO.setProtocol(protocolType.getCode());
                 walletDO.setAmount(BigDecimal.ZERO);
+                walletDO.setGasAmount(BigDecimal.ZERO);
+                walletDO.setGatherStatus(GatherStatusEnum.NONE.getCode());
                 chargeWalletRepository.save(walletDO);
             } else {
                 try {
@@ -71,6 +73,8 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     walletDO.setPrivateKey(wallet.getPrivateKey());
                     walletDO.setProtocol(protocolType.getCode());
                     walletDO.setAmount(BigDecimal.ZERO);
+                    walletDO.setGasAmount(BigDecimal.ZERO);
+                    walletDO.setGatherStatus(GatherStatusEnum.NONE.getCode());
                     chargeWalletRepository.save(walletDO);
                 } catch (Throwable t) {
                     log.error("钱包生成异常", t);
