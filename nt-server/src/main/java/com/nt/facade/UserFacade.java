@@ -4,6 +4,7 @@ import com.nt.common.cache.AuthCache;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.common.filter.AuthInterceptor;
 import com.nt.model.req.ChangeLanguageReqVO;
 import com.nt.model.req.ChangePayPwdReqVO;
 import com.nt.model.req.SetPayPwdReqVO;
@@ -13,6 +14,7 @@ import com.nt.service.AppUserService;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.PasswordEncryptor;
 import com.nt.utils.RandomCodeUtils;
+import com.nt.utils.ServletUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.units.qual.A;
@@ -57,6 +59,7 @@ public class UserFacade {
         String token = RandomCodeUtils.genCode(32);
         userDO.setToken(token);
         authCache.put(token, userDO);
+        ServletUtils.setUserLogin(userDO);
         // 尝试清理过期的缓存
         AsyncUtils.execute(() -> authCache.clearExpireKey());
         return token;

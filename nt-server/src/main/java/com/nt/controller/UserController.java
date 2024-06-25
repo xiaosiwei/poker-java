@@ -1,7 +1,7 @@
 package com.nt.controller;
 
 import com.nt.common.enums.TelegramLanguageTypeEnum;
-import com.nt.common.response.RespModel;
+import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
 import com.nt.model.req.*;
 import com.nt.model.res.UserInfoVO;
@@ -46,14 +46,16 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public String loginByTgId(@PathVariable String username, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
+    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
         this.checkData(username, reqVO); //参数校验
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(reqVO.getId());
-        return userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
+        userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
+        return this.currentInfo();
     }
 
     @PostMapping("/current/info")
     @ApiOperation(value = "获取当前用户信息")
+    @AuthRequired
     public UserInfoVO currentInfo() {
         AppUserDO userDO = ServletUtils.getUserLogin();
         //密码、私钥不返回
@@ -68,12 +70,14 @@ public class UserController {
 
     @PostMapping("/change/language")
     @ApiOperation(value = "修改系统语言")
+    @AuthRequired
     public void changeLanguage(@RequestBody ChangeLanguageReqVO reqVO) {
         userFacade.changeLanguage(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/change/sex")
     @ApiOperation(value = "修改性别")
+    @AuthRequired
     public void changeSex(@RequestBody ChangeSexReqVO reqVO) {
         userFacade.changeSex(ServletUtils.getUserLogin(), reqVO.getSex());
     }
@@ -86,18 +90,21 @@ public class UserController {
 
     @PostMapping("/set/payPwd")
     @ApiOperation(value = "设置支付密码")
+    @AuthRequired
     public void setPayPwd(@RequestBody SetPayPwdReqVO reqVO) {
         userFacade.setPayPwd(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/check/payPwd")
     @ApiOperation(value = "校验支付密码")
+    @AuthRequired
     public Boolean checkPayPwd(@RequestBody SetPayPwdReqVO reqVO) {
         return userFacade.checkPayPwd(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/is/set/payPwd")
     @ApiOperation(value = "是否设置支付密码")
+    @AuthRequired
     public Boolean isSetPayPwd() {
         return userFacade.isSetPayPwd(ServletUtils.getUserLogin());
     }
