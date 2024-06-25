@@ -37,7 +37,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
     private static final Map<String, Integer> homeMsgIdMap = new ConcurrentHashMap<>();
 
-    private static final String APP_URL = "https://0-9.digital?botUsername=%s&invitedCode=%s";
+    private static final String APP_URL = "https://www.swordsartist001.digital";
 
     @Resource
     private AppTelegramService telegramService;
@@ -85,7 +85,7 @@ public class StartCommandHandler extends ITelegramHandler {
     public Message sendHomeMessag(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
         try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
             Map<String, String> row = Maps.newLinkedHashMap();
-            row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername(), invitedCode));
+            row.put(TelegramTextEnum.BEGIN_APP.getText(language), APP_URL);
             SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
                     .chatId(TelegramUtil.getChatId(update))
