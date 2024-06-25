@@ -14,7 +14,6 @@ import com.nt.telegram.handler.ITelegramHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
@@ -70,7 +69,7 @@ public class StartCommandHandler extends ITelegramHandler {
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, nick, invitedCode);
-        Message message = telegramBotSender.execute(buildHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode));
+        Message message = sendHomeMessag(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
         //删除旧的消息
         Integer preHomeMsgId = getHomeMsg(update);
         if (null != preHomeMsgId) { //删除旧的HOME
@@ -83,7 +82,7 @@ public class StartCommandHandler extends ITelegramHandler {
         this.saveHomeMsg(getChatId(update), message);
     }
 
-    public SendPhoto buildHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
+    public Message sendHomeMessag(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
         try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername(), invitedCode));
@@ -93,8 +92,8 @@ public class StartCommandHandler extends ITelegramHandler {
                     .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
                     .build();
             log.info("构建开始消息，开始消息内容为:{}", JSON.toJSONString(sendPhoto));
-            return sendPhoto;
-        } catch (IOException e) {
+            return telegramBotSender.execute(sendPhoto);
+        } catch (Throwable e) {
             log.error("消息组装异常", e);
             throw new RuntimeException(e);
         }
