@@ -1,5 +1,6 @@
 package com.nt.telegram.handler.main;
 
+import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.TelegramTextEnum;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
@@ -86,11 +87,13 @@ public class StartCommandHandler extends ITelegramHandler {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername(), invitedCode));
             ClassPathResource resource = new ClassPathResource("newtoken.jpg");
-            return SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
+            SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
-                    .chatId(null == update ? "6890047081" : TelegramUtil.getChatId(update))
+                    .chatId(TelegramUtil.getChatId(update))
                     .photo(new InputFile(resource.getFile()))
                     .build();
+            log.info("构建开始消息，开始消息内容为:{}", JSON.toJSONString(sendPhoto));
+            return sendPhoto;
         } catch (IOException e) {
             log.error("消息组装异常", e);
             throw new RuntimeException(e);

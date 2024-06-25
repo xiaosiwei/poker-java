@@ -23,8 +23,8 @@ import java.util.Map;
 import static com.nt.telegram.TelegramUtil.*;
 
 @Slf4j
-@Component
-@Order(2)
+//@Component
+//@Order(2)
 class LanguageHandler extends ITelegramHandler {
 
     @Resource
