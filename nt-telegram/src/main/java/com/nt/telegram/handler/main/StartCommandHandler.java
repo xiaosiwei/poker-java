@@ -25,6 +25,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -83,14 +84,13 @@ public class StartCommandHandler extends ITelegramHandler {
     }
 
     public SendPhoto buildHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
-        try {
+        try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername(), invitedCode));
-            ClassPathResource resource = new ClassPathResource("newtoken.jpg");
             SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
                     .chatId(TelegramUtil.getChatId(update))
-                    .photo(new InputFile(resource.getFile()))
+                    .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
                     .build();
             log.info("构建开始消息，开始消息内容为:{}", JSON.toJSONString(sendPhoto));
             return sendPhoto;
