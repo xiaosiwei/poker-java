@@ -3,7 +3,6 @@ package com.nt.repository.game.domain;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.common.enums.game.TableScale;
 import com.nt.repository.base.BaseDO;
-import io.github.classgraph.utils.LogNode;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,6 +23,7 @@ public class TableRuleDO extends BaseDO {
     /**
      * 桌子ID
      */
+    // TODO: 这个字段可以去掉 @artist
     @ApiModelProperty("桌子ID")
     private Long tableId;
     /**
@@ -39,7 +39,7 @@ public class TableRuleDO extends BaseDO {
      * @see TableScale
      */
     @ApiModelProperty("游戏规模类型")
-    private Integer gameScale;
+    private Integer tableScale;
     @ApiModelProperty("桌子人数限制")
     private Integer tablePlayerNumLimit;
     /**
@@ -51,6 +51,9 @@ public class TableRuleDO extends BaseDO {
     @ApiModelProperty("最大单次带入")
     private BigDecimal maxBuyInAmount;
 
+    /**
+     * @see com.nt.model.bo.game.holdem.HoldemTableRuleBO
+     */
     @ApiModelProperty("业务数据")
     private String bizValue;
 

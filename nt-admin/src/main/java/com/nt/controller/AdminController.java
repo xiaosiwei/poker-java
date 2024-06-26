@@ -8,10 +8,11 @@ import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.SummaryFacade;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
+import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AdminMemberBalanceListResVO;
+import com.nt.model.res.admin.AdminMemberChainOrderResVO;
 import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminMemberOrderChainResVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
@@ -78,17 +79,35 @@ public class AdminController {
     @PostMapping("/member/withdraw/list")
     @ApiOperation(value = "会员提现列表")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public PageResponseVO<AdminMemberOrderChainResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+    public PageResponseVO<AdminMemberChainOrderResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.WITHDRAW_USDT.code());
     }
 
     @PostMapping("/member/charge/list")
     @ApiOperation(value = "会员充值列表")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public PageResponseVO<AdminMemberOrderChainResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+    public PageResponseVO<AdminMemberChainOrderResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
     }
 
+    @PostMapping("/game/rule/holdem/create")
+    @ApiOperation(value = "创建德州规则模板")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean createHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
+        return adminFacade.createHoldemTableRuleTemplate(request);
+    }
 
+    @PostMapping("/game/rule/holdem/update")
+    @ApiOperation(value = "更新德州规则模板 (状态更新也在这里)")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
+        return adminFacade.updateHoldemTableRuleTemplate(request);
+    }
 
+    @PostMapping("/game/rule/holdem/list")
+    @ApiOperation(value = "德州规则模板列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+        return adminCommonFacade.getHoldemTableRuleTemplateList(request);
+    }
 }

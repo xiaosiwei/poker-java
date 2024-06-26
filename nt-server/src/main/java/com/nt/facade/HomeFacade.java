@@ -75,7 +75,7 @@ public class HomeFacade {
 
         List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(tableDOList.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
         if (null != reqVO.getGameScale()) {
-            ruleDOList = ruleDOList.stream().filter(rule -> reqVO.getGameScale().equals(rule.getGameScale()))
+            ruleDOList = ruleDOList.stream().filter(rule -> reqVO.getGameScale().equals(rule.getTableScale()))
                     .collect(Collectors.toList());
         }
 

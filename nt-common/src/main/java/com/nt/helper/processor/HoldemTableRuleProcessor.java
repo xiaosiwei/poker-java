@@ -11,7 +11,6 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
 import com.nt.utils.TableUtils;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;

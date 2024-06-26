@@ -7,7 +7,6 @@ import com.nt.model.res.Holdem.HoldemStatListResVO;
 import com.nt.model.res.Holdem.HoldemStatPreviewResVO;
 import com.nt.model.res.Holdem.HoldemStatResVO;
 import com.nt.repository.game.HoldemPlayerStatRepository;
-import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.TableDO;
@@ -103,7 +102,7 @@ public class StatFacade {
                 listResVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
                 listResVO.setBigBlindAmount(tableRuleBO.getBigBlindAmount());
                 listResVO.setAnte(tableRuleBO.getAnte());
-                listResVO.setGameScale(ruleDO.getGameScale());
+                listResVO.setGameScale(ruleDO.getTableScale());
             }
             listResVOS.add(listResVO);
         }
