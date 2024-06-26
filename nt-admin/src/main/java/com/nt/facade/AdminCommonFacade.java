@@ -11,6 +11,7 @@ import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
+import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.repository.admin.AdminGatherOrderRepository;
@@ -19,6 +20,8 @@ import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.repository.game.HoldemTableRuleTemplateRepository;
+import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppOrderChainRepository;
@@ -62,6 +65,8 @@ public class AdminCommonFacade {
     private AppOrderChainRepository appOrderChainRepository;
     @Resource
     private AdminGatherOrderRepository adminGatherOrderRepository;
+    @Resource
+    private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -433,6 +438,31 @@ public class AdminCommonFacade {
         }
 
         result.setRecords(resVOS);
+        return result;
+    }
+
+    public PageResponseVO<HoldemTableRuleResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+        paramValidate(request);
+
+        HoldemTableRuleTemplateQueryParam param = new HoldemTableRuleTemplateQueryParam();
+        param.setTableType(request.getParam().getTableType());
+        param.setTableScale(request.getParam().getTableScale());
+        param.setWalletType(request.getParam().getWalletType());
+        IPage<HoldemTableRuleTemplateDO> templateDOIPage = holdemTableRuleTemplateRepository.pageByParam(param, request.getPage(), request.getPageSize());
+
+        PageResponseVO<HoldemTableRuleResVO> result = new PageResponseVO<>();
+        result.setTotal(templateDOIPage.getTotal());
+        List<HoldemTableRuleTemplateDO> templateDOS = templateDOIPage.getRecords();
+        if (CollectionUtils.isEmpty(templateDOS)) {
+            return result;
+        }
+
+        result.setRecords(templateDOS.stream().map(o -> {
+            HoldemTableRuleResVO resVO = new HoldemTableRuleResVO();
+            BeanUtils.copyProperties(o, resVO);
+            return resVO;
+        }).collect(Collectors.toList()));
+
         return result;
     }
 }

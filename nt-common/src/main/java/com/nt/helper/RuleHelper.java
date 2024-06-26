@@ -32,7 +32,7 @@ public class RuleHelper {
         TableRuleDO tableRuleDO = new TableRuleDO();
         tableRuleDO.setAdminUserId(tableRuleDO.getAdminUserId());
         tableRuleDO.setTableId(tableDO.getId());
-        tableRuleDO.setGameScale(tableRuleDO.getGameScale());
+        tableRuleDO.setTableScale(tableRuleDO.getTableScale());
         tableRuleDO.setRoomType(tableRuleDO.getRoomType());
         tableRuleDO.setTablePlayerNumLimit(tableRuleReqVO.getTablePlayerNumLimit());
         tableRuleDO.setMinBuyInAmount(tableRuleReqVO.getMinBuyInAmount());
