@@ -13,9 +13,9 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppConfigService;
 import com.nt.service.ChainUserWalletService;
 import com.nt.utils.NtWalletUtils;
-import com.nt.utils.TronWalletGenerator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.tron.trident.core.key.KeyPair;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -63,14 +63,14 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 chargeWalletRepository.save(walletDO);
             } else {
                 try {
-                    TronWalletGenerator.TronWallet wallet = TronWalletGenerator.generateTronWallet();
+                    KeyPair keyPair = KeyPair.generate();
                     walletDO = new ChainUserWalletDO();
                     walletDO.setAdminUserId(userDO.getAdminUserId());
                     walletDO.setUserId(userId);
                     walletDO.setWalletDir("");
                     walletDO.setPassword("");
-                    walletDO.setAddr(wallet.getAddress());
-                    walletDO.setPrivateKey(wallet.getPrivateKey());
+                    walletDO.setAddr(keyPair.toBase58CheckAddress());
+                    walletDO.setPrivateKey(keyPair.toPrivateKey());
                     walletDO.setProtocol(protocolType.getCode());
                     walletDO.setAmount(BigDecimal.ZERO);
                     walletDO.setGasAmount(BigDecimal.ZERO);
