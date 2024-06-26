@@ -6,10 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.OrderChainStatusEnum;
 import com.nt.model.bo.OrderChainBO;
-import com.nt.model.query.AppOrderChainQueryParam;
+import com.nt.model.query.AppChainOrderQueryParam;
 import com.nt.repository.wallet.AppOrderChainRepository;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
-import com.nt.repository.wallet.domain.AppUserWalletLogDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.mapper.AppOrderChainMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -22,22 +21,22 @@ import java.util.Objects;
 
 @Repository
 @Slf4j
-public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper, AppOrderChainDO> implements AppOrderChainRepository {
+public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper, ChainChainOrderDO> implements AppOrderChainRepository {
 
     @Override
-    public AppOrderChainDO getByOrderNo(Long orderNo) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getOrderNo, orderNo);
+    public ChainChainOrderDO getByOrderNo(Long orderNo) {
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getOrderNo, orderNo);
         wrapper.last("LIMIT 1");
         return getOne(wrapper);
     }
 
     @Override
     public boolean updateStatusById(Long id, String transHash, Integer oldStatus, Integer newStatus, String remark) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getId, id);
-        wrapper.eq(AppOrderChainDO::getStatus, oldStatus);
-        AppOrderChainDO update = new AppOrderChainDO();
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getId, id);
+        wrapper.eq(ChainChainOrderDO::getStatus, oldStatus);
+        ChainChainOrderDO update = new ChainChainOrderDO();
         update.setStatus(newStatus);
         update.setUpdateTime(LocalDateTime.now());
         if (StringUtils.isNotBlank(remark)) {
@@ -57,72 +56,72 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
 
     @Override
     public int countProcessingByQueueId(Long queueId) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getQueueId, queueId);
-        wrapper.in(AppOrderChainDO::getStatus, Arrays.asList(OrderChainStatusEnum.WAIT_SUBMIT.getCode(),
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getQueueId, queueId);
+        wrapper.in(ChainChainOrderDO::getStatus, Arrays.asList(OrderChainStatusEnum.WAIT_SUBMIT.getCode(),
                 OrderChainStatusEnum.WAIT_CONFIRM.getCode()));
         return (int) this.count(wrapper);
     }
 
     @Override
-    public List<AppOrderChainDO> listByToAddrAndType(String toAddr, Integer type, Integer status, Integer limit) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getToAddr, toAddr);
-        wrapper.eq(AppOrderChainDO::getOrderType, type);
+    public List<ChainChainOrderDO> listByToAddrAndType(String toAddr, Integer type, Integer status, Integer limit) {
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getToAddr, toAddr);
+        wrapper.eq(ChainChainOrderDO::getOrderType, type);
         if (null != status) {
-            wrapper.eq(AppOrderChainDO::getStatus, status);
+            wrapper.eq(ChainChainOrderDO::getStatus, status);
         }
-        wrapper.orderByDesc(AppOrderChainDO::getId);
+        wrapper.orderByDesc(ChainChainOrderDO::getId);
         wrapper.last("LIMIT " + limit);
         return list(wrapper);
 
     }
 
     @Override
-    public List<AppOrderChainDO> listByUserIdAndType(Long userId, Integer type, Integer status, Integer limit) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getUserId, userId);
-        wrapper.eq(AppOrderChainDO::getOrderType, type);
+    public List<ChainChainOrderDO> listByUserIdAndType(Long userId, Integer type, Integer status, Integer limit) {
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getUserId, userId);
+        wrapper.eq(ChainChainOrderDO::getOrderType, type);
         if (null != status) {
-            wrapper.eq(AppOrderChainDO::getStatus, status);
+            wrapper.eq(ChainChainOrderDO::getStatus, status);
         }
-        wrapper.ge(AppOrderChainDO::getCreateTime, LocalDateTime.now().minusDays(3)); //只查询最近三天的数据
-        wrapper.orderByDesc(AppOrderChainDO::getId);
+        wrapper.ge(ChainChainOrderDO::getCreateTime, LocalDateTime.now().minusDays(3)); //只查询最近三天的数据
+        wrapper.orderByDesc(ChainChainOrderDO::getId);
         wrapper.last("LIMIT " + limit);
         return list(wrapper);
     }
 
     @Override
-    public IPage<AppOrderChainDO> pageByParam(AppOrderChainQueryParam param, Integer page, Integer pageSize) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = buildWrapperByParam(param);
-        IPage<AppOrderChainDO> paramPage = new Page<>(page, pageSize);
+    public IPage<ChainChainOrderDO> pageByParam(AppChainOrderQueryParam param, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = buildWrapperByParam(param);
+        IPage<ChainChainOrderDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
     }
 
     @Override
     public Long countByUserId(Long userId, Integer orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, Integer status) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(AppOrderChainDO::getUserId, userId);
-        wrapper.eq(null != orderType, AppOrderChainDO::getOrderType, orderType);
-        wrapper.ge(null != minCreateTime, AppOrderChainDO::getCreateTime, minCreateTime);
-        wrapper.le(null != maxCreateTime, AppOrderChainDO::getCreateTime, maxCreateTime);
-        wrapper.eq(null != status, AppOrderChainDO::getStatus, status);
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChainChainOrderDO::getUserId, userId);
+        wrapper.eq(null != orderType, ChainChainOrderDO::getOrderType, orderType);
+        wrapper.ge(null != minCreateTime, ChainChainOrderDO::getCreateTime, minCreateTime);
+        wrapper.le(null != maxCreateTime, ChainChainOrderDO::getCreateTime, maxCreateTime);
+        wrapper.eq(null != status, ChainChainOrderDO::getStatus, status);
         return count(wrapper);
     }
 
-    private LambdaQueryWrapper<AppOrderChainDO> buildWrapperByParam(AppOrderChainQueryParam param) {
-        LambdaQueryWrapper<AppOrderChainDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Objects.nonNull(param.getOrderNo()), AppOrderChainDO::getOrderNo, param.getOrderNo());
-        wrapper.eq(Objects.nonNull(param.getAdminUserId()), AppOrderChainDO::getAdminUserId, param.getAdminUserId());
-        wrapper.eq(Objects.nonNull(param.getOrderType()), AppOrderChainDO::getOrderType, param.getOrderType());
-        wrapper.eq(Objects.nonNull(param.getUserId()), AppOrderChainDO::getUserId, param.getUserId());
-        wrapper.eq(Objects.nonNull(param.getProtocol()), AppOrderChainDO::getProtocol, param.getProtocol());
-        wrapper.eq(Objects.nonNull(param.getStatus()), AppOrderChainDO::getStatus, param.getStatus());
-        wrapper.eq(Objects.nonNull(param.getToAddr()), AppOrderChainDO::getToAddr, param.getToAddr());
-        wrapper.ge(Objects.nonNull(param.getStartCreateTime()), AppOrderChainDO::getCreateTime, param.getStartCreateTime());
-        wrapper.le(Objects.nonNull(param.getEndCreateTime()), AppOrderChainDO::getCreateTime, param.getEndCreateTime());
-        wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), AppOrderChainDO::getUpdateTime, param.getStartUpdateTime());
-        wrapper.le(Objects.nonNull(param.getEndUpdateTime()), AppOrderChainDO::getUpdateTime, param.getEndUpdateTime());
+    private LambdaQueryWrapper<ChainChainOrderDO> buildWrapperByParam(AppChainOrderQueryParam param) {
+        LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Objects.nonNull(param.getOrderNo()), ChainChainOrderDO::getOrderNo, param.getOrderNo());
+        wrapper.eq(Objects.nonNull(param.getAdminUserId()), ChainChainOrderDO::getAdminUserId, param.getAdminUserId());
+        wrapper.eq(Objects.nonNull(param.getOrderType()), ChainChainOrderDO::getOrderType, param.getOrderType());
+        wrapper.eq(Objects.nonNull(param.getUserId()), ChainChainOrderDO::getUserId, param.getUserId());
+        wrapper.eq(Objects.nonNull(param.getProtocol()), ChainChainOrderDO::getProtocol, param.getProtocol());
+        wrapper.eq(Objects.nonNull(param.getStatus()), ChainChainOrderDO::getStatus, param.getStatus());
+        wrapper.eq(Objects.nonNull(param.getToAddr()), ChainChainOrderDO::getToAddr, param.getToAddr());
+        wrapper.ge(Objects.nonNull(param.getStartCreateTime()), ChainChainOrderDO::getCreateTime, param.getStartCreateTime());
+        wrapper.le(Objects.nonNull(param.getEndCreateTime()), ChainChainOrderDO::getCreateTime, param.getEndCreateTime());
+        wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), ChainChainOrderDO::getUpdateTime, param.getStartUpdateTime());
+        wrapper.le(Objects.nonNull(param.getEndUpdateTime()), ChainChainOrderDO::getUpdateTime, param.getEndUpdateTime());
 
         return wrapper;
     }

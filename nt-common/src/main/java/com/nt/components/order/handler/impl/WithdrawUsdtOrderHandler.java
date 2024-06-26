@@ -10,7 +10,7 @@ import com.nt.model.bo.WithdrawChainOrderBO;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.wallet.AppUserWalletChargeRepository;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppConfigService;
 import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +45,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     private AdminWithdrawConfigRepository adminWithdrawConfigRepository;
 
     @Override
-    protected boolean doSubmit(AppOrderChainDO orderChainDO) {
+    protected boolean doSubmit(ChainChainOrderDO orderChainDO) {
         WithdrawChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         String transHash;
 
@@ -65,7 +65,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     }
 
     @Override
-    protected OrderChainStatusEnum checkOrder(AppOrderChainDO orderChainDO) {
+    protected OrderChainStatusEnum checkOrder(ChainChainOrderDO orderChainDO) {
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             TransactionReceipt receipt = erc20Request.getTransactionReceipt(orderChainDO.getTransHash());
             if (null != receipt) {
@@ -85,7 +85,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     }
 
     @Override
-    protected void afterFail(AppOrderChainDO orderChainDO) {
+    protected void afterFail(ChainChainOrderDO orderChainDO) {
         log.info("数字钱包提现 -> 更新提现单状态为失败，order={}", JSON.toJSONString(orderChainDO));
         WithdrawChainOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         //创建充值单
@@ -94,7 +94,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
     }
 
     @Override
-    protected void afterSuccess(AppOrderChainDO orderChainDO) {
+    protected void afterSuccess(ChainChainOrderDO orderChainDO) {
         // do nothing
     }
 

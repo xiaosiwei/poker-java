@@ -1,6 +1,6 @@
 package com.nt.model.query;
 
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -8,8 +8,8 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Data
-@ApiModel(value = "AppOrderChainQueryParam", description = "数据库请求参数")
-public class AppOrderChainQueryParam extends AppOrderChainDO {
+@ApiModel(value = "AppChainOrderQueryParam", description = "数据库请求参数")
+public class AppChainOrderQueryParam extends ChainChainOrderDO {
     @ApiModelProperty("创建时间 - 开始")
     private LocalDateTime startCreateTime;
     @ApiModelProperty("创建时间 - 结束")

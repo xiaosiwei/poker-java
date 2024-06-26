@@ -24,3 +24,16 @@ server:
 
 logging:
   config: classpath:log4j2.xml
+
+knife4j:
+  enable: true
+  openapi:
+    title: newtoken接口文档
+    description: "newtoken!!!"
+    email: newtoken@newtoken.com
+    concat: Sword
+    url: https://docs.newtoken.com
+    version: v1.0.0
+    license: Apache 2.0
+    license-url: https://stackoverflow.com/
+    terms-of-service-url: https://stackoverflow.com/

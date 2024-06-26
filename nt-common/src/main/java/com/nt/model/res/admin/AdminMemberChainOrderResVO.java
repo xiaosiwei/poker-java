@@ -1,6 +1,6 @@
 package com.nt.model.res.admin;
 
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -10,8 +10,8 @@ import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "AdminMemberWithdrawListResVO", description = "用户提现列表返回实体")
-public class AdminMemberOrderChainResVO extends AppOrderChainDO {
+@ApiModel(value = "AdminMemberChainOrderResVO", description = "会员链上订单信息")
+public class AdminMemberChainOrderResVO extends ChainChainOrderDO {
     @ApiModelProperty("代理商名称")
     private String adminUserName;
     @ApiModelProperty("用户电报ID")

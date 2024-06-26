@@ -49,8 +49,9 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             //创建用户
             AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick);
             //创建用户分红配置
+            // TODO: 2024/6/25 分红比例配置需要确认
             BigDecimal defRate = userConfigService.getBigDecimal(botDO.getUserId(), UserConfigType.DEF_USER_DIVIDEND_RATE);
-            userDividendConfService.create(userDO, defRate);
+            userDividendConfService.create(userDO, defRate == null ? BigDecimal.ZERO : defRate);
             //创建配置
             AppTelegramConfigDO saveConfigDO = new AppTelegramConfigDO();
             saveConfigDO.setAdminUserId(userDO.getAdminUserId());

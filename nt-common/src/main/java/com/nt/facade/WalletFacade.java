@@ -17,7 +17,7 @@ import com.nt.repository.admin.domain.AdminChargeConfigDO;
 import com.nt.repository.admin.domain.AdminWithdrawConfigDO;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.user.domain.AppUserDO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.service.AppOrderService;
 import com.nt.service.AppUserService;
@@ -150,13 +150,13 @@ public class WalletFacade {
 
 
     public List<ChargeUsdtOrderResVO> chargeList(AppUserDO userLogin) {
-        List<AppOrderChainDO> chainDOList = appOrderService.listByUserIdAndType(userLogin.getId(), OrderChainType.CHARGE_USDT,
+        List<ChainChainOrderDO> chainDOList = appOrderService.listByUserIdAndType(userLogin.getId(), OrderChainType.CHARGE_USDT,
                 null, 100);
         if (CollectionUtils.isEmpty(chainDOList)) {
             return new ArrayList<>();
         }
         List<ChargeUsdtOrderResVO> resVOList = new ArrayList<>();
-        for (AppOrderChainDO orderChainDO : chainDOList) {
+        for (ChainChainOrderDO orderChainDO : chainDOList) {
             ChargeUsdtOrderResVO resVO = new ChargeUsdtOrderResVO();
             resVO.setStatus(orderChainDO.getStatus());
             resVO.setId(orderChainDO.getId());

@@ -18,8 +18,6 @@ public interface AppUserService {
 
     void updateById(AppUserDO update);
 
-    List<String> existAddr(List<String> addrList);
-
     List<AppUserDO> listByIds(List<Long> ids);
 
     Map<Long, AppUserDO> mapByIds(List<Long> ids);

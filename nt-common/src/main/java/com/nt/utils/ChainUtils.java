@@ -15,6 +15,13 @@ public class ChainUtils {
         return chainVal.divide(AppConstant.TEN_POW_18, 18, RoundingMode.DOWN);
     }
 
+    public static BigDecimal toPlatformVal4Usdt(BigDecimal chainVal) {
+        if (BigDecimal.ZERO.equals(chainVal)) {
+            return BigDecimal.ZERO;
+        }
+        return chainVal.divide(AppConstant.TEN_POW_6, 6, RoundingMode.DOWN);
+    }
+
     public static BigDecimal toTronPlatformVal(BigDecimal chainVal) {
         if (BigDecimal.ZERO.equals(chainVal)) {
             return BigDecimal.ZERO;

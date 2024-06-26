@@ -1,5 +1,6 @@
 package com.nt.controller;
 
+import com.nt.common.filter.AuthRequired;
 import com.nt.facade.WalletFacade;
 import com.nt.model.req.*;
 import com.nt.model.res.ChargeUsdtOrderResVO;
@@ -34,54 +35,63 @@ public class WalletController {
 
     @PostMapping("/info")
     @ApiOperation(value = "钱包信息")
+    @AuthRequired
     public UserWalletVO getWalletInfo() {
         return walletFacade.getInfo(ServletUtils.getUserLogin());
     }
 
     @PostMapping("/charge/config")
     @ApiOperation(value = "充值配置")
+    @AuthRequired
     public AdminChargeConfigDO chargeConfig() {
         return walletFacade.chargeConfig(ServletUtils.getUserLogin());
     }
 
     @PostMapping("/charge")
     @ApiOperation(value = "充值")
+    @AuthRequired
     public CreateOrderResVO charge(@RequestBody ChargeReqVO reqVO) {
         return walletFacade.charge(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/charge/list")
     @ApiOperation(value = "充值历史（返回最近的100条数据）")
+    @AuthRequired
     public List<ChargeUsdtOrderResVO> chargeList() {
         return walletFacade.chargeList(ServletUtils.getUserLogin());
     }
 
     @PostMapping("/coin/to/usdt")
     @ApiOperation(value = "兑换(金币兑换USDT)")
+    @AuthRequired
     public void exchangeUsdt(@RequestBody ExChargeReqVO reqVO) {
         walletFacade.exchangeUsdt(ServletUtils.getUserLogin().getId(), reqVO);
     }
 
     @PostMapping("/usdt/to/coin")
     @ApiOperation(value = "兑换(USDT兑换金币)")
+    @AuthRequired
     public void exchangeCoin(@RequestBody ExChargeReqVO reqVO) {
         walletFacade.exchangeCoin(ServletUtils.getUserLogin().getId(), reqVO);
     }
 
     @PostMapping("/give/coin")
     @ApiOperation(value = "赠送金币")
+    @AuthRequired
     public void giveCoin(@RequestBody GiveCoinReqVO reqVO) {
         walletFacade.giveCoin(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/log")
     @ApiOperation(value = "钱包日志")
+    @AuthRequired
     public List<WalletLogVO> getLog(@RequestBody WalletLogRequestVO reqVO) {
         return walletFacade.walletLog(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/withdraw")
     @ApiOperation(value = "提现")
+    @AuthRequired
     public CreateOrderResVO withdraw(@RequestBody WithdrawRequestVO reqVO) {
         return walletFacade.withdraw(ServletUtils.getUserLogin(), reqVO);
     }

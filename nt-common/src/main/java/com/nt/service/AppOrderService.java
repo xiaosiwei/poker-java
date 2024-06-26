@@ -4,7 +4,7 @@ import com.nt.common.enums.OrderChainStatusEnum;
 import com.nt.common.enums.OrderChainType;
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.model.bo.OrderChainBO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -50,13 +50,13 @@ public interface AppOrderService {
 
     List<OrderChainBO> getMinProcessingId();
 
-    AppOrderChainDO getById(Long orderChainId);
+    ChainChainOrderDO getById(Long orderChainId);
 
-    AppOrderChainDO getByOrderNo(Long orderNo);
+    ChainChainOrderDO getByOrderNo(Long orderNo);
 
     int countProcessingByQueueId(Long guildId);
 
-    List<AppOrderChainDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
+    List<ChainChainOrderDO> listByToAddrAndType(String toAddr, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
 
-    List<AppOrderChainDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
+    List<ChainChainOrderDO> listByUserIdAndType(Long userId, OrderChainType chainType, OrderChainStatusEnum status, Integer limit);
 }

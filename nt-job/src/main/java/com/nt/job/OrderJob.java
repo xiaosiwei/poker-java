@@ -3,7 +3,7 @@ package com.nt.job;
 import com.nt.common.enums.OrderChainType;
 import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.OrderChainBO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppOrderService;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.CountDownLatchUtils;
@@ -66,7 +66,7 @@ public class OrderJob {
                 semaphore.acquire();
                 AsyncUtils.execute(() -> {
                     try {
-                        AppOrderChainDO orderChainDO = appOrderService.getById(orderBO.getId());
+                        ChainChainOrderDO orderChainDO = appOrderService.getById(orderBO.getId());
                         this.getHandler(OrderChainType.byCode(orderChainDO.getOrderType())).doOrder(orderChainDO);
                     } finally {
                         semaphore.release();

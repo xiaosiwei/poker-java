@@ -1,9 +1,11 @@
 package com.nt.facade;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.google.common.collect.Maps;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.req.admin.AdminHoldemTableRuleTemplateRequestVO;
 import com.nt.model.req.admin.AppNoticeListRequestVO;
 import com.nt.model.req.admin.CreateAgentRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
@@ -15,20 +17,26 @@ import com.nt.repository.admin.AppNoticeRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.admin.domain.AppNoticeDO;
+import com.nt.repository.game.HoldemTableRuleTemplateRepository;
+import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramBotService;
 import com.nt.service.AppUserService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.JacksonUtils;
 import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -45,7 +53,7 @@ public class AdminFacade {
     @Resource
     private LoginLogoutFacade loginLogoutFacade;
     @Resource
-    private AppNoticeRepository appNoticeRepository;
+    private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
 
     @Transactional(rollbackFor = Throwable.class)
     public Boolean createAgent(CreateAgentRequestVO request) {
@@ -85,5 +93,38 @@ public class AdminFacade {
         adminSubUserDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
 
         return adminSubUserRepository.save(adminSubUserDO);
+    }
+
+    public Boolean createHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
+        AssertUtils.notNull(request.getMaxDividendAmount24(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getMaxDividendAmount58(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
+        BeanUtils.copyProperties(request, templateDO);
+
+        // 直接使用Map
+        Map<Integer, BigDecimal> maxDividendMap = Maps.newHashMap();
+        for (Integer i = 0;i < 2;i++) {
+            maxDividendMap.put(i, BigDecimal.ZERO);
+        }
+        for (Integer i = 2;i <= 4;i++) {
+            maxDividendMap.put(i, request.getMaxDividendAmount24());
+        }
+        for (Integer i = 5;i <= 8;i++) {
+            maxDividendMap.put(i, request.getMaxDividendAmount58());
+        }
+        templateDO.setMaxDividendAmount(JacksonUtils.toJsonString(maxDividendMap));
+
+
+        return holdemTableRuleTemplateRepository.save(templateDO);
+    }
+
+    public Boolean updateHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
+        BeanUtils.copyProperties(request, templateDO);
+
+        return holdemTableRuleTemplateRepository.updateById(templateDO);
     }
 }

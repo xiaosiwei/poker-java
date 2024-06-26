@@ -11,6 +11,4 @@ import java.util.List;
 public interface AppUserMapper extends BaseMapper<AppUserDO> {
     List<Long> listIdByType(@Param("userType") Integer userType, @Param("offset") int offset, @Param("limit") int limit);
 
-    List<String> existAddr(@Param("publicAddressList") List<String> publicAddressList);
-
 }

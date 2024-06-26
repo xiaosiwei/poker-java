@@ -70,6 +70,11 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         return page(pageParam, wrapper);
     }
 
+    @Override
+    public List<String> existAddrs(List<String> recptAddrList) {
+        return baseMapper.existAddrs(recptAddrList);
+    }
+
     private LambdaQueryWrapper<ChainUserWalletDO> buildWrapperByParam(ChainUserWalletQueryParam param) {
         LambdaQueryWrapper<ChainUserWalletDO> result = new LambdaQueryWrapper<>();
         result.eq(Objects.nonNull(param.getAdminUserId()), ChainUserWalletDO::getAdminUserId, param.getAdminUserId());

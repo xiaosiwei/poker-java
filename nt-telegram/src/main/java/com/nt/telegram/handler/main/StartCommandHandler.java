@@ -1,5 +1,6 @@
 package com.nt.telegram.handler.main;
 
+import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.TelegramTextEnum;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
@@ -13,7 +14,6 @@ import com.nt.telegram.handler.ITelegramHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
@@ -24,6 +24,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -36,7 +37,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
     private static final Map<String, Integer> homeMsgIdMap = new ConcurrentHashMap<>();
 
-    private static final String APP_URL = "https://0-9.digital?botUsername=%s&invitedCode=%s";
+    private static final String APP_URL = "https://www.swordsartist001.digital";
 
     @Resource
     private AppTelegramService telegramService;
@@ -68,7 +69,7 @@ public class StartCommandHandler extends ITelegramHandler {
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, nick, invitedCode);
-        Message message = telegramBotSender.execute(buildHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode));
+        Message message = sendHomeMessag(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
         //删除旧的消息
         Integer preHomeMsgId = getHomeMsg(update);
         if (null != preHomeMsgId) { //删除旧的HOME
@@ -81,17 +82,18 @@ public class StartCommandHandler extends ITelegramHandler {
         this.saveHomeMsg(getChatId(update), message);
     }
 
-    public SendPhoto buildHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
-        try {
+    public Message sendHomeMessag(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
+        try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
             Map<String, String> row = Maps.newLinkedHashMap();
-            row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername(), invitedCode));
-            ClassPathResource resource = new ClassPathResource("newtoken.jpg");
-            return SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
+            row.put(TelegramTextEnum.BEGIN_APP.getText(language), APP_URL);
+            SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
-                    .chatId(null == update ? "6890047081" : TelegramUtil.getChatId(update))
-                    .photo(new InputFile(resource.getFile()))
+                    .chatId(TelegramUtil.getChatId(update))
+                    .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
                     .build();
-        } catch (IOException e) {
+            log.info("构建开始消息，开始消息内容为:{}", JSON.toJSONString(sendPhoto));
+            return telegramBotSender.execute(sendPhoto);
+        } catch (Throwable e) {
             log.error("消息组装异常", e);
             throw new RuntimeException(e);
         }

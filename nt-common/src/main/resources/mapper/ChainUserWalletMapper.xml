@@ -3,10 +3,21 @@
 <mapper namespace="com.nt.repository.chain.mapper.ChainUserWalletMapper">
 
     <update id="addAmount">
-        UPDATE nt_chain_user_wallet SET amount = amount + #{amount} WHERE id = #{id};
+        UPDATE nt_chain_user_wallet
+        SET amount = amount + #{amount}
+        WHERE id = #{id};
     </update>
 
     <update id="subAmount">
-        UPDATE nt_chain_user_wallet SET amount = amount - #{amount} WHERE id = #{id} AND amount >= #{amount};
+        UPDATE nt_chain_user_wallet
+        SET amount = amount - #{amount}
+        WHERE id = #{id}
+          AND amount >= #{amount};
     </update>
+    <select id="existAddrs" resultType="java.lang.String">
+        select addr from nt_chain_user_wallet where addr IN
+        <foreach collection="addrList" item="addr" open="(" separator="," close=")">
+            #{addr}
+        </foreach>
+    </select>
 </mapper>

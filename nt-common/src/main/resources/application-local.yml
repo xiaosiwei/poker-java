@@ -1,7 +1,7 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://103.146.159.28:3306/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
+    url: jdbc:mysql://156.236.74.64:3306/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
     username: root
     password: Woshini@88
   druid:
@@ -12,7 +12,7 @@ spring:
   redis:
     open: true
     database: 3
-    host: 103.146.159.28
+    host: 156.236.74.64
     port: 6666
     password: Woshini@88
     connect-timeout: 10000
@@ -38,7 +38,7 @@ cds:
     enable: false
 
 chain:
-  endpoint: https://go.getblock.io/dcd369f15c58459aa2f6afc87dc72869000000
+  endpoint: https://mainnet.infura.io/v3/e9bfd04f3d604000a9de80ed65d2ddde
   wallet:
     work:
       dir: /usr/local/wallet_work

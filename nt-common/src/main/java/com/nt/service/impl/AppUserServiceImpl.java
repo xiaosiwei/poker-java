@@ -87,11 +87,6 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     @Override
-    public List<String> existAddr(List<String> addrList) {
-        return userRepository.existAddr(addrList);
-    }
-
-    @Override
     public List<AppUserDO> listByIds(List<Long> ids) {
         return userRepository.listByIds(ids);
     }

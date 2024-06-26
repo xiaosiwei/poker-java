@@ -37,7 +37,7 @@ public class TronRequest {
 
     private static final String TRANS_INFO = "/walletsolidity/gettransactioninfobyid";
 
-    private static final String accessKey = "110cd8d4-672e-40ee-ac32-a96895501f25";
+    private static final String accessKey = "a78affb8-7e0d-4a40-8260-97920463a857";
 
 
     public BigDecimal getTrcBalance(String fromPrivateKey) {

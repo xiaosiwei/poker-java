@@ -2,23 +2,15 @@ package com.nt.job;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.*;
-import com.nt.components.order.handler.OrderHandler;
-import com.nt.model.bo.OrderChainBO;
 import com.nt.repository.user.AppUserDividendDayRepository;
 import com.nt.repository.user.domain.AppUserDividendDayDO;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
-import com.nt.repository.wallet.domain.AppOrderChainDO;
-import com.nt.service.AppOrderService;
 import com.nt.service.AppUserDividendLogService;
 import com.nt.service.AppUserWalletService;
-import com.nt.utils.AsyncUtils;
-import com.nt.utils.CountDownLatchUtils;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.logging.log4j.ThreadContext;
-import org.checkerframework.checker.units.qual.A;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -27,11 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
