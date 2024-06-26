@@ -19,13 +19,14 @@ import org.tron.trident.core.key.KeyPair;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Slf4j
 @Service
 public class ChainUserWalletServiceImpl implements ChainUserWalletService {
 
     @Resource
-    private ChainUserWalletRepository chargeWalletRepository;
+    private ChainUserWalletRepository chainUserWalletRepository;
 
     @Resource
     private AppUserRepository userRepository;
@@ -42,7 +43,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
 
     @Override
     public ChainUserWalletDO getByUserId(Long userId, ProtocolTypeEnum protocolType) {
-        ChainUserWalletDO walletDO = chargeWalletRepository.getByUserIdAndProtocol(userId, protocolType.code());
+        ChainUserWalletDO walletDO = chainUserWalletRepository.getByUserIdAndProtocol(userId, protocolType.code());
         if (null == walletDO) {
 
             AppUserDO userDO = userRepository.getById(userId);
@@ -60,7 +61,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 walletDO.setAmount(BigDecimal.ZERO);
                 walletDO.setGasAmount(BigDecimal.ZERO);
                 walletDO.setGatherStatus(GatherStatusEnum.NONE.getCode());
-                chargeWalletRepository.save(walletDO);
+                chainUserWalletRepository.save(walletDO);
             } else {
                 try {
                     KeyPair keyPair = KeyPair.generate();
@@ -75,7 +76,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     walletDO.setAmount(BigDecimal.ZERO);
                     walletDO.setGasAmount(BigDecimal.ZERO);
                     walletDO.setGatherStatus(GatherStatusEnum.NONE.getCode());
-                    chargeWalletRepository.save(walletDO);
+                    chainUserWalletRepository.save(walletDO);
                 } catch (Throwable t) {
                     log.error("钱包生成异常", t);
                     throw new RuntimeException("generate wallet error");
@@ -88,22 +89,22 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
 
     @Override
     public ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType) {
-        return chargeWalletRepository.getByAddrAndProtocol(addr, protocolType.code());
+        return chainUserWalletRepository.getByAddrAndProtocol(addr, protocolType.code());
     }
 
     @Override
     public void addAmount(Long id, BigDecimal amount) {
-        chargeWalletRepository.addAmount(id, amount);
+        chainUserWalletRepository.addAmount(id, amount);
     }
 
     @Override
     public boolean subAmount(Long id, BigDecimal amount) {
-        return chargeWalletRepository.subAmount(id, amount);
+        return chainUserWalletRepository.subAmount(id, amount);
     }
 
     @Override
     public boolean updateById(ChainUserWalletDO updated) {
-        return chargeWalletRepository.updateById(updated);
+        return chainUserWalletRepository.updateById(updated);
     }
 
     @Override
@@ -128,5 +129,10 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
             update.setGatherStatus(gatherStatus.getCode());
         }
         this.updateById(update);
+    }
+
+    @Override
+    public List<String> existAddr(List<String> recptAddrList) {
+        return chainUserWalletRepository.existAddrs(recptAddrList);
     }
 }

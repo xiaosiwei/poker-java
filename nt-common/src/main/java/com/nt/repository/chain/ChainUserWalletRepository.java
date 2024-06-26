@@ -23,4 +23,9 @@ public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
     Map<Long, ChainUserWalletDO> mapByUserIdsAndProtocol(List<Long> userIds, ProtocolTypeEnum protocolType);
 
     IPage<ChainUserWalletDO> pageByParam(ChainUserWalletQueryParam param, Integer page, Integer pageSize);
+
+    List<String> existAddrs(List<String> recptAddrList);
+
+
+
 }

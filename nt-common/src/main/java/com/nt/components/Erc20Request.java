@@ -87,8 +87,8 @@ public class Erc20Request {
                 EthBlockNumber blockNumber = web3j.ethBlockNumber().send();
                 return blockNumber.getBlockNumber().longValue();
             });
-            LAST_BLOCK = tmpBlock == null ? (LAST_BLOCK + 500) : (tmpBlock + 300); //默认每1秒产生一个区块，5分钟产生300个区块
-            CACHE_EXPIRE = System.currentTimeMillis() + (5 * 60 * 1000L); //缓存5分钟
+            LAST_BLOCK = tmpBlock == null ? (LAST_BLOCK + 60) : (tmpBlock + 60); //默认每1秒产生一个区块，1分钟产生60个区块
+            CACHE_EXPIRE = System.currentTimeMillis() + (60 * 1000L); //缓存1分钟
         }
         return LAST_BLOCK;
     }

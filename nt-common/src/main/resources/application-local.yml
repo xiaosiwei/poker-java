@@ -38,7 +38,7 @@ cds:
     enable: false
 
 chain:
-  endpoint: https://go.getblock.io/dcd369f15c58459aa2f6afc87dc72869000000
+  endpoint: https://mainnet.infura.io/v3/e9bfd04f3d604000a9de80ed65d2ddde
   wallet:
     work:
       dir: /usr/local/wallet_work

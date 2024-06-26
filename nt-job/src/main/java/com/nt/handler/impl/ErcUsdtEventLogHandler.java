@@ -7,14 +7,12 @@ import com.nt.components.Erc20Request;
 import com.nt.handler.AbstractEventLogHandler;
 import com.nt.model.bo.ChargeUsdtOrderBO;
 import com.nt.model.bo.UsdtTransferEventBO;
-import com.nt.repository.wallet.AppUserWalletChargeRepository;
-import com.nt.repository.chain.domain.ChainUserWalletDO;
-import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.chain.domain.ChainEventLogDO;
-import com.nt.service.ChainUserWalletService;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.repository.wallet.AppUserWalletChargeRepository;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
-import com.nt.service.AppUserService;
 import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -50,16 +48,10 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
     protected AppOrderService appOrderService;
 
     @Resource
-    protected AppUserService userService;
-
-    @Resource
     protected AppUserWalletChargeRepository userWalletChargeRepository;
 
     @Resource
     protected ChainNumberCache chainNumberCache;
-
-    @Resource
-    protected ChainUserWalletService chainUserWalletService;
 
     @Resource
     private Erc20Request erc20Request;
@@ -79,7 +71,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         Address to = (Address) eventValues.getIndexedValues().get(1);
         Uint256 amount = (Uint256) eventValues.getNonIndexedValues().get(0);
         return buildUsdtTransferEventBO(ProtocolTypeEnum.ERC, from.getValue(), to.getValue(),
-                ChainUtils.toPlatformVal(new BigDecimal(amount.getValue())),
+                ChainUtils.toPlatformVal4Usdt(new BigDecimal(amount.getValue())),
                 eventLog.getTransactionHash(), ChainEventType.ERC_USDT_TRANS);
     }
 
@@ -120,7 +112,6 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             appOrderService.createOrder(walletDO.getAdminUserId(), walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
                     eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS, newEvent.getProtocolType());
         }
-
         // TODO: 2024/6/23 最小金额判断
         //创建充值单
         userWalletChargeRepository.create(walletDO.getAdminUserId(), walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
@@ -137,7 +128,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
 
         List<String> recptAddrList = dataList.stream().map(UsdtTransferEventBO::getTo).collect(Collectors.toList());
 
-        List<String> hashList = userService.existAddr(recptAddrList);
+        List<String> hashList = chainUserWalletService.existAddr(recptAddrList);
 
         if (CollectionUtils.isEmpty(hashList)) {
             return new ArrayList<>();
@@ -160,14 +151,15 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         // 获取当前最新的区块，缓存5分钟，300个区块
         Long lastBlock = erc20Request.getBlockNumber();
         if (null == beginBlock) {
-            beginBlock = lastBlock - 3600; //如果开始没有首个区块，则默认查询前3600个区块
+            beginBlock = lastBlock - 100; //如果开始没有首个区块，则默认查询前100个区块
         }
-        Long endBlock = Math.min(lastBlock, beginBlock + 500); //每次最多扫描500个区块
+        Long endBlock = Math.min(lastBlock, beginBlock + 100); //每次最多扫描100个区块
         log.info("Log同步 -> class={}, contract={}, begin={}, end={}, last={}", this.getClass().getSimpleName(),
                 contractAddr, beginBlock, endBlock, lastBlock);
+
         EthLog ethLog = erc20Request.getEventLogs(beginBlock, endBlock, contractAddr, transferEvent);
         //更新下次请求的开始区块~
-        Long nextBeginBlock = Math.min(lastBlock - 300, endBlock);
+        Long nextBeginBlock = Math.min(lastBlock - 60, endBlock);
         if (null == ethLog) {
             log.info("Log同步 -> class={}, 没有返回有效的日志数据对象， 放弃本次请求。", this.getClass().getSimpleName());
             return new ArrayList<>();

@@ -37,11 +37,6 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
     }
 
     @Override
-    public List<String> existAddr(List<String> addrList) {
-        return baseMapper.existAddr(addrList);
-    }
-
-    @Override
     public Long countByAdminUserIdAndCreateTime(Long adminUserId, LocalDateTime start, LocalDateTime end) {
         LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AppUserDO::getAdminUserId, adminUserId);

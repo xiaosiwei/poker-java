@@ -5,6 +5,7 @@ import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface ChainUserWalletService {
 
@@ -22,5 +23,8 @@ public interface ChainUserWalletService {
     boolean updateById(ChainUserWalletDO updated);
 
     void updateWallet(Long userId, Integer protocol, GatherStatusEnum gatherStatus);
+
+    List<String> existAddr(List<String> recptAddrList);
+
 
 }
