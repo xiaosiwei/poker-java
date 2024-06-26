@@ -1,14 +1,19 @@
 package com.nt.controller;
 
+import com.nt.common.enums.OrderChainType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.AdminFacade;
+import com.nt.facade.AdminCommonFacade;
+import com.nt.facade.SummaryFacade;
 import com.nt.model.req.PageRequestVO;
-import com.nt.model.req.admin.AppNoticeListRequestVO;
-import com.nt.model.req.admin.CreateAgentRequestVO;
-import com.nt.model.req.admin.CreateSubAdminRequestVO;
+import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AppNoticeResVO;
+import com.nt.model.res.admin.AdminMemberBalanceListResVO;
+import com.nt.model.res.admin.AdminMemberListResVO;
+import com.nt.model.res.admin.AdminMemberOrderChainResVO;
+import com.nt.model.res.admin.AdminSummaryResVO;
+import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +33,12 @@ public class AdminController {
     @Resource
     private AdminFacade adminFacade;
 
+    @Resource
+    private AdminCommonFacade adminCommonFacade;
+
+    @Resource
+    private SummaryFacade summaryFacade;
+
     @PostMapping("/createAgent")
     @ApiOperation(value = "创建agent")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
@@ -41,4 +52,43 @@ public class AdminController {
     public Boolean createOperator(@RequestBody CreateSubAdminRequestVO request) {
         return adminFacade.createOperator(request);
     }
+
+    @PostMapping("/summary")
+    @ApiOperation(value = "汇总")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public AdminSummaryResVO summary(@RequestBody AdminSummaryRequestVO request) {
+        return summaryFacade.requestSummary(request);
+    }
+
+
+    @PostMapping("/member/list")
+    @ApiOperation(value = "会员列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminMemberListResVO> memberList(@RequestBody PageRequestVO<AdminMemberListRequestVO> request) {
+        return adminCommonFacade.getMemberList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/balance/list")
+    @ApiOperation(value = "会员余额详情列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminMemberBalanceListResVO> memberBalanceDetailList(@RequestBody PageRequestVO<AdminMemberBalanceListRequestVO> request) {
+        return adminCommonFacade.getMemberBalanceDetailList(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/member/withdraw/list")
+    @ApiOperation(value = "会员提现列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminMemberOrderChainResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+        return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.WITHDRAW_USDT.code());
+    }
+
+    @PostMapping("/member/charge/list")
+    @ApiOperation(value = "会员充值列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminMemberOrderChainResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
+        return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
+    }
+
+
+
 }
