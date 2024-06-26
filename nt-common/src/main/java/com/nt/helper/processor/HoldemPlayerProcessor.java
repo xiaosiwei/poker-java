@@ -5,7 +5,6 @@ import com.google.common.collect.Lists;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.cache.UserTableCache;
-import com.nt.common.constants.AppConstant;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;

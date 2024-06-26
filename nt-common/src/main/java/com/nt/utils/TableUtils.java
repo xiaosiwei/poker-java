@@ -2,7 +2,6 @@ package com.nt.utils;
 
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
-import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import org.springframework.beans.BeanUtils;
 
