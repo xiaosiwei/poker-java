@@ -18,9 +18,8 @@ public class TableUtils {
         result.setBigBlindAmount(ruleBO.getBigBlindAmount());
         result.setSmallBlindAmount(ruleBO.getSmallBlindAmount());
         result.setAnte(ruleBO.getAnte());
-        result.setMinBetAmount(ruleBO.getMinBetAmount());
-        result.setMaxBetAmount(ruleBO.getMaxBetAmount());
-        ruleBO.setMinRaiseAmount(ruleBO.getMinRaiseAmount());
+        result.setMinRaiseAmount(ruleBO.getMinRaiseAmount());
+        result.setMaxRaiseAmount(ruleBO.getMaxRaiseAmount());
         return result;
     }
 
