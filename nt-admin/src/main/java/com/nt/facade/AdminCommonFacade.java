@@ -214,6 +214,14 @@ public class AdminCommonFacade {
     public boolean updateAgent(AdminAgentUpdateVO request){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
+        AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
+        AssertUtils.notNull(request.getTelegramUserId(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TelegramUserId mustn't be null!");
+        AssertUtils.notNull(request.getDividendRate(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "DividendRate mustn't be null!");
+
+        AssertUtils.notBlank(request.getTgBotToken(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotToken mustn't be blank!");
+        AssertUtils.notBlank(request.getTgBotName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotName mustn't be blank!");
+        AssertUtils.notBlank(request.getTgBotUserName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotUserName mustn't be blank!");
+
         AdminUserDO adminUserDO = new AdminUserDO();
         BeanUtils.copyProperties(request, adminUserDO);
         adminUserRepository.updateAgent(adminUserDO.getId(),adminUserDO.getName(),adminUserDO.getTelegramUserId(),adminUserDO.getDividendRate());
