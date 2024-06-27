@@ -89,7 +89,7 @@ public class AdminController {
 
     @PostMapping("/member/chainWallet/list")
     @ApiOperation(value = "会员链上钱包列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
     }
@@ -97,7 +97,7 @@ public class AdminController {
 
     @PostMapping("/agent/list")
     @ApiOperation(value = "代理商列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminAgentListResVO> agentList(@RequestBody PageRequestVO<AdminAgentListRequestVO> request) {
         return adminCommonFacade.getAgentList(request);
     }
