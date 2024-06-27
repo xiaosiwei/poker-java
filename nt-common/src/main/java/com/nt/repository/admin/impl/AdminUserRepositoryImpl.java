@@ -8,13 +8,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
-import com.nt.repository.admin.domain.AppNoticeDO;
+
 import com.nt.repository.admin.mapper.AdminUserMapper;
-import com.nt.repository.game.GameRepository;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.mapper.GameMapper;
+
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -84,11 +81,12 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         return update(wrapper);
     }
     @Override
-    public  boolean updateAgentPassword(Long id,String salt,String password){
+    public  boolean updateAdminUserPassword(Long id,String salt,String password){
         LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(AdminUserDO::getId, id)
                 .set(AdminUserDO::getSalt,salt )
-                .set(AdminUserDO::getLoginPassword, password);
+                .set(AdminUserDO::getLoginPassword, password)
+                .set(AdminUserDO::getUpdateTime, LocalDateTime.now());
         return update(wrapper);
 
     }
@@ -99,7 +97,17 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         wrapper.eq(AdminUserDO::getId, id)
                 .set(AdminUserDO::getName,name )
                 .set(AdminUserDO::getTelegramUserId, telegramUserId)
-                .set(AdminUserDO::getDividendRate, dividendRate);
+                .set(AdminUserDO::getDividendRate, dividendRate)
+                .set(AdminUserDO::getUpdateTime, LocalDateTime.now());
+        return update(wrapper);
+    }
+
+    @Override
+    public Boolean updateOperator(Long id,String name){
+        LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminUserDO::getId, id)
+                .set(AdminUserDO::getName,name)
+                .set(AdminUserDO::getUpdateTime, LocalDateTime.now());
         return update(wrapper);
     }
 }

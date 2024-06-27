@@ -224,21 +224,26 @@ public class AdminCommonFacade {
 
         AdminUserDO adminUserDO = new AdminUserDO();
         BeanUtils.copyProperties(request, adminUserDO);
-        adminUserRepository.updateAgent(adminUserDO.getId(),adminUserDO.getName(),adminUserDO.getTelegramUserId(),adminUserDO.getDividendRate());
 
-        return  appTelegramBotRepository.updateByUserId(adminUserDO.getId(),request.getTgBotToken(),request.getTgBotName(),request.getTgBotUserName());
+
+
+        return  adminUserRepository.updateAgent(adminUserDO.getId(),adminUserDO.getName(),adminUserDO.getTelegramUserId(),adminUserDO.getDividendRate())
+                &&
+                appTelegramBotRepository.updateByUserId(adminUserDO.getId(),request.getTgBotToken(),request.getTgBotName(),request.getTgBotUserName());
     }
 
 
     public boolean updateAgentStatus(AdminAgentUpdateVO request){
+
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-        return  adminUserRepository.updateStatus(request.getId(),request.getStatus(),request.getStatus()==0?1:0);
+        return  adminUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
     }
 
     public boolean updateAgentPassword(AdminUserUpdatePasswordRequestVO request){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notBlank(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "NewPassword mustn't be blank!");
         String salt=PasswordEncryptor.generateSalt();
-        return  adminUserRepository.updateAgentPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        return  adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
     }
 
 
