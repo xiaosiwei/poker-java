@@ -24,5 +24,5 @@ public class AdminAgentListResVO extends AdminUserDO {
     private String tgBotToken;
 
     @ApiModelProperty("推广人数")
-    private Integer leaderMemberCount;
+    private Long leaderMemberCount;
 }

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.UserTypeEnum;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.admin.domain.AppNoticeDO;
@@ -56,7 +57,7 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
     }
 
     @Override
-    public IPage<AdminUserDO> pageByParam(String userName, String name, Integer page, Integer pageSize){
+    public IPage<AdminUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize){
         LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
 
         if (Objects.nonNull(userName)) {
@@ -65,6 +66,8 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         if (Objects.nonNull(name)) {
             wrapper.like(AdminUserDO::getName, name);
         }
+
+        wrapper.eq(AdminUserDO::getUserType,userType);
 
         IPage<AdminUserDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);

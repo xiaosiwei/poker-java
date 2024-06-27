@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.ProtocolTypeEnum;
@@ -20,6 +21,7 @@ import com.nt.repository.admin.AdminGatherOrderRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
@@ -28,6 +30,7 @@ import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppOrderChainRepository;
@@ -36,6 +39,7 @@ import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
+import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -79,6 +83,9 @@ public class AdminCommonFacade {
     private TableRepository tableRepository;
     @Resource
     private TableRuleRepository tableRuleRepository;
+
+    @Resource
+    private AppTelegramBotRepository appTelegramBotRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -165,8 +172,41 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public PageResponseVO<AdminAgentListResVO> getAgentList(AdminTokenDTO tokenDTO,PageRequestVO<AdminAgentListRequestVO> request){
-        return new PageResponseVO<AdminAgentListResVO>();
+    public PageResponseVO<AdminAgentListResVO> getAgentList(PageRequestVO<AdminAgentListRequestVO> request){
+        paramValidate(request);
+        AdminAgentListRequestVO param = request.getParam();
+        IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(UserTypeEnum.AGENT,param.getUserName(), param.getName(),
+                request.getPage(), request.getPageSize());
+        List<AdminUserDO> agentDOList = agentPage.getRecords();
+
+        List<AdminAgentListResVO> resVOList = Lists.newArrayList();
+        List<Long> userIds = Lists.transform(agentDOList, AdminUserDO::getId);
+        Map<Long, AppTelegramBotDO> appTelegramBotDOMap = appTelegramBotRepository.mapByUserIds(userIds);
+
+        for (AdminUserDO adminUserDO : agentDOList) {
+            AdminAgentListResVO resVO = new AdminAgentListResVO();
+
+            BeanUtils.copyProperties(adminUserDO, resVO);
+            Long userId = adminUserDO.getId();
+
+            // Telegram机器人
+            AppTelegramBotDO appTelegramBotDO = appTelegramBotDOMap.get(userId);
+            if (Objects.nonNull(appTelegramBotDO)) {
+                resVO.setTgBotName(appTelegramBotDO.getName());
+                resVO.setTgBotUserName(appTelegramBotDO.getUsername());
+                resVO.setTgBotToken(appTelegramBotDO.getToken());
+            }
+
+            //代理商推广人数
+            resVO.setLeaderMemberCount(appUserRepository.countByAdminUserId(userId));
+
+            resVOList.add(resVO);
+        }
+
+        PageResponseVO<AdminAgentListResVO> result = new PageResponseVO<>();
+        result.setTotal(agentPage.getTotal());
+        result.setRecords(resVOList);
+        return result;
     }
 
     private AppUserQueryParam buildAppUserDOParam(AdminTokenDTO tokenDTO, AdminMemberListRequestVO param) {

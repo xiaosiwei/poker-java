@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "AdminAgentListRequestVO", description = "代理商列表请求实体")
 public class AdminAgentListRequestVO{
     @ApiModelProperty("代理商账号")
-    private String adminUserName;
+    private String userName;
     @ApiModelProperty("代理商昵称")
     private String name;
     @ApiModelProperty("创建时间 - 开始")

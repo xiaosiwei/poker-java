@@ -99,7 +99,7 @@ public class AdminController {
     @ApiOperation(value = "代理商列表")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminAgentListResVO> agentList(@RequestBody PageRequestVO<AdminAgentListRequestVO> request) {
-        return adminCommonFacade.getAgentList(AdminServletUtils.getUserLogin(), request);
+        return adminCommonFacade.getAgentList(request);
     }
 
     @PostMapping("/holdem/game/rule/holdem/create")

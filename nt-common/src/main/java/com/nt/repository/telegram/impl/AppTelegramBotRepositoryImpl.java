@@ -2,6 +2,7 @@ package com.nt.repository.telegram.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.mapper.AppTelegramBotMapper;
@@ -9,6 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 @Slf4j
@@ -43,5 +47,15 @@ public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapp
         wrapper.eq(AppTelegramBotDO::getUsername, username);
         wrapper.last("LIMIT 1");
         return getOne(wrapper);
+    }
+
+    @Override
+    public Map<Long, AppTelegramBotDO> mapByUserIds(List<Long> userIds) {
+
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(AppTelegramBotDO::getUserId, userIds);
+        List<AppTelegramBotDO> AppTelegramBotDOS =list(wrapper);
+
+        return AppTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getUserId, Function.identity()));
     }
 }
