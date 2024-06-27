@@ -19,7 +19,7 @@ public class TableDO extends BaseDO {
     private Integer roomType;
     @ApiModelProperty("钱包类型")
     private Integer walletType;
-    @ApiModelProperty("桌号号，为了好看")
+    @ApiModelProperty("桌号，为了好看")
     private Integer tableNo;
     @ApiModelProperty("当前桌游戏场次")
     private Integer gameRound;

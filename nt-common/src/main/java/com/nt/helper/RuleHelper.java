@@ -31,7 +31,6 @@ public class RuleHelper {
         // 通用字段
         TableRuleDO tableRuleDO = new TableRuleDO();
         tableRuleDO.setAdminUserId(tableRuleDO.getAdminUserId());
-        tableRuleDO.setTableId(tableDO.getId());
         tableRuleDO.setTableScale(tableRuleDO.getTableScale());
         tableRuleDO.setRoomType(tableRuleDO.getRoomType());
         tableRuleDO.setTablePlayerNumLimit(tableRuleReqVO.getTablePlayerNumLimit());

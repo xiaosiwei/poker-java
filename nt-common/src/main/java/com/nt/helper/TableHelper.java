@@ -46,7 +46,7 @@ public class TableHelper {
         TableDO tableDO = new TableDO();
         // 自定义桌号
         tableDO.setAdminUserId(adminUserId);
-        tableDO.setTableNo(nextTableNo());
+        tableDO.setTableNo(nextTableNo(adminUserId, tableRuleReqVO.getRoomType()));
         tableDO.setStatus(TableStatus.OPEN.getCode());
         if (StringUtils.isNotBlank(password)) {
             tableDO.setOwnerUserId(userId);
@@ -73,11 +73,11 @@ public class TableHelper {
         tableProcessor.startGame(tableDO, readyDTO);
     }
 
-    private Integer nextTableNo() {
+    public Integer nextTableNo(Long adminUserId, Integer roomType) {
         Random random = new Random(System.currentTimeMillis());
         while (true) {
             int randomNumber = 9000 + random.nextInt(1000);
-            TableDO tableDO = tableRepository.getOneByTableNo(randomNumber);
+            TableDO tableDO = tableRepository.getOneByTableNo(adminUserId, roomType, randomNumber);
             if (Objects.isNull(tableDO)) {
                 return randomNumber;
             }
