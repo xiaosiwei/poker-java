@@ -29,4 +29,15 @@ public class GamePlayerRelationRepositoryImpl extends ServiceImpl<GamePlayerRela
 
         return result.intValue();
     }
+
+    @Override
+    public Long countByUserIdAndTime(Long userId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(GamePlayerRelationDO::getUserId, userId);
+        wrapper.eq(Objects.nonNull(walletType), GamePlayerRelationDO::getWalletType, walletType.getCode());
+        wrapper.ge(Objects.nonNull(start), GamePlayerRelationDO::getCreateTime, start);
+        wrapper.le(Objects.nonNull(end), GamePlayerRelationDO::getCreateTime, end);
+
+        return count(wrapper);
+    }
 }

@@ -12,6 +12,7 @@ import com.nt.model.req.admin.AdminSummaryRequestVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.repository.admin.AdminSummaryRepository;
 import com.nt.repository.admin.domain.AdminSummaryDO;
+import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.PlayerRepository;
@@ -52,7 +53,7 @@ public class SummaryFacade {
     @Resource
     private PlayerActionRepository playerActionRepository;
     @Resource
-    private PlayerRepository playerRepository;
+    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     public AdminSummaryDO summary(Long adminUserId, Long userId, LocalDateTime start, LocalDateTime end) {
         AdminSummaryDO result = new AdminSummaryDO();
@@ -78,8 +79,8 @@ public class SummaryFacade {
         if (Objects.isNull(userId)) {
             result.setTotalGameCountCoin(gameRepository.countByTime(adminUserId, WalletTypeEnum.COIN, start, end));
         } else {
-            // TODO: 如果有用户ID，就用player表
-
+            // 如果有用户ID，就用游戏用户关系表
+            result.setTotalGameCountCoin(gamePlayerRelationRepository.countByUserIdAndTime(userId, WalletTypeEnum.COIN, start, end));
         }
         // 下注总额
         result.setTotalBetAmountCoin(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.COIN, start, end));
@@ -98,8 +99,7 @@ public class SummaryFacade {
         if (Objects.isNull(userId)) {
             result.setTotalGameCountUsdt(gameRepository.countByTime(adminUserId, WalletTypeEnum.USDT, start, end));
         } else {
-            // TODO: 如果有用户ID，就用player表
-
+            result.setTotalGameCountCoin(gamePlayerRelationRepository.countByUserIdAndTime(userId, WalletTypeEnum.USDT, start, end));
         }
         // 下注总额
         result.setTotalBetAmountUsdt(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.USDT, start, end));

@@ -9,4 +9,6 @@ import java.time.LocalDateTime;
 
 public interface GamePlayerRelationRepository extends IService<GamePlayerRelationDO> {
     Integer countByGameId(Long gameId);
+
+    Long countByUserIdAndTime(Long userId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end);
 }
