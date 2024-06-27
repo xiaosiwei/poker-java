@@ -10,10 +10,7 @@ import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AdminMemberBalanceListResVO;
-import com.nt.model.res.admin.AdminMemberChainOrderResVO;
-import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminSummaryResVO;
+import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -88,6 +85,13 @@ public class AdminController {
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminMemberChainOrderResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
+    }
+
+    @PostMapping("/member/chainWallet/list")
+    @ApiOperation(value = "会员链上钱包列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
+        return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/game/rule/holdem/create")
