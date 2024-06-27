@@ -66,6 +66,8 @@ public class LoginLogoutFacade {
         String token = RandomCodeUtils.genCode(32);
         if (Objects.nonNull(adminUserDO)) {
             BeanUtils.copyProperties(adminUserDO, tokenDTO);
+            // 保持运营和代理的 tokenDTO都为一样的 adminUserId
+            tokenDTO.setAdminUserId(adminUserDO.getId());
             BeanUtils.copyProperties(adminUserDO, result);
         } else {
             BeanUtils.copyProperties(adminSubUserDO, tokenDTO);

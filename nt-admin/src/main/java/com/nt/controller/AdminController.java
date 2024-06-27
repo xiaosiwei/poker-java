@@ -87,31 +87,31 @@ public class AdminController {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
     }
 
-    @PostMapping("/member/chainWallet/list")
-    @ApiOperation(value = "会员链上钱包列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
-        return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
-    }
-
-    @PostMapping("/game/rule/holdem/create")
+    @PostMapping("/holdem/game/rule/holdem/create")
     @ApiOperation(value = "创建德州规则模板")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.createHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/game/rule/holdem/update")
+    @PostMapping("/holdem/game/rule/holdem/update")
     @ApiOperation(value = "更新德州规则模板 (状态更新也在这里)")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.updateHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/game/rule/holdem/list")
+    @PostMapping("/holdem/game/rule/holdem/list")
     @ApiOperation(value = "德州规则模板列表")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
         return adminCommonFacade.getHoldemTableRuleTemplateList(request);
+    }
+
+    @PostMapping("/table/list")
+    @ApiOperation(value = "桌子列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminHoldemTableListResVO>  holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
+        return adminCommonFacade.getHoldemTableList(request);
     }
 }

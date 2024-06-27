@@ -2,29 +2,39 @@ package com.nt.facade;
 
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.common.enums.UserTypeEnum;
+import com.nt.common.enums.game.RoomType;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.helper.TableHelper;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
-import com.nt.model.req.admin.AdminChargeConfigRequestVO;
-import com.nt.model.req.admin.AdminGatherBatchRequestVO;
-import com.nt.model.req.admin.AdminWithdrawConfigRequestVO;
-import com.nt.model.req.admin.CreateSubAdminRequestVO;
+import com.nt.model.req.admin.*;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
 import com.nt.model.res.admin.AdminWithdrawConfigResVO;
 import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.*;
+import com.nt.repository.game.HoldemTableRuleTemplateRepository;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.ChainGatherService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.JacksonUtils;
 import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -48,6 +58,14 @@ public class AgentFacade {
     private AppUserRepository appUserRepository;
     @Resource
     private ChainGatherService chainGatherService;
+    @Resource
+    private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
+    @Resource
+    private TableRuleRepository tableRuleRepository;
+    @Resource
+    private TableRepository tableRepository;
+    @Resource
+    private TableHelper tableHelper;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -160,5 +178,85 @@ public class AgentFacade {
         }
 
         return true;
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public Boolean createHoldemTable(AdminHoldemTableRequestVO request) {
+        TableRuleDO tableRuleDO = doCreateHoldemTableRule(request);
+        TableDO tableDO = doCreateHoldemTable(request, tableRuleDO);
+
+        return tableDO.getId() > 0;
+    }
+
+    private TableRuleDO doCreateHoldemTableRule(AdminHoldemTableRequestVO request) {
+        // 先捞出holdem规则模板
+        HoldemTableRuleTemplateDO templateDO = holdemTableRuleTemplateRepository.getById(request.getRuleTemplateId());
+        AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
+
+        // 不需校验大盲、小盲、最小、最大加注，能存入templateDO
+        HoldemTableRuleBO holdemTableRuleBO = new HoldemTableRuleBO();
+        holdemTableRuleBO.setSmallBlindAmount(templateDO.getSmallBlindAmount());
+        holdemTableRuleBO.setBigBlindAmount(templateDO.getBigBlindAmount());
+        holdemTableRuleBO.setMinRaiseAmount(templateDO.getMinRaiseAmount());
+        holdemTableRuleBO.setMaxRaiseAmount(templateDO.getMaxRaiseAmount());
+        holdemTableRuleBO.setAnte(request.getAnte());
+
+        TableRuleDO tableRuleDO = new TableRuleDO();
+        tableRuleDO.setRoomType(RoomType.HOLDEM.getCode());
+        tableRuleDO.setWalletType(templateDO.getWalletType());
+        tableRuleDO.setTableScale(templateDO.getTableScale());
+        tableRuleDO.setTablePlayerNumLimit(templateDO.getTablePlayerNumLimit());
+        tableRuleDO.setMinBuyInAmount(templateDO.getMinBuyInAmount());
+        tableRuleDO.setMaxBuyInAmount(templateDO.getMaxBuyInAmount());
+        tableRuleDO.setBizValue(JacksonUtils.toJsonString(holdemTableRuleBO));
+        tableRuleDO.setDividendRate(templateDO.getDividendRate());
+        tableRuleDO.setMaxDividendAmount(templateDO.getMaxDividendAmount());
+        tableRuleDO.setBetLimitTime(request.getBetLimitTime());
+        // 先默认为0
+        tableRuleDO.setWeight(0);
+        tableRuleDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
+
+
+        // 保存并返回
+        tableRuleRepository.save(tableRuleDO);
+        return tableRuleDO;
+    }
+
+    public TableDO doCreateHoldemTable(AdminHoldemTableRequestVO request, TableRuleDO tableRuleDO) {
+        TableDO tableDO = new TableDO();
+        Long adminUserId = AdminServletUtils.getUserLogin().getAdminUserId();
+        tableDO.setRoomType(tableRuleDO.getRoomType());
+        tableDO.setWalletType(tableRuleDO.getWalletType());
+        tableDO.setTableNo(tableHelper.nextTableNo(adminUserId, tableDO.getRoomType()));
+
+        // 默认为0，后面代码自增
+        tableDO.setGameRound(0);
+        tableDO.setGameId(null);
+        tableDO.setIsSelfDefinition(0);
+        tableDO.setPassword(null);
+        tableDO.setOwnerUserId(null);
+
+        // 规则相关
+        tableDO.setTableRuleId(tableRuleDO.getId());
+        tableDO.setCurPlayerNum(0);
+        tableDO.setMaxPlayerNum(request.getMaxPlayerNum());
+
+        // 状态
+        tableDO.setStatus(TableStatus.OPEN.getCode());
+
+        // 庄家、大小盲位置
+        HoldemTableBO holdemTableBO = new HoldemTableBO();
+        // 先捞出holdem规则模板
+        HoldemTableRuleTemplateDO templateDO = holdemTableRuleTemplateRepository.getById(request.getRuleTemplateId());
+        AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
+        holdemTableBO.setTableType(templateDO.getTableType());
+        holdemTableBO.setDealerPosition(1);
+        holdemTableBO.setSmallBlindPosition(2);
+        holdemTableBO.setBigBlindPosition(3);
+        tableDO.setBizValue(JacksonUtils.toJsonString(holdemTableBO));
+
+        // 保存并返回
+        tableRepository.save(tableDO);
+        return tableDO;
     }
 }

@@ -131,10 +131,31 @@ public class AgentController {
         return agentFacade.getChargeConfigDetail(adminUserId);
     }
 
-    @PostMapping("/game/rule/holdem/list")
+    @PostMapping("/holdem/game/rule/holdem/list")
     @ApiOperation(value = "德州规则模板列表")
     @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
         return adminCommonFacade.getHoldemTableRuleTemplateList(request);
+    }
+
+    @PostMapping("/holdem/table/create")
+    @ApiOperation(value = "创建游戏桌子")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean createHoldemTable(@RequestBody AdminHoldemTableRequestVO request) {
+        return agentFacade.createHoldemTable(request);
+    }
+
+    @PostMapping("/holdem/table/list")
+    @ApiOperation(value = "桌子列表")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminHoldemTableListResVO>  holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
+        return adminCommonFacade.getHoldemTableList(request);
+    }
+
+    @PostMapping("/table/update")
+    @ApiOperation(value = "更新桌子")
+    @AuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean updateTable(@RequestBody AdminHoldemTableListRequestVO request) {
+        return adminCommonFacade.updateTable(request);
     }
 }

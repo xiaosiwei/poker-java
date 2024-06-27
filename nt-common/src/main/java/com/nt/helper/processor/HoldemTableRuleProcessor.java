@@ -33,8 +33,6 @@ public class HoldemTableRuleProcessor implements ITableRuleProcessor {
         bizBO.setAnte(tableRuleBiz.getAnte());
         bizBO.setSmallBlindAmount(tableRuleBiz.getSmallBlindAmount());
         bizBO.setBigBlindAmount(tableRuleBiz.getBigBlindAmount());
-        bizBO.setMinBetAmount(tableRuleBiz.getMinBetAmount());
-        bizBO.setMaxBetAmount(tableRuleBiz.getMaxBetAmount());
         bizBO.setMinRaiseAmount(tableRuleBiz.getMinRaiseAmount());
 
         tableRuleDO.setBizValue(JacksonUtils.toJsonString(bizBO));
@@ -43,7 +41,7 @@ public class HoldemTableRuleProcessor implements ITableRuleProcessor {
 
     @Override
     public HoldemTableRuleResVO buildTableRuleRes(TableDO tableDO) {
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getTableRuleId());
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         return TableUtils.buildTableRuleRes(tableRuleDO);
     }
 }
