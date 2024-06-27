@@ -1,6 +1,5 @@
 package com.nt.model.req.admin;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -11,7 +10,7 @@ import lombok.NoArgsConstructor;
 @ApiModel(value = "CreateAgentRequestVO", description = "创建代理请求实体")
 public class CreateAgentRequestVO {
     @ApiModelProperty("tg用户ID")
-    private Long telegramUserid;
+    private Long telegramUserId;
 
     @ApiModelProperty("用户名称")
     private String name;
