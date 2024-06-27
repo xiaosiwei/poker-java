@@ -160,7 +160,7 @@ public class HoldemPlayerFacade {
             PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userDO.getId(), tableId);
 
             TableDO tableDO = tableRepository.getById(request.getTableId());
-            TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
+            TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
 
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableId)) {
                 if (!tableLock.getSuccess()) {
@@ -269,7 +269,7 @@ public class HoldemPlayerFacade {
                     log.warn("离场，加锁失败, userId={}", userDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
-                TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(tableDO.getId());
+                TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
                 // 校验钱包，并做好相应转换工作
                 AssertUtils.isTrue(amountCheckAndTrans(userDO.getId(), tableRuleDO, request.getBuyInAmount())
                         , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);

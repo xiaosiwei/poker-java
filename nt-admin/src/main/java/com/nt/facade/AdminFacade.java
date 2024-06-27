@@ -70,6 +70,7 @@ public class AdminFacade {
         adminUserDO.setSalt(PasswordEncryptor.generateSalt());
         adminUserDO.setLoginPassword(PasswordEncryptor.hashPassword(request.getLoginPassword(), adminUserDO.getSalt()));
         adminUserDO.setStatus(UserStatusEnum.NORMAL.getCode());
+        adminUserDO.setUserType(UserTypeEnum.AGENT.getCode());
         adminUserRepository.save(adminUserDO);
 
         // 创建tgbot相关信息

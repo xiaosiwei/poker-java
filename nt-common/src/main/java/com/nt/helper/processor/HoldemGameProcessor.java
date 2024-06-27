@@ -5,6 +5,7 @@ import com.google.common.collect.Lists;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
@@ -55,8 +56,9 @@ public class HoldemGameProcessor implements IGameProcessor {
     private PlayerActionRepository playerActionRepository;
     @Resource
     private GameHelper gameHelper;
+    @Resource
+    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
-    private ActionExpireCache actionExpireCache;
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
@@ -129,7 +131,7 @@ public class HoldemGameProcessor implements IGameProcessor {
                 }
             });
         }
-        Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, chipAmountMap);
+        Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, gameDO, chipAmountMap);
         //分红按照比例分摊到每个池子(HoldemGameRewardPoolBO.dividendAmount)
         for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
             rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
@@ -276,12 +278,15 @@ public class HoldemGameProcessor implements IGameProcessor {
         return poolBO;
     }
 
-    private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, Map<Long, BigDecimal> chipAmountMap) {
+    private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, GameDO gameDO, Map<Long, BigDecimal> chipAmountMap) {
         log.info("Game Close -> 计算分红，当前桌子规则配置：dividendRate={}, maxDividendAmount={}", tableRuleDO.getDividendRate(), tableRuleDO.getMaxDividendAmount());
         Map<Long, BigDecimal> dividendMap = new HashMap<>();
+        Integer playerNum = gamePlayerRelationRepository.countByGameId(gameDO.getId());
+        Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(tableRuleDO.getMaxDividendAmount(), Integer.class, BigDecimal.class);
+        BigDecimal maxDividendAmount = maxDividendMap.get(playerNum);
         chipAmountMap.forEach((buyerId, amount) -> {
             BigDecimal dividendAmount = amount.multiply(tableRuleDO.getDividendRate());
-            dividendAmount = dividendAmount.compareTo(tableRuleDO.getMaxDividendAmount()) > 0 ? tableRuleDO.getMaxDividendAmount() : dividendAmount;
+            dividendAmount = dividendAmount.compareTo(maxDividendAmount) > 0 ? maxDividendAmount : dividendAmount;
             dividendMap.put(buyerId, dividendAmount);
         });
         log.info("Game Close -> 计算分红，计算结果：dividendRate={}, maxDividendAmount={}， devidendRes={}",
