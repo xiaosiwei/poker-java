@@ -2,19 +2,24 @@ package com.nt.repository.admin.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.admin.mapper.AdminUserMapper;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.mapper.GameMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -49,4 +54,20 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         List<AdminUserDO> adminUserDOS = listByIds(adminUserIds);
         return adminUserDOS.stream().collect(Collectors.toMap(AdminUserDO::getAdminUserId, Function.identity()));
     }
+
+    @Override
+    public IPage<AdminUserDO> pageByParam(String userName, String name, Integer page, Integer pageSize){
+        LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
+
+        if (Objects.nonNull(userName)) {
+            wrapper.eq(AdminUserDO::getUserName, userName);
+        }
+        if (Objects.nonNull(name)) {
+            wrapper.like(AdminUserDO::getName, name);
+        }
+
+        IPage<AdminUserDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
+    }
+
 }

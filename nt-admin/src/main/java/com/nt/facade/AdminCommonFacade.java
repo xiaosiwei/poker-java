@@ -165,6 +165,10 @@ public class AdminCommonFacade {
         return result;
     }
 
+    public PageResponseVO<AdminAgentListResVO> getAgentList(AdminTokenDTO tokenDTO,PageRequestVO<AdminAgentListRequestVO> request){
+        return new PageResponseVO<AdminAgentListResVO>();
+    }
+
     private AppUserQueryParam buildAppUserDOParam(AdminTokenDTO tokenDTO, AdminMemberListRequestVO param) {
         UserTypeEnum userType = UserTypeEnum.byCode(tokenDTO.getUserType());
         // 如果是代理用户、代理运营，强制参数必须有 adminUserId

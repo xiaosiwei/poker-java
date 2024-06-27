@@ -14,20 +14,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "AdminAgentListResVO", description = "代理商列表返回实体")
 public class AdminAgentListResVO extends AdminUserDO {
 
-    @ApiModelProperty("所属用户ID")
-    private Long userId;
+    @ApiModelProperty("机器人名称(展示用)")
+    private String tgBotName;
 
-    @ApiModelProperty("机器人名称")
+    @ApiModelProperty("机器人账号")
     private String tgBotUserName;
-
-    @ApiModelProperty("用户名")
-    private String username;
 
     @ApiModelProperty("凭证")
     private String tgBotToken;
 
     @ApiModelProperty("推广人数")
     private Integer leaderMemberCount;
-
-
 }

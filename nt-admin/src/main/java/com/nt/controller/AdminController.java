@@ -87,6 +87,21 @@ public class AdminController {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
     }
 
+    @PostMapping("/member/chainWallet/list")
+    @ApiOperation(value = "会员链上钱包列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
+        return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
+    }
+
+
+    @PostMapping("/agent/list")
+    @ApiOperation(value = "代理商列表")
+    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminAgentListResVO> agentList(@RequestBody PageRequestVO<AdminAgentListRequestVO> request) {
+        return adminCommonFacade.getAgentList(AdminServletUtils.getUserLogin(), request);
+    }
+
     @PostMapping("/holdem/game/rule/holdem/create")
     @ApiOperation(value = "创建德州规则模板")
     @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})

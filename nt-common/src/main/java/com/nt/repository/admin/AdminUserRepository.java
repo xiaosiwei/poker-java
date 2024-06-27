@@ -1,7 +1,9 @@
 package com.nt.repository.admin;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.game.domain.GameDO;
 
 import java.util.List;
@@ -16,4 +18,7 @@ public interface AdminUserRepository extends IService<AdminUserDO> {
     List<AdminUserDO> listOnlineAgent();
 
     Map<Long, AdminUserDO> mapByIds(List<Long> adminUserIds);
+
+
+    IPage<AdminUserDO> pageByParam(String userName, String name, Integer page, Integer pageSize);
 }
