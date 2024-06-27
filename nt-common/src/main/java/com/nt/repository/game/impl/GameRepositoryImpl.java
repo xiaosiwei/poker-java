@@ -23,7 +23,7 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
     public boolean updateStatus(Long id, Integer oldStatus, Integer newStatus) {
         LambdaUpdateWrapper<GameDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(GameDO::getId, id)
-                .eq(GameDO::getStatus, newStatus)
+                .eq(GameDO::getStatus, oldStatus)
                 .set(GameDO::getUpdateTime, LocalDateTime.now())
                 .set(GameDO::getStatus, newStatus);
         return update(wrapper);

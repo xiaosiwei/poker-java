@@ -102,6 +102,31 @@ public class AdminController {
         return adminCommonFacade.getAgentList(request);
     }
 
+
+    @PostMapping("/agent/update")
+    @ApiOperation(value = "代理商编辑")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateAgent(@RequestBody AdminAgentUpdateVO request) {
+        return adminCommonFacade.updateAgent(request);
+    }
+
+    @PostMapping("/agent/updateStatus")
+    @ApiOperation(value = "代理商更改状态")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateAgentStatus(@RequestBody AdminAgentUpdateVO request) {
+        return adminCommonFacade.updateAgentStatus(request);
+    }
+
+    @PostMapping("/agent/updateLoginPassword")
+    @ApiOperation(value = "代理商修改密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateAgentPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return adminCommonFacade.updateAgentPassword(request);
+    }
+
+
+
+
     @PostMapping("/holdem/game/rule/holdem/create")
     @ApiOperation(value = "创建德州规则模板")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})

@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -73,4 +74,32 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         return this.page(paramPage, wrapper);
     }
 
+    @Override
+    public  boolean updateStatus(Long id,Integer oldStatus,Integer newStatus){
+        LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminUserDO::getId, id)
+                .eq(AdminUserDO::getStatus, oldStatus)
+                .set(AdminUserDO::getUpdateTime, LocalDateTime.now())
+                .set(AdminUserDO::getStatus, newStatus);
+        return update(wrapper);
+    }
+    @Override
+    public  boolean updateAgentPassword(Long id,String salt,String password){
+        LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminUserDO::getId, id)
+                .set(AdminUserDO::getSalt,salt )
+                .set(AdminUserDO::getLoginPassword, password);
+        return update(wrapper);
+
+    }
+
+    @Override
+    public  boolean updateAgent(Long id, String name, Long telegramUserId, BigDecimal dividendRate){
+        LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminUserDO::getId, id)
+                .set(AdminUserDO::getName,name )
+                .set(AdminUserDO::getTelegramUserId, telegramUserId)
+                .set(AdminUserDO::getDividendRate, dividendRate);
+        return update(wrapper);
+    }
 }

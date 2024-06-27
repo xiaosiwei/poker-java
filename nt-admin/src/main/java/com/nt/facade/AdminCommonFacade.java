@@ -43,11 +43,13 @@ import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
@@ -208,6 +210,29 @@ public class AdminCommonFacade {
         result.setRecords(resVOList);
         return result;
     }
+    @Transactional(rollbackFor = Throwable.class)
+    public boolean updateAgent(AdminAgentUpdateVO request){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        AdminUserDO adminUserDO = new AdminUserDO();
+        BeanUtils.copyProperties(request, adminUserDO);
+        adminUserRepository.updateAgent(adminUserDO.getId(),adminUserDO.getName(),adminUserDO.getTelegramUserId(),adminUserDO.getDividendRate());
+
+        return  appTelegramBotRepository.updateByUserId(adminUserDO.getId(),request.getTgBotToken(),request.getTgBotName(),request.getTgBotUserName());
+    }
+
+
+    public boolean updateAgentStatus(AdminAgentUpdateVO request){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        return  adminUserRepository.updateStatus(request.getId(),request.getStatus(),request.getStatus()==0?1:0);
+    }
+
+    public boolean updateAgentPassword(AdminUserUpdatePasswordRequestVO request){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        String salt=PasswordEncryptor.generateSalt();
+        return  adminUserRepository.updateAgentPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+    }
+
 
     private AppUserQueryParam buildAppUserDOParam(AdminTokenDTO tokenDTO, AdminMemberListRequestVO param) {
         UserTypeEnum userType = UserTypeEnum.byCode(tokenDTO.getUserType());

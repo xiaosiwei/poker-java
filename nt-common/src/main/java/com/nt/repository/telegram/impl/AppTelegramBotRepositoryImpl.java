@@ -1,12 +1,14 @@
 package com.nt.repository.telegram.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.mapper.AppTelegramBotMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.pqc.crypto.newhope.NHSecretKeyProcessor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -54,8 +56,18 @@ public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapp
 
         LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.in(AppTelegramBotDO::getUserId, userIds);
-        List<AppTelegramBotDO> AppTelegramBotDOS =list(wrapper);
+        List<AppTelegramBotDO> appTelegramBotDOS =list(wrapper);
 
-        return AppTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getUserId, Function.identity()));
+        return appTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getUserId, Function.identity()));
+    }
+
+    @Override
+    public  boolean updateByUserId(Long userId,String token,String name,String username){
+        LambdaUpdateWrapper<AppTelegramBotDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getId, userId)
+                .set(AppTelegramBotDO::getToken,token )
+                .set(AppTelegramBotDO::getName, name)
+                .set(AppTelegramBotDO::getUsername, username);
+        return update(wrapper);
     }
 }
