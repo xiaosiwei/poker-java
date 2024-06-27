@@ -16,10 +16,7 @@ import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.*;
-import com.nt.repository.game.GameRepository;
-import com.nt.repository.game.PlayerActionRepository;
-import com.nt.repository.game.PlayerRepository;
-import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.*;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
@@ -46,6 +43,8 @@ import java.util.stream.Collectors;
 public class HoldemGameProcessor implements IGameProcessor {
     @Resource
     private GameRepository gameRepository;
+    @Resource
+    private TableRepository tableRepository;
     @Resource
     private PlayerRepository playerRepository;
     @Resource
@@ -118,7 +117,8 @@ public class HoldemGameProcessor implements IGameProcessor {
         GameSettlementBO settlementBO = new GameSettlementBO();
 
         //计算应该分红的金额
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(gameDO.getTableId());
+        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         Map<Long, BigDecimal> chipAmountMap = new HashMap<>();
         for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
             rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {

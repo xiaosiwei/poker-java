@@ -21,12 +21,6 @@ import java.math.BigDecimal;
 @TableName("nt_game_table_rule")
 public class TableRuleDO extends BaseDO {
     /**
-     * 桌子ID
-     */
-    // TODO: 这个字段可以去掉 @artist
-    @ApiModelProperty("桌子ID")
-    private Long tableId;
-    /**
      * @see com.nt.common.enums.game.RoomType
      */
     @ApiModelProperty("房间类型")
@@ -61,7 +55,10 @@ public class TableRuleDO extends BaseDO {
     private BigDecimal dividendRate;
 
     @ApiModelProperty("最大抽水金额上限")
-    private BigDecimal maxDividendAmount;
+    private String maxDividendAmount;
+
+    @ApiModelProperty("下注限制时间")
+    private Integer betLimitTime;
 
     @ApiModelProperty("权重：越大排越前面，计算规则可以在后台异步更新")
     private Integer weight;

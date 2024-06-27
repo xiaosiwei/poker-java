@@ -7,6 +7,8 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
@@ -21,6 +23,10 @@ import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
@@ -30,7 +36,9 @@ import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
+import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.JacksonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
@@ -67,6 +75,10 @@ public class AdminCommonFacade {
     private AdminGatherOrderRepository adminGatherOrderRepository;
     @Resource
     private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
+    @Resource
+    private TableRepository tableRepository;
+    @Resource
+    private TableRuleRepository tableRuleRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -464,5 +476,76 @@ public class AdminCommonFacade {
         }).collect(Collectors.toList()));
 
         return result;
+    }
+
+    public PageResponseVO<AdminHoldemTableListResVO> getHoldemTableList(PageRequestVO<AdminHoldemTableListRequestVO> request) {
+        paramValidate(request);
+        AdminHoldemTableListRequestVO param = request.getParam();
+        authValidate(AdminServletUtils.getUserLogin(), param);
+
+        TableQueryParam queryParam = new TableQueryParam();
+        queryParam.setAdminUserId(param.getAdminUserId());
+        queryParam.setId(request.getParam().getTableId());
+        queryParam.setStatus(param.getStatus());
+
+        // 因为模式和级别问题，暂时先内存分页
+        List<TableDO> tableDOS = tableRepository.listByParam(queryParam);
+        PageResponseVO<AdminHoldemTableListResVO> result = new PageResponseVO<>();
+        if (CollectionUtils.isEmpty(tableDOS)) {
+            result.setTotal(0l);
+            return result;
+        }
+
+        result.setTotal(Long.valueOf(tableDOS.size()));
+        List<TableDO> subTableDOs = tableDOS.stream().filter(o -> {
+                    HoldemTableBO holdemTableBO = JacksonUtils.parseObject(o.getBizValue(), HoldemTableBO.class);
+                    if (Objects.nonNull(param.getTableType())) {
+                        return param.getTableType().equals(holdemTableBO.getTableType());
+                    }
+
+                    if (Objects.nonNull(param.getTableScale())) {
+                        return param.getTableScale().equals(holdemTableBO.getTableScale());
+                    }
+                    return true;
+                }).skip((request.getPage() - 1) * request.getPageSize())
+                .limit(request.getPageSize()).collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(subTableDOs)) {
+            return result;
+        }
+
+        Map<Long, TableRuleDO> tableRuleDOMap = tableRuleRepository.mapByIds(
+                subTableDOs.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
+        List<AdminHoldemTableListResVO> resVOS = Lists.newArrayList();
+        for (TableDO tableDO : subTableDOs) {
+            AdminHoldemTableListResVO resVO = new AdminHoldemTableListResVO();
+            BeanUtils.copyProperties(tableDO, resVO);
+
+            AdminHoldemTableRuleResVO ruleResVO = new AdminHoldemTableRuleResVO();
+            TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
+            BeanUtils.copyProperties(tableRuleDO, ruleResVO);
+            HoldemTableRuleBO bizValueBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+            ruleResVO.setBizValueBO(bizValueBO);
+            resVO.setTableRuleResVO(ruleResVO);
+
+            resVOS.add(resVO);
+        }
+        result.setRecords(resVOS);
+
+        return result;
+    }
+
+    /**
+     * 目前只更新桌子状态，所有游戏通用
+     * @param request
+     * @return
+     */
+    public Boolean updateTable(AdminHoldemTableListRequestVO request) {
+        AssertUtils.notNull(request.getTableId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getStatus(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        TableDO updateDO = new TableDO();
+        updateDO.setId(request.getTableId());
+        updateDO.setStatus(request.getStatus());
+        return tableRepository.updateById(updateDO);
     }
 }
