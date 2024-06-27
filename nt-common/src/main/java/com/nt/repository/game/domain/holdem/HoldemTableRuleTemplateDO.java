@@ -36,7 +36,7 @@ public class HoldemTableRuleTemplateDO extends BaseDO {
     private BigDecimal minBuyInAmount;
     @ApiModelProperty("最大单次带入")
     private BigDecimal maxBuyInAmount;
-    @ApiModelProperty("平台抽水比例")
+    @ApiModelProperty("代理抽水比例")
     private BigDecimal dividendRate;
     /**
      * 需要从 Map<Integer, BigDecimal>反序列化出来
