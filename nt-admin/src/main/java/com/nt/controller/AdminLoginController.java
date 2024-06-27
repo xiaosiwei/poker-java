@@ -3,7 +3,6 @@ package com.nt.controller;
 import com.nt.facade.LoginLogoutFacade;
 import com.nt.filter.AdminAuthRequired;
 import com.nt.model.req.admin.AdminLoginRequestVO;
-import com.nt.model.req.admin.CreateSubAdminRequestVO;
 import com.nt.model.res.admin.AdminInfoResVO;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;

@@ -1,22 +1,16 @@
 package com.nt.facade;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.req.admin.AdminHoldemTableRuleTemplateRequestVO;
-import com.nt.model.req.admin.AppNoticeListRequestVO;
 import com.nt.model.req.admin.CreateAgentRequestVO;
 import com.nt.model.req.admin.CreateSubAdminRequestVO;
-import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AppNoticeResVO;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
-import com.nt.repository.admin.AppNoticeRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
 import com.nt.repository.admin.domain.AdminUserDO;
-import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
@@ -28,16 +22,13 @@ import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
 import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -57,11 +48,11 @@ public class AdminFacade {
 
     @Transactional(rollbackFor = Throwable.class)
     public Boolean createAgent(CreateAgentRequestVO request) {
-        AssertUtils.notNull(request.getTelegramUserid(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getTelegramUserId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         loginLogoutFacade.validateUsernameDuplicate(request.getUserName());
 
         // 创建普通用户，用于记录钱包信息
-        AppUserDO appUserDO = appUserService.createAdminUser(-1L, UserTypeEnum.AGENT, request.getTelegramUserid(), request.getName());
+        AppUserDO appUserDO = appUserService.createAdminUser(-1L, UserTypeEnum.AGENT, request.getTelegramUserId(), request.getName());
 
         // 创建agentUser信息
         AdminUserDO adminUserDO = new AdminUserDO();
@@ -71,6 +62,10 @@ public class AdminFacade {
         adminUserDO.setLoginPassword(PasswordEncryptor.hashPassword(request.getLoginPassword(), adminUserDO.getSalt()));
         adminUserDO.setStatus(UserStatusEnum.NORMAL.getCode());
         adminUserDO.setUserType(UserTypeEnum.AGENT.getCode());
+        adminUserDO.setDividendRate(request.getDividendRate());
+
+        adminUserDO.setName(request.getName());
+        adminUserDO.setAdminUserId(-1L);
         adminUserRepository.save(adminUserDO);
 
         // 创建tgbot相关信息
