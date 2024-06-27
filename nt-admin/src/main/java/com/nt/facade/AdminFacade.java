@@ -73,7 +73,7 @@ public class AdminFacade {
         adminUserRepository.save(adminUserDO);
 
         // 创建tgbot相关信息
-        AppTelegramBotDO botDO = appTelegramBotService.addBot(adminUserDO.getTelegramUserId(), appUserDO.getId(), request.getTgbotName(),
+        AppTelegramBotDO botDO = appTelegramBotService.addBot(adminUserDO.getId(), appUserDO.getId(), request.getTgbotName(),
                 request.getTgbotUserName(), request.getTgbotToken());
         return botDO != null;
     }
