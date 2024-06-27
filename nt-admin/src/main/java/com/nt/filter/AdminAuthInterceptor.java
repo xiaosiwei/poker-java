@@ -9,7 +9,6 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
-import com.nt.utils.ServletUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -49,17 +48,17 @@ public class AdminAuthInterceptor implements Ordered {
 
     @Around("publicMethod() && beanAnnotatedWith()")
     public Object beanAnnotatedAround(ProceedingJoinPoint joinPoint) throws Throwable {
-        String machineCode = ServletUtils.getToken();
+        String machineCode = AdminServletUtils.getToken();
         return beanProcess(joinPoint, machineCode);
     }
 
     @Around("methodAnnotatedWith()")
     public Object methodAnnotatedAround(ProceedingJoinPoint joinPoint) throws Throwable {
         try {
-            String machineCode = ServletUtils.getToken();
+            String machineCode = AdminServletUtils.getToken();
             return methodProcess(joinPoint, machineCode);
         } finally {
-            ServletUtils.remove();
+            AdminServletUtils.remove();
         }
     }
 

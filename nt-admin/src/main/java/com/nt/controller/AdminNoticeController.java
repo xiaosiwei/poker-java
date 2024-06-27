@@ -1,13 +1,10 @@
 package com.nt.controller;
 
 import com.nt.common.enums.UserTypeEnum;
-import com.nt.common.filter.AuthRequired;
-import com.nt.facade.AdminFacade;
 import com.nt.facade.AdminNoticeFacade;
+import com.nt.filter.AdminAuthRequired;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.AppNoticeListRequestVO;
-import com.nt.model.req.admin.CreateAgentRequestVO;
-import com.nt.model.req.admin.CreateSubAdminRequestVO;
 import com.nt.model.req.admin.UpdateAppNoticeVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.AppNoticeResVO;
@@ -32,14 +29,14 @@ public class AdminNoticeController {
 
     @PostMapping("/list")
     @ApiOperation(value = "notice列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AppNoticeResVO> announceList(@RequestBody PageRequestVO<AppNoticeListRequestVO> request) {
         return adminNoticeFacade.listNoticePage(request.getParam(), request.getPage(), request.getPageSize());
     }
 
     @PostMapping("/create")
     @ApiOperation(value = "创建Notice")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createNotice(@RequestBody UpdateAppNoticeVO request) {
         return adminNoticeFacade.createNotice(request);
     }
@@ -47,7 +44,7 @@ public class AdminNoticeController {
 
     @PostMapping("/update")
     @ApiOperation(value = "更新NOTICE")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateNotice(@RequestBody UpdateAppNoticeVO request) {
         return adminNoticeFacade.updateNotice(request);
     }
