@@ -69,6 +69,7 @@ public class AdminFacade {
         adminUserDO.setStatus(UserStatusEnum.NORMAL.getCode());
         adminUserDO.setUserType(UserTypeEnum.AGENT.getCode());
         adminUserDO.setDividendRate(request.getDividendRate());
+        adminUserDO.setTelegramUserId(request.getTelegramUserId());
 
         adminUserDO.setName(request.getName());
         adminUserDO.setAdminUserId(-1L);
@@ -137,6 +138,8 @@ public class AdminFacade {
         adminSubUserDO.setLoginPassword(PasswordEncryptor.hashPassword(request.getLoginPassword(), adminSubUserDO.getSalt()));
         adminSubUserDO.setName(request.getName());
         adminSubUserDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
+        adminSubUserDO.setStatus(1);
+        adminSubUserDO.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
 
         return adminSubUserRepository.save(adminSubUserDO);
     }
