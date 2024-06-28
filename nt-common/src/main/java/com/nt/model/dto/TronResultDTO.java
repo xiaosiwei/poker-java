@@ -13,4 +13,17 @@ public class TronResultDTO<T> {
 
     private List<T> data;
 
+    private Meta meta;
+
+    @Data
+    public static class Meta {
+
+        private Long at;
+
+        private String fingerprint;
+
+        private Integer page_size;
+
+    }
+
 }

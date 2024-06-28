@@ -16,6 +16,8 @@ public interface ChainUserWalletService {
 
     ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType);
 
+    ChainUserWalletDO getByHexAddress(String hexAddr, ProtocolTypeEnum protocolType);
+
     void addAmount(Long id, BigDecimal amount);
 
     boolean subAmount(Long id, BigDecimal amount);
@@ -23,6 +25,8 @@ public interface ChainUserWalletService {
     boolean updateById(ChainUserWalletDO updated);
 
     void updateWallet(Long userId, Integer protocol, GatherStatusEnum gatherStatus);
+
+    void updateWallet(Long id, GatherStatusEnum gatherStatus);
 
     List<String> existAddr(List<String> recptAddrList);
 

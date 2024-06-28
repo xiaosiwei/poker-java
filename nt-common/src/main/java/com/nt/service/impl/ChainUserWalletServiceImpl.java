@@ -56,6 +56,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                 walletDO.setWalletDir(ercWallet.getWalletDir());
                 walletDO.setPassword(ercWallet.getPassword());
                 walletDO.setAddr(ercWallet.getAddr());
+                walletDO.setHexAddr(ercWallet.getAddr());
                 walletDO.setPrivateKey(ercWallet.getPrivateKey());
                 walletDO.setProtocol(protocolType.getCode());
                 walletDO.setAmount(BigDecimal.ZERO);
@@ -71,6 +72,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     walletDO.setWalletDir("");
                     walletDO.setPassword("");
                     walletDO.setAddr(keyPair.toBase58CheckAddress());
+                    walletDO.setHexAddr("0x".concat(keyPair.toHexAddress()));
                     walletDO.setPrivateKey(keyPair.toPrivateKey());
                     walletDO.setProtocol(protocolType.getCode());
                     walletDO.setAmount(BigDecimal.ZERO);
@@ -79,7 +81,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     chainUserWalletRepository.save(walletDO);
                 } catch (Throwable t) {
                     log.error("钱包生成异常", t);
-                    throw new RuntimeException("generate wallet error");
+                    throw new RuntimeException("generate tron wallet error");
                 }
 
             }
@@ -90,6 +92,11 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     @Override
     public ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType) {
         return chainUserWalletRepository.getByAddrAndProtocol(addr, protocolType.code());
+    }
+
+    @Override
+    public ChainUserWalletDO getByHexAddress(String hexAddr, ProtocolTypeEnum protocolType) {
+        return chainUserWalletRepository.getByHexAddress(hexAddr, protocolType.code());
     }
 
     @Override
@@ -110,9 +117,19 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     @Override
     public void updateWallet(Long userId, Integer protocol, GatherStatusEnum gatherStatus) {
         ChainUserWalletDO walletDO = this.getByUserId(userId, ProtocolTypeEnum.byCode(protocol));
+        this.update(walletDO, gatherStatus);
+    }
+
+    @Override
+    public void updateWallet(Long id, GatherStatusEnum gatherStatus) {
+        ChainUserWalletDO walletDO = chainUserWalletRepository.getById(id);
+        this.update(walletDO, gatherStatus);
+    }
+
+    private void update(ChainUserWalletDO walletDO, GatherStatusEnum gatherStatus){
         BigDecimal gasAmount;
         BigDecimal usdtAmount;
-        if (ProtocolTypeEnum.ERC.equalByCode(protocol)) {
+        if (ProtocolTypeEnum.ERC.equalByCode(walletDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
             gasAmount = erc20Request.getETHBalance(walletDO.getAddr());
             usdtAmount = erc20Request.getTokenBalance(contractAddr, walletDO.getAddr());

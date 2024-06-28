@@ -28,6 +28,9 @@ public class ChainUserWalletDO extends BaseDO {
     @ApiModelProperty("地址")
     private String addr;
 
+    @ApiModelProperty("hex地址")
+    private String hexAddr;
+
     @ApiModelProperty("私钥")
     private String privateKey;
 

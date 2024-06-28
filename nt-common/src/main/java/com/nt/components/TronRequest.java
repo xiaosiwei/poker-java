@@ -1,10 +1,12 @@
 package com.nt.components;
 
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.TypeReference;
 import com.nt.common.constants.AppConstant;
 import com.nt.model.bo.TronTransactionInfo;
 import com.nt.model.dto.TronEventLogDTO;
+import com.nt.model.dto.TronResultDTO;
+import com.nt.utils.HexUtils;
 import com.nt.utils.HttpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -16,6 +18,7 @@ import org.tron.trident.core.ApiWrapper;
 import org.tron.trident.core.contract.Contract;
 import org.tron.trident.core.contract.Trc20Contract;
 import org.tron.trident.core.key.KeyPair;
+import org.tron.trident.proto.Chain;
 import org.tron.trident.proto.Response;
 import org.tron.trident.utils.Convert;
 
@@ -35,10 +38,22 @@ public class TronRequest {
 
     private static final String EVENT_LIST = "/v1/contracts/%s/events";
 
-    private static final String TRANS_INFO = "/walletsolidity/gettransactioninfobyid";
+    private static final String LAST_BLOCK = "/wallet/getblock";
 
     private static final String accessKey = "a78affb8-7e0d-4a40-8260-97920463a857";
 
+
+    public Long getLastBlock() {
+        try {
+            ApiWrapper wrapper = this.getWrapper("");
+            Chain.Block block = wrapper.getNowBlock();
+            Long lastBlock = block.getBlockHeader().getRawData().getNumber();
+            return lastBlock - 3; //至少等待3个区块
+        } catch (Exception e) {
+            log.error("TRC20 transfer -> 发送交易异常", e);
+        }
+        return null;
+    }
 
     public BigDecimal getTrcBalance(String fromPrivateKey) {
         try {
@@ -67,24 +82,34 @@ public class TronRequest {
     }
 
 
-    public List<TronEventLogDTO> getLogList(String contractAddr, Long minTimestamp, Long maxTimeStamp, String event) {
+    public TronResultDTO<TronEventLogDTO> getLogList(String contractAddr,
+                                                     Long blockNumber,
+                                                     Long minTimestamp,
+                                                     Long maxTimeStamp,
+                                                     String event, String fingerprint) {
         String requestUrl = HOST.concat(String.format(EVENT_LIST, contractAddr));
         Map<String, Object> params = new HashMap<>();
         params.put("event_name", event);
         params.put("only_unconfirmed", true);
-        params.put("min_block_timestamp", minTimestamp);
-        params.put("max_block_timestamp", maxTimeStamp);
+        if (null != blockNumber) {
+            params.put("block_number", blockNumber);
+        }
+        if (null != minTimestamp) {
+            params.put("min_block_timestamp", minTimestamp);
+        }
+        if (null != maxTimeStamp) {
+            params.put("max_block_timestamp", maxTimeStamp);
+        }
         params.put("limit", 200);
+        if (StringUtils.isNotBlank(fingerprint)) {
+            params.put("fingerprint", fingerprint);
+        }
         params.put("order_by", "block_timestamp,asc");
         long begin = System.currentTimeMillis();
         String response = HttpUtil.doGet(requestUrl, params, buildHeader());
         log.info("TRON -> 请求日志列表完成，req={}, res={}, cose={}ms", JSON.toJSONString(params), response, System.currentTimeMillis() - begin);
-        JSONObject resJSON = JSON.parseObject(response);
-        if (resJSON.getBoolean("success")) {
-            return resJSON.getJSONArray("data").toJavaList(TronEventLogDTO.class);
-        } else {
-            throw new RuntimeException("请求 tron 异常，没有正常返回数据");
-        }
+        return JSON.parseObject(response, new TypeReference<>() {
+        });
     }
 
     public TronTransactionInfo getTransactionInfo(String txHash) {
@@ -133,8 +158,6 @@ public class TronRequest {
     }
 
 
-
-
     public static Map<String, String> buildHeader() {
         Map<String, String> header = new HashMap<>();
         header.put("TRON-PRO-API-KEY", accessKey);
@@ -148,6 +171,12 @@ public class TronRequest {
 
     private void leaseEnergy(String recptAddress, long energyAmount) {
         // TODO: 2024/6/15 待实现
+    }
+
+    public static void main(String[] args) {
+        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
+        System.out.println(keyPair.getRawPair().getPublicKey());
+//        System.out.println(HexUtils.stringToHex("TDiyK1PSFRh5SikAgLvs9EdVREK139CgUN"));
     }
 
 }

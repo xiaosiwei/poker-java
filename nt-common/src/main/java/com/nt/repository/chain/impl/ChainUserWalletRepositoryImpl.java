@@ -75,6 +75,14 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         return baseMapper.existAddrs(recptAddrList);
     }
 
+    @Override
+    public ChainUserWalletDO getByHexAddress(String hexAddr, Integer protocolType) {
+        LambdaQueryWrapper<ChainUserWalletDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(ChainUserWalletDO::getHexAddr, hexAddr);
+        wrapper.eq(ChainUserWalletDO::getProtocol, protocolType);
+        return getOne(wrapper);
+    }
+
     private LambdaQueryWrapper<ChainUserWalletDO> buildWrapperByParam(ChainUserWalletQueryParam param) {
         LambdaQueryWrapper<ChainUserWalletDO> result = new LambdaQueryWrapper<>();
         result.eq(Objects.nonNull(param.getAdminUserId()), ChainUserWalletDO::getAdminUserId, param.getAdminUserId());

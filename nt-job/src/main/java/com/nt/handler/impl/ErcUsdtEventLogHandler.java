@@ -16,7 +16,9 @@ import com.nt.service.AppOrderService;
 import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.checkerframework.checker.units.qual.K;
 import org.springframework.stereotype.Component;
+import org.tron.trident.core.key.KeyPair;
 import org.web3j.abi.EventValues;
 import org.web3j.abi.TypeReference;
 import org.web3j.abi.datatypes.Address;
@@ -75,10 +77,24 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
                 eventLog.getTransactionHash(), ChainEventType.ERC_USDT_TRANS);
     }
 
+    public static void main(String[] args) {
+        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
+        System.out.println(keyPair.toPublicKey());
+        System.out.println(keyPair.toHexAddress());
+        System.out.println(keyPair.toBase58CheckAddress());
+    }
+
     @Override
     protected boolean consume(ChainEventLogDO values) {
         UsdtTransferEventBO eventBO = JSON.parseObject(values.getContent(), UsdtTransferEventBO.class);
-        List<ChainChainOrderDO> orderChainDOList = appOrderService.listByToAddrAndType(eventBO.getTo(), OrderChainType.CHARGE_USDT, OrderChainStatusEnum.WAIT_PAY, 100);
+
+        ChainUserWalletDO walletDO = chainUserWalletService.getByHexAddress(eventBO.getTo(), eventBO.getProtocolType());
+
+        if (null == walletDO) {
+            log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
+            return false;
+        }
+        List<ChainChainOrderDO> orderChainDOList = appOrderService.listByToAddrAndType(walletDO.getAddr(), OrderChainType.CHARGE_USDT, OrderChainStatusEnum.WAIT_PAY, 100);
         //处理订单状态
         boolean success = false;
         if (CollectionUtils.isNotEmpty(orderChainDOList)) {
@@ -92,18 +108,8 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
                 }
             }
         }
-
-        ProtocolTypeEnum protocolType = ChainEventType.ERC_USDT_TRANS.equals(eventBO.getEventType()) ?
-                ProtocolTypeEnum.ERC : ProtocolTypeEnum.TRC;
-
-        ChainUserWalletDO walletDO = chainUserWalletService.getByAddress(eventBO.getTo(), protocolType);
-        if (null == walletDO) {
-            log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
-            return false;
-        }
         //wallet的钱包余额更新
-        chainUserWalletService.updateWallet(walletDO.getUserId(), protocolType.getCode(), null);
-
+        chainUserWalletService.updateWallet(walletDO.getId(), null);
         if (!success) {
             log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));
             UsdtTransferEventBO newEvent = buildUsdtTransferEventBO(eventBO.getProtocolType(), eventBO.getFrom(), eventBO.getTo(),

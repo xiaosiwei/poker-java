@@ -27,5 +27,7 @@ public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
     List<String> existAddrs(List<String> recptAddrList);
 
 
+    ChainUserWalletDO getByHexAddress(String hexAddr, Integer protocolType);
+
 
 }

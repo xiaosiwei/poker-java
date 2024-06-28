@@ -14,8 +14,9 @@
         WHERE id = #{id}
           AND amount >= #{amount};
     </update>
+
     <select id="existAddrs" resultType="java.lang.String">
-        select addr from nt_chain_user_wallet where addr IN
+        select hex_addr from nt_chain_user_wallet where hex_addr IN
         <foreach collection="addrList" item="addr" open="(" separator="," close=")">
             #{addr}
         </foreach>

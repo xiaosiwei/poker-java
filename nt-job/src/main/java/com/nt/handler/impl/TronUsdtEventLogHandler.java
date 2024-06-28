@@ -6,9 +6,11 @@ import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.components.TronRequest;
 import com.nt.model.bo.UsdtTransferEventBO;
 import com.nt.model.dto.TronEventLogDTO;
+import com.nt.model.dto.TronResultDTO;
 import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
@@ -37,30 +39,49 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
     @Override
     protected List<UsdtTransferEventBO> getLogList() throws IOException {
         String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
-        Long beginTimestamp = chainNumberCache.get(contractAddr);
-        if (null == beginTimestamp) {
-            beginTimestamp = System.currentTimeMillis() - 3600000L; //如果当前缓存中没有任何数据，则查询一小时前的数据
+        Long curBlock = chainNumberCache.get(contractAddr);
+        Long lastBlock = tronRequest.getLastBlock();
+
+        curBlock = curBlock == null ? lastBlock - 100 : lastBlock;
+
+        if (lastBlock.compareTo(curBlock) <= 0) {
+            try {
+                Thread.sleep(2000); //等待2秒
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            return new ArrayList<>();
         }
-
-        List<TronEventLogDTO> logList = tronRequest.getLogList(contractAddr, beginTimestamp, null, "Transfer");
-        Long nextBeginTime = beginTimestamp;
-
+        Long nextBlock = curBlock + 1;
+        TronResultDTO<TronEventLogDTO> resultDTO = tronRequest.getLogList(contractAddr, nextBlock,
+                null, null, "Transfer", null);
+        List<TronEventLogDTO> logList = new ArrayList<>();
+        while (CollectionUtils.isNotEmpty(resultDTO.getData())) {
+            logList.addAll(resultDTO.getData());
+            if (StringUtils.isBlank(resultDTO.getMeta().getFingerprint())) {
+                break;
+            } else {
+                resultDTO = tronRequest.getLogList(contractAddr, 62915433L,
+                        null, null, "Transfer", resultDTO.getMeta().getFingerprint());
+            }
+        }
         List<UsdtTransferEventBO> valuesList = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(logList)) {
             for (TronEventLogDTO tronEventLogDTO : logList) {
-                nextBeginTime = tronEventLogDTO.getBlock_timestamp();
                 valuesList.add(transferBO(tronEventLogDTO));
             }
         }
         //更新下次扫描的起始区块
-        chainNumberCache.set(contractAddr, nextBeginTime);
+        chainNumberCache.set(contractAddr, nextBlock);
         return valuesList;
     }
 
     protected UsdtTransferEventBO transferBO(TronEventLogDTO logDTO) {
         Map<String, String> result = logDTO.getResult();
-        return buildUsdtTransferEventBO(ProtocolTypeEnum.TRC, result.get("from"),
-                result.get("to"),
+        // tron hex地址，是41开头，而我们数据库实际需要 0x开头
+        String from = "0x" + result.get("from").substring(2);
+        String to = "0x" + result.get("to").substring(2);
+        return buildUsdtTransferEventBO(ProtocolTypeEnum.TRC, from, to,
                 ChainUtils.toTronPlatformVal(new BigDecimal(result.get("value"))),
                 logDTO.getTransaction_id(), ChainEventType.TRC_USDT_TRANS);
     }
