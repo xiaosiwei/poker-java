@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -36,6 +37,10 @@ public class AdminNoticeFacade {
     public Boolean createNotice(UpdateAppNoticeVO request) {
         AppNoticeDO appNoticeDO = new AppNoticeDO();
         BeanUtils.copyProperties(request, appNoticeDO);
+        appNoticeDO.setShowHome(0);
+        appNoticeDO.setStatus(0);
+        appNoticeDO.setWeight(Objects.nonNull(request.getWeight()) ? request.getWeight() : 0);
+        appNoticeDO.setAdminUserId(-1L);
         return appNoticeRepository.save(appNoticeDO);
     }
 
