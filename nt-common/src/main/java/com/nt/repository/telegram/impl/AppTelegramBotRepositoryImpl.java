@@ -3,12 +3,10 @@ package com.nt.repository.telegram.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.mapper.AppTelegramBotMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.bouncycastle.pqc.crypto.newhope.NHSecretKeyProcessor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

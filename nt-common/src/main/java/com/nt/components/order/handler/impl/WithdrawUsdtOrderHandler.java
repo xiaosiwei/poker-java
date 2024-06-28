@@ -46,17 +46,15 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
 
     @Override
     protected boolean doSubmit(ChainChainOrderDO orderChainDO) {
-        WithdrawChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         String transHash;
-
         AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(orderChainDO.getAdminUserId());
 
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, configDO.getErcPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = erc20Request.transERC20(contractAddr, configDO.getErcPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
-            transHash = tronRequest.transToken(contractAddr, configDO.getTrcPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = tronRequest.transToken(contractAddr, configDO.getTrcPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         }
         if (null == transHash) {
             return appOrderService.orderException(orderChainDO.getOrderNo(), "区块服务器没有返回transactionHash");

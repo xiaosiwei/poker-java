@@ -15,15 +15,4 @@ public class GatherUsdtChainOrderBO {
      * 归集订单ID
      */
     private Long gatherId;
-
-    /**
-     * 金额
-     */
-    private BigDecimal amount;
-
-    /**
-     * 接收地址
-     */
-    private String recptAddr;
-
 }

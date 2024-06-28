@@ -32,14 +32,9 @@ public class AppOrderServiceImpl implements AppOrderService {
     private AppOrderChainRepository appOrderChainRepository;
 
     @Override
-    public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr, Object bizObj, ProtocolTypeEnum protocolType) {
-        return this.createOrder(adminUserId, userId, queueId, orderType, fromAddr, toAddr, bizObj, OrderChainStatusEnum.WAIT_SUBMIT, protocolType);
-    }
-
-    @Override
     public Long createOrder(Long adminUserId, Long userId, Long queueId, OrderChainType orderType, String fromAddr, String toAddr,
-                            Object bizObj, OrderChainStatusEnum status, ProtocolTypeEnum protocolType) {
-        return this.createOrder(adminUserId, userId, queueId, orderType, fromAddr, toAddr, bizObj, status, BigDecimal.ZERO, BigDecimal.ZERO, protocolType);
+                            BigDecimal amount, OrderChainStatusEnum status, ProtocolTypeEnum protocolType) {
+        return this.createOrder(adminUserId, userId, queueId, orderType, fromAddr, toAddr, null, status, amount, BigDecimal.ZERO, protocolType);
     }
 
 

@@ -33,9 +33,9 @@ public class GatherFeeOrderHandler extends OrderHandler {
         String transHash;
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, chainUserWalletDO.getPrivateKey(), chainOrderBO.getRecptAddr(), chainOrderBO.getAmount());
+            transHash = erc20Request.transERC20(contractAddr, chainUserWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
-            transHash = this.leaseEnergy(orderChainDO, chainOrderBO);
+            transHash = this.leaseEnergy(orderChainDO);
         }
         if (null == transHash) {
             boolean success = appOrderService.orderException(orderChainDO.getOrderNo(), "区块服务器没有返回transactionHash");
@@ -86,7 +86,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
         return List.of(OrderChainType.GATHER_USDT_FEE);
     }
 
-    private String leaseEnergy(ChainChainOrderDO orderChainDO, GatherUsdtChainOrderBO chainOrderBO) {
+    private String leaseEnergy(ChainChainOrderDO orderChainDO) {
         // TODO: 2024/6/15 待实现租借逻辑
         return "";
     }

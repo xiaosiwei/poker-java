@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
 @Slf4j
-@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class ChainEventLogJob implements InitializingBean {
 
     private Map<ChainEventType, AbstractEventLogHandler> handlerMap = new HashMap<>();
@@ -44,8 +44,8 @@ public class ChainEventLogJob implements InitializingBean {
     /**
      * 每2秒执行一次，轮询日志
      */
-    @Scheduled(cron = "0/2 * * * * ?")
-    @Async("cdsJobPool")
+//    @Scheduled(cron = "0/2 * * * * ?")
+//    @Async("cdsJobPool")
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
@@ -77,8 +77,8 @@ public class ChainEventLogJob implements InitializingBean {
     /**
      * 每1秒执行一次，执行日志
      */
-    @Scheduled(cron = "0/1 * * * * ?")
-    @Async("cdsJobPool")
+//    @Scheduled(cron = "0/1 * * * * ?")
+//    @Async("cdsJobPool")
     public void doDBLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running2.compareAndSet(false, true)) {

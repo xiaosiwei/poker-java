@@ -2,6 +2,7 @@ package com.nt.controller;
 
 import com.nt.handler.impl.ErcUsdtEventLogHandler;
 import com.nt.handler.impl.TronUsdtEventLogHandler;
+import com.nt.job.ChainEventLogJob;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -29,16 +30,25 @@ public class TestEventLogController {
     @Resource
     private TronUsdtEventLogHandler tronUsdtEventLogHandler;
 
+    @Resource
+    private ChainEventLogJob chainEventLogJob;
+
     @GetMapping("/erc")
-    @ApiOperation(value = "测试发送首页接口")
+    @ApiOperation(value = "测试ERC事件抓取")
     public void testercLog() throws IOException {
         ercUsdtEventLogHandler.syncLogFromChain();
     }
 
     @GetMapping("/trc")
-    @ApiOperation(value = "测试发送首页接口")
+    @ApiOperation(value = "测试TRC事件抓取")
     public void testtrcLog() throws IOException {
         tronUsdtEventLogHandler.syncLogFromChain();
+    }
+
+    @GetMapping("/consumeEvent")
+    @ApiOperation(value = "测试消费事件")
+    public void consumeEvent() throws IOException {
+        chainEventLogJob.doDBLog();
     }
 
 }

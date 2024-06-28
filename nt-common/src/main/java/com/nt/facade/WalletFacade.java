@@ -115,12 +115,8 @@ public class WalletFacade {
         AppUserDO userInfo = appUserService.getById(userLogin.getId());
         ChainUserWalletDO walletDO = chargeWalletService.getByUserId(userInfo.getId(), ProtocolTypeEnum.byCode(reqVO.getProtocol()));
 
-        ChargeUsdtOrderBO orderBO = new ChargeUsdtOrderBO();
-        orderBO.setProtocol(reqVO.getProtocol());
-        orderBO.setAddr(walletDO.getAddr());
-        orderBO.setAmount(reqVO.getAmount());
         Long orderNo = appOrderService.createOrder(userLogin.getAdminUserId(), userLogin.getId(), userLogin.getId(), OrderChainType.CHARGE_USDT,
-                "", walletDO.getAddr(), orderBO, OrderChainStatusEnum.WAIT_PAY, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
+                "", walletDO.getAddr(), reqVO.getAmount(), OrderChainStatusEnum.WAIT_PAY, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
         CreateOrderResVO orderResVO = new CreateOrderResVO();
         orderResVO.setOrder(orderNo);
         orderResVO.setChargeAddress(walletDO.getAddr());
@@ -272,15 +268,15 @@ public class WalletFacade {
 
             OrderChainStatusEnum status = reqVO.getAmount().compareTo(configDO.getNoAuditAmount()) > 0 ? OrderChainStatusEnum.WAIT_AUDIT : OrderChainStatusEnum.WAIT_SUBMIT;
 
-            WithdrawChainOrderBO orderBO = new WithdrawChainOrderBO();
-            orderBO.setAmount(reqVO.getAmount().subtract(fee)); //提现金额需要扣除掉手续费
-            orderBO.setWalletType(walletType);
-            orderBO.setRecptAddr(reqVO.getRecptAddr());
+//            WithdrawChainOrderBO orderBO = new WithdrawChainOrderBO();
+//            orderBO.setAmount(reqVO.getAmount().subtract(fee)); //提现金额需要扣除掉手续费
+//            orderBO.setWalletType(walletType);
+//            orderBO.setRecptAddr(reqVO.getRecptAddr());
 
             String fromAddr = ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol()) ? configDO.getErcAddr() : configDO.getTrcAddr();
             //所有的提现单都要先进行审核，审核后才可进入打款流程
             Long orderNo = appOrderService.createOrder(userLogin.getAdminUserId(), userLogin.getId(), userLogin.getId(),
-                    OrderChainType.WITHDRAW_USDT, fromAddr, reqVO.getRecptAddr(), orderBO, status,
+                    OrderChainType.WITHDRAW_USDT, fromAddr, reqVO.getRecptAddr(), null, status,
                     reqVO.getAmount(), fee, ProtocolTypeEnum.byCode(reqVO.getProtocol()));
             return new CreateOrderResVO(orderNo, "");
         } else {

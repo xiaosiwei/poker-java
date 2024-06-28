@@ -16,7 +16,6 @@ import com.nt.service.AppOrderService;
 import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.checkerframework.checker.units.qual.K;
 import org.springframework.stereotype.Component;
 import org.tron.trident.core.key.KeyPair;
 import org.web3j.abi.EventValues;
@@ -112,11 +111,9 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         chainUserWalletService.updateWallet(walletDO.getId(), null);
         if (!success) {
             log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));
-            UsdtTransferEventBO newEvent = buildUsdtTransferEventBO(eventBO.getProtocolType(), eventBO.getFrom(), eventBO.getTo(),
-                    eventBO.getAmount(), values.getTransactionHash(), ChainEventType.valueOf(values.getEventType()));
             //创建订单,并且状态为SUCCESS
             appOrderService.createOrder(walletDO.getAdminUserId(), walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
-                    eventBO.getFrom(), eventBO.getTo(), newEvent, OrderChainStatusEnum.SUCCESS, newEvent.getProtocolType());
+                    eventBO.getFrom(), eventBO.getTo(), eventBO.getAmount(), OrderChainStatusEnum.SUCCESS, eventBO.getProtocolType());
         }
         // TODO: 2024/6/23 最小金额判断
         //创建充值单

@@ -52,6 +52,7 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
             }
             return new ArrayList<>();
         }
+        //62915433
         Long nextBlock = curBlock + 1;
         TronResultDTO<TronEventLogDTO> resultDTO = tronRequest.getLogList(contractAddr, nextBlock,
                 null, null, "Transfer", null);

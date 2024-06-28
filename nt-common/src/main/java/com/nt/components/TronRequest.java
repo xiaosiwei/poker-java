@@ -34,6 +34,8 @@ import java.util.Map;
 @Slf4j
 public class TronRequest {
 
+    private static final String DEF_PRIVATE_KEY = "fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091";
+
     public static final String HOST = "https://api.trongrid.io";
 
     private static final String EVENT_LIST = "/v1/contracts/%s/events";
@@ -45,7 +47,7 @@ public class TronRequest {
 
     public Long getLastBlock() {
         try {
-            ApiWrapper wrapper = this.getWrapper("");
+            ApiWrapper wrapper = this.getWrapper(DEF_PRIVATE_KEY);
             Chain.Block block = wrapper.getNowBlock();
             Long lastBlock = block.getBlockHeader().getRawData().getNumber();
             return lastBlock - 3; //至少等待3个区块
@@ -73,7 +75,7 @@ public class TronRequest {
             ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Contract contract = wrapper.getContract(contractAddr);
             Trc20Contract token = new Trc20Contract(contract, keyPair.toPublicKey(), wrapper);
-            BigInteger balance = token.balanceOf(keyPair.toPublicKey());
+            BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             return new BigDecimal(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
             log.error("TRC20 transfer -> 发送交易异常", e);
@@ -171,12 +173,6 @@ public class TronRequest {
 
     private void leaseEnergy(String recptAddress, long energyAmount) {
         // TODO: 2024/6/15 待实现
-    }
-
-    public static void main(String[] args) {
-        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
-        System.out.println(keyPair.getRawPair().getPublicKey());
-//        System.out.println(HexUtils.stringToHex("TDiyK1PSFRh5SikAgLvs9EdVREK139CgUN"));
     }
 
 }
