@@ -23,12 +23,11 @@ public class HoldemTableRuleTemplateDO extends BaseDO {
     private BigDecimal smallBlindAmount;
     @ApiModelProperty("大盲金额")
     private BigDecimal bigBlindAmount;
-    @ApiModelProperty("最小跟注")
-    private BigDecimal minFollowAmount;
-    @ApiModelProperty("最小注额")
-    private BigDecimal minBetAmount;
-    @ApiModelProperty("最大注额")
-    private BigDecimal maxBetAmount;
+    @ApiModelProperty("最小加注")
+    private BigDecimal minRaiseAmount;
+    // TODO: artist需要适配逻辑
+    @ApiModelProperty("最大加注")
+    private BigDecimal maxRaiseAmount;
     @ApiModelProperty("前注")
     private BigDecimal ante;
     @ApiModelProperty("桌子人数限制")
@@ -37,7 +36,7 @@ public class HoldemTableRuleTemplateDO extends BaseDO {
     private BigDecimal minBuyInAmount;
     @ApiModelProperty("最大单次带入")
     private BigDecimal maxBuyInAmount;
-    @ApiModelProperty("平台抽水比例")
+    @ApiModelProperty("代理抽水比例")
     private BigDecimal dividendRate;
     /**
      * 需要从 Map<Integer, BigDecimal>反序列化出来

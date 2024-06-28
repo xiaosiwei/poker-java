@@ -12,5 +12,5 @@ import java.util.List;
 public interface GameRepository extends IService<GameDO> {
     boolean updateStatus(Long id, Integer oldStatus, Integer newStatus);
 
-    Long countByTime(Long adminUserId, Long userId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end);
+    Long countByTime(Long adminUserId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end);
 }

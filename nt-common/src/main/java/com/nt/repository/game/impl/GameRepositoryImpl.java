@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Repository
 @Slf4j
@@ -22,16 +23,20 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
     public boolean updateStatus(Long id, Integer oldStatus, Integer newStatus) {
         LambdaUpdateWrapper<GameDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(GameDO::getId, id)
-                .eq(GameDO::getStatus, newStatus)
+                .eq(GameDO::getStatus, oldStatus)
                 .set(GameDO::getUpdateTime, LocalDateTime.now())
                 .set(GameDO::getStatus, newStatus);
         return update(wrapper);
     }
 
     @Override
-    public Long countByTime(Long adminUserId, Long userId,
-                            WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end) {
-        // TODO: 等待 wallType
-        return null;
+    public Long countByTime(Long adminUserId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end) {
+        LambdaUpdateWrapper<GameDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Objects.nonNull(adminUserId), GameDO::getAdminUserId, adminUserId);
+        wrapper.eq(Objects.nonNull(walletType), GameDO::getWalletType, walletType.getCode());
+        wrapper.ge(Objects.nonNull(start), GameDO::getCreateTime, start);
+        wrapper.le(Objects.nonNull(end), GameDO::getCreateTime, end);
+
+        return count(wrapper);
     }
 }

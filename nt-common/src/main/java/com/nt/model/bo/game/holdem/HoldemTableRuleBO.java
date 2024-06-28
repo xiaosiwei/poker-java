@@ -14,10 +14,9 @@ public class HoldemTableRuleBO extends AbstractTableRuleBO {
     private BigDecimal bigBlindAmount;
     @ApiModelProperty("最小加注")
     private BigDecimal minRaiseAmount;
-    @ApiModelProperty("最小注额")
-    private BigDecimal minBetAmount;
-    @ApiModelProperty("最大注额")
-    private BigDecimal maxBetAmount;
+    // TODO: artist需要适配逻辑
+    @ApiModelProperty("最大加注")
+    private BigDecimal maxRaiseAmount;
     @ApiModelProperty("前注")
     private BigDecimal ante;
 }

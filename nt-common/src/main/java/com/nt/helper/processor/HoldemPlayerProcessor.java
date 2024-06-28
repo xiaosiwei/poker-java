@@ -174,7 +174,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
         GameDO gameDO = gameRepository.getById(playerDO.getGameId());
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
+        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         // 判断是否可以check
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
             return null;
@@ -197,7 +198,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
 
         GameDO gameDO = gameRepository.getById(playerDO.getGameId());
 
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
+        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         if (!betCheck(playerDO, gameDO, tableRuleDO, null, HoldemPlayerAction.CHECK)) {
             return null;
         }
@@ -222,7 +224,8 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
     public HoldemGameStageVO bet(PlayerDO playerDO, GameDO gameDO, BigDecimal amount, HoldemPlayerAction playerAction) {
         HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-        TableRuleDO tableRuleDO = tableRuleRepository.getTableRuleByTableId(playerDO.getTableId());
+        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
         switch (playerAction) {
             case ANTE:
@@ -406,22 +409,17 @@ public class HoldemPlayerProcessor implements IPlayerProcessor {
             return false;
         }
 
-        // 非前注、小盲、大盲，则需要判断一下规则
-        if (!HoldemPlayerAction.ANTE.equals(playerAction) && !HoldemPlayerAction.BET_SMALL_BLIND.equals(playerAction)
-                && !HoldemPlayerAction.BET_BIG_BLIND.equals(playerAction)) {
-            // 最小注额
-            if (amount.compareTo(tableRuleBO.getMinBetAmount()) < 0) {
-                return false;
-            }
-
-            if (amount.compareTo(tableRuleBO.getMaxBetAmount()) > 0) {
-                return false;
-            }
-        }
-
-        // 加注必须大于等于当前注额2倍
+        // 加注必须大于等于当前注额2倍,且在最大和最小加注之间
         if (HoldemPlayerAction.RAISE.equals(playerAction)) {
             if (amount.compareTo(gameBO.getCurrentBetAmount().multiply(BigDecimal.valueOf(2))) < 0) {
+                return false;
+            }
+
+            if (amount.compareTo(tableRuleBO.getMinRaiseAmount()) < 0) {
+                return false;
+            }
+
+            if (amount.compareTo(tableRuleBO.getMaxRaiseAmount()) > 0) {
                 return false;
             }
         }

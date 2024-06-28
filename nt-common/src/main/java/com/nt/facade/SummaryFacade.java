@@ -12,8 +12,10 @@ import com.nt.model.req.admin.AdminSummaryRequestVO;
 import com.nt.model.res.admin.AdminSummaryResVO;
 import com.nt.repository.admin.AdminSummaryRepository;
 import com.nt.repository.admin.domain.AdminSummaryDO;
+import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
+import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.user.AppUserDividendDayRepository;
 import com.nt.repository.user.AppUserRepository;
@@ -50,6 +52,8 @@ public class SummaryFacade {
     private AppUserDividendDayRepository appUserDividendDayRepository;
     @Resource
     private PlayerActionRepository playerActionRepository;
+    @Resource
+    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     public AdminSummaryDO summary(Long adminUserId, Long userId, LocalDateTime start, LocalDateTime end) {
         AdminSummaryDO result = new AdminSummaryDO();
@@ -72,7 +76,12 @@ public class SummaryFacade {
 
         // 游戏汇总 (金币)
         // 游戏场次
-        result.setTotalGameCountCoin(gameRepository.countByTime(adminUserId, userId, WalletTypeEnum.COIN, start, end));
+        if (Objects.isNull(userId)) {
+            result.setTotalGameCountCoin(gameRepository.countByTime(adminUserId, WalletTypeEnum.COIN, start, end));
+        } else {
+            // 如果有用户ID，就用游戏用户关系表
+            result.setTotalGameCountCoin(gamePlayerRelationRepository.countByUserIdAndTime(userId, WalletTypeEnum.COIN, start, end));
+        }
         // 下注总额
         result.setTotalBetAmountCoin(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.COIN, start, end));
         // TODO：保险总收入
@@ -87,7 +96,11 @@ public class SummaryFacade {
 
         // 游戏汇总 (美元)
         // 游戏场次
-        result.setTotalGameCountUsdt(gameRepository.countByTime(adminUserId, userId, WalletTypeEnum.USDT, start, end));
+        if (Objects.isNull(userId)) {
+            result.setTotalGameCountUsdt(gameRepository.countByTime(adminUserId, WalletTypeEnum.USDT, start, end));
+        } else {
+            result.setTotalGameCountCoin(gamePlayerRelationRepository.countByUserIdAndTime(userId, WalletTypeEnum.USDT, start, end));
+        }
         // 下注总额
         result.setTotalBetAmountUsdt(calcTotalBetAmount(adminUserId, userId, WalletTypeEnum.USDT, start, end));
         // TODO：保险总收入

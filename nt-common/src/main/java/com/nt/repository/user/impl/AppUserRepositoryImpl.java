@@ -37,6 +37,13 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
     }
 
     @Override
+    public Long countByAdminUserId(Long adminUserId) {
+        LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppUserDO::getAdminUserId, adminUserId);
+        return count(wrapper);
+    }
+
+    @Override
     public Long countByAdminUserIdAndCreateTime(Long adminUserId, LocalDateTime start, LocalDateTime end) {
         LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AppUserDO::getAdminUserId, adminUserId);

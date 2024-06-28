@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -39,6 +41,9 @@ public class AdminUserDO extends BaseDO {
 
     @ApiModelProperty("用户类型")
     private Integer userType;
+
+    @ApiModelProperty("代理抽成比例")
+    private BigDecimal dividendRate;
 
     @ApiModelProperty("tg用户ID")
     private Long telegramUserId;

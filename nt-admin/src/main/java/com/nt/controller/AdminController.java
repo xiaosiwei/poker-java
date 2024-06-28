@@ -2,18 +2,15 @@ package com.nt.controller;
 
 import com.nt.common.enums.OrderChainType;
 import com.nt.common.enums.UserTypeEnum;
-import com.nt.common.filter.AuthRequired;
 import com.nt.facade.AdminFacade;
 import com.nt.facade.AdminCommonFacade;
 import com.nt.facade.SummaryFacade;
+import com.nt.filter.AdminAuthRequired;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
-import com.nt.model.res.admin.AdminMemberBalanceListResVO;
-import com.nt.model.res.admin.AdminMemberChainOrderResVO;
-import com.nt.model.res.admin.AdminMemberListResVO;
-import com.nt.model.res.admin.AdminSummaryResVO;
+import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -42,21 +39,51 @@ public class AdminController {
 
     @PostMapping("/createAgent")
     @ApiOperation(value = "创建agent")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createAgent(@RequestBody CreateAgentRequestVO request) {
         return adminFacade.createAgent(request);
     }
 
+
+    @PostMapping("/operatorList")
+    @ApiOperation(value = "运营账号列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public PageResponseVO<AdminUserListResVO> operatorList(@RequestBody PageRequestVO<AdminUserListRequestVO> request) {
+        return adminFacade.getOperatorList(request);
+    }
+
+
     @PostMapping("/createOperator")
     @ApiOperation(value = "创建运营")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
     public Boolean createOperator(@RequestBody CreateSubAdminRequestVO request) {
         return adminFacade.createOperator(request);
+    }
+    @PostMapping("/updateOperatorStatus")
+    @ApiOperation(value = "修改运营状态")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public Boolean updateOperatorStatus(@RequestBody AdminUserUpdateRequestVO request) {
+        return adminFacade.updateOperatorStatus(request);
+    }
+
+    @PostMapping("/updateAdminUserPassword")
+    @ApiOperation(value = "修改管理员、运营密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER,UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateAdminUserPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return adminFacade.updateAdminUserPassword(AdminServletUtils.getUserLogin(),request);
+    }
+
+
+    @PostMapping("/updateOperator")
+    @ApiOperation(value = "运营账号编辑")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public Boolean updateOperator(@RequestBody AdminUserUpdateRequestVO request) {
+        return adminFacade.updateOperator(request);
     }
 
     @PostMapping("/summary")
     @ApiOperation(value = "汇总")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public AdminSummaryResVO summary(@RequestBody AdminSummaryRequestVO request) {
         return summaryFacade.requestSummary(request);
     }
@@ -64,50 +91,97 @@ public class AdminController {
 
     @PostMapping("/member/list")
     @ApiOperation(value = "会员列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminMemberListResVO> memberList(@RequestBody PageRequestVO<AdminMemberListRequestVO> request) {
         return adminCommonFacade.getMemberList(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/member/balance/list")
     @ApiOperation(value = "会员余额详情列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminMemberBalanceListResVO> memberBalanceDetailList(@RequestBody PageRequestVO<AdminMemberBalanceListRequestVO> request) {
         return adminCommonFacade.getMemberBalanceDetailList(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/member/withdraw/list")
     @ApiOperation(value = "会员提现列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminMemberChainOrderResVO> memberWithdrawList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.WITHDRAW_USDT.code());
     }
 
     @PostMapping("/member/charge/list")
     @ApiOperation(value = "会员充值列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminMemberChainOrderResVO> memberChargeList(@RequestBody PageRequestVO<AdminMemberOrderChainListRequestVO> request) {
         return adminCommonFacade.getMemberOrderChainList(AdminServletUtils.getUserLogin(), request, OrderChainType.CHARGE_USDT.code());
     }
 
-    @PostMapping("/game/rule/holdem/create")
+    @PostMapping("/member/chainWallet/list")
+    @ApiOperation(value = "会员链上钱包列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
+        return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
+    }
+
+
+    @PostMapping("/agent/list")
+    @ApiOperation(value = "代理商列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminAgentListResVO> agentList(@RequestBody PageRequestVO<AdminAgentListRequestVO> request) {
+        return adminCommonFacade.getAgentList(request);
+    }
+
+
+    @PostMapping("/agent/update")
+    @ApiOperation(value = "代理商编辑")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public Boolean updateAgent(@RequestBody AdminAgentUpdateVO request) {
+        return adminCommonFacade.updateAgent(request);
+    }
+
+    @PostMapping("/agent/updateStatus")
+    @ApiOperation(value = "代理商更改状态")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public Boolean updateAgentStatus(@RequestBody AdminAgentUpdateVO request) {
+        return adminCommonFacade.updateAgentStatus(request);
+    }
+
+    @PostMapping("/agent/updateLoginPassword")
+    @ApiOperation(value = "代理商修改密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    public Boolean updateAgentPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return adminCommonFacade.updateAgentPassword(request);
+    }
+
+
+
+
+    @PostMapping("/holdem/game/rule/holdem/create")
     @ApiOperation(value = "创建德州规则模板")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.createHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/game/rule/holdem/update")
+    @PostMapping("/holdem/game/rule/holdem/update")
     @ApiOperation(value = "更新德州规则模板 (状态更新也在这里)")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.updateHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/game/rule/holdem/list")
+    @PostMapping("/holdem/game/rule/holdem/list")
     @ApiOperation(value = "德州规则模板列表")
-    @AuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
         return adminCommonFacade.getHoldemTableRuleTemplateList(request);
+    }
+
+    @PostMapping("/table/list")
+    @ApiOperation(value = "桌子列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminHoldemTableListResVO>  holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
+        return adminCommonFacade.getHoldemTableList(request);
     }
 }

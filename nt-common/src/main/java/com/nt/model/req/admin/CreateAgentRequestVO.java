@@ -1,17 +1,18 @@
 package com.nt.model.req.admin;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
 @ApiModel(value = "CreateAgentRequestVO", description = "创建代理请求实体")
 public class CreateAgentRequestVO {
     @ApiModelProperty("tg用户ID")
-    private Long telegramUserid;
+    private Long telegramUserId;
 
     @ApiModelProperty("用户名称")
     private String name;
@@ -21,6 +22,9 @@ public class CreateAgentRequestVO {
 
     @ApiModelProperty("登录密码")
     private String loginPassword;
+
+    @ApiModelProperty("平台抽成比例")
+    private BigDecimal dividendRate;
 
     @ApiModelProperty("tgbot名字")
     private String tgbotName;

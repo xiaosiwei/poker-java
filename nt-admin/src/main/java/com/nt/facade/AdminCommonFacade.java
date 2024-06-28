@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.ProtocolTypeEnum;
@@ -7,6 +8,8 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
@@ -18,10 +21,16 @@ import com.nt.repository.admin.AdminGatherOrderRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
+import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppOrderChainRepository;
@@ -30,12 +39,17 @@ import com.nt.repository.wallet.AppUserWalletRepository;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
+import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
+import com.nt.utils.JacksonUtils;
+import com.nt.utils.PasswordEncryptor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
@@ -67,6 +81,13 @@ public class AdminCommonFacade {
     private AdminGatherOrderRepository adminGatherOrderRepository;
     @Resource
     private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
+    @Resource
+    private TableRepository tableRepository;
+    @Resource
+    private TableRuleRepository tableRuleRepository;
+
+    @Resource
+    private AppTelegramBotRepository appTelegramBotRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -152,6 +173,79 @@ public class AdminCommonFacade {
         result.setRecords(resVOList);
         return result;
     }
+
+    public PageResponseVO<AdminAgentListResVO> getAgentList(PageRequestVO<AdminAgentListRequestVO> request){
+        paramValidate(request);
+        AdminAgentListRequestVO param = request.getParam();
+        IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(UserTypeEnum.AGENT,param.getUserName(), param.getName(),
+                request.getPage(), request.getPageSize());
+        List<AdminUserDO> agentDOList = agentPage.getRecords();
+
+        List<AdminAgentListResVO> resVOList = Lists.newArrayList();
+        List<Long> userIds = Lists.transform(agentDOList, AdminUserDO::getId);
+        Map<Long, AppTelegramBotDO> appTelegramBotDOMap = appTelegramBotRepository.mapByUserIds(userIds);
+
+        for (AdminUserDO adminUserDO : agentDOList) {
+            AdminAgentListResVO resVO = new AdminAgentListResVO();
+
+            BeanUtils.copyProperties(adminUserDO, resVO);
+            Long userId = adminUserDO.getId();
+
+            // Telegram机器人
+            AppTelegramBotDO appTelegramBotDO = appTelegramBotDOMap.get(userId);
+            if (Objects.nonNull(appTelegramBotDO)) {
+                resVO.setTgBotName(appTelegramBotDO.getName());
+                resVO.setTgBotUserName(appTelegramBotDO.getUsername());
+                resVO.setTgBotToken(appTelegramBotDO.getToken());
+            }
+
+            //代理商推广人数
+            resVO.setLeaderMemberCount(appUserRepository.countByAdminUserId(userId));
+
+            resVOList.add(resVO);
+        }
+
+        PageResponseVO<AdminAgentListResVO> result = new PageResponseVO<>();
+        result.setTotal(agentPage.getTotal());
+        result.setRecords(resVOList);
+        return result;
+    }
+    @Transactional(rollbackFor = Throwable.class)
+    public boolean updateAgent(AdminAgentUpdateVO request){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
+        AssertUtils.notNull(request.getTelegramUserId(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TelegramUserId mustn't be null!");
+        AssertUtils.notNull(request.getDividendRate(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "DividendRate mustn't be null!");
+
+        AssertUtils.notBlank(request.getTgBotToken(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotToken mustn't be blank!");
+        AssertUtils.notBlank(request.getTgBotName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotName mustn't be blank!");
+        AssertUtils.notBlank(request.getTgBotUserName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "TgBotUserName mustn't be blank!");
+
+        AdminUserDO adminUserDO = new AdminUserDO();
+        BeanUtils.copyProperties(request, adminUserDO);
+
+
+
+        return  adminUserRepository.updateAgent(adminUserDO.getId(),adminUserDO.getName(),adminUserDO.getTelegramUserId(),adminUserDO.getDividendRate())
+                &&
+                appTelegramBotRepository.updateByUserId(adminUserDO.getId(),request.getTgBotToken(),request.getTgBotName(),request.getTgBotUserName());
+    }
+
+
+    public boolean updateAgentStatus(AdminAgentUpdateVO request){
+
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        return  adminUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
+    }
+
+    public boolean updateAgentPassword(AdminUserUpdatePasswordRequestVO request){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notBlank(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "NewPassword mustn't be blank!");
+        String salt=PasswordEncryptor.generateSalt();
+        return  adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+    }
+
 
     private AppUserQueryParam buildAppUserDOParam(AdminTokenDTO tokenDTO, AdminMemberListRequestVO param) {
         UserTypeEnum userType = UserTypeEnum.byCode(tokenDTO.getUserType());
@@ -464,5 +558,76 @@ public class AdminCommonFacade {
         }).collect(Collectors.toList()));
 
         return result;
+    }
+
+    public PageResponseVO<AdminHoldemTableListResVO> getHoldemTableList(PageRequestVO<AdminHoldemTableListRequestVO> request) {
+        paramValidate(request);
+        AdminHoldemTableListRequestVO param = request.getParam();
+        authValidate(AdminServletUtils.getUserLogin(), param);
+
+        TableQueryParam queryParam = new TableQueryParam();
+        queryParam.setAdminUserId(param.getAdminUserId());
+        queryParam.setId(request.getParam().getTableId());
+        queryParam.setStatus(param.getStatus());
+
+        // 因为模式和级别问题，暂时先内存分页
+        List<TableDO> tableDOS = tableRepository.listByParam(queryParam);
+        PageResponseVO<AdminHoldemTableListResVO> result = new PageResponseVO<>();
+        if (CollectionUtils.isEmpty(tableDOS)) {
+            result.setTotal(0l);
+            return result;
+        }
+
+        result.setTotal(Long.valueOf(tableDOS.size()));
+        List<TableDO> subTableDOs = tableDOS.stream().filter(o -> {
+                    HoldemTableBO holdemTableBO = JacksonUtils.parseObject(o.getBizValue(), HoldemTableBO.class);
+                    if (Objects.nonNull(param.getTableType())) {
+                        return param.getTableType().equals(holdemTableBO.getTableType());
+                    }
+
+                    if (Objects.nonNull(param.getTableScale())) {
+                        return param.getTableScale().equals(holdemTableBO.getTableScale());
+                    }
+                    return true;
+                }).skip((request.getPage() - 1) * request.getPageSize())
+                .limit(request.getPageSize()).collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(subTableDOs)) {
+            return result;
+        }
+
+        Map<Long, TableRuleDO> tableRuleDOMap = tableRuleRepository.mapByIds(
+                subTableDOs.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
+        List<AdminHoldemTableListResVO> resVOS = Lists.newArrayList();
+        for (TableDO tableDO : subTableDOs) {
+            AdminHoldemTableListResVO resVO = new AdminHoldemTableListResVO();
+            BeanUtils.copyProperties(tableDO, resVO);
+
+            AdminHoldemTableRuleResVO ruleResVO = new AdminHoldemTableRuleResVO();
+            TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
+            BeanUtils.copyProperties(tableRuleDO, ruleResVO);
+            HoldemTableRuleBO bizValueBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+            ruleResVO.setBizValueBO(bizValueBO);
+            resVO.setTableRuleResVO(ruleResVO);
+
+            resVOS.add(resVO);
+        }
+        result.setRecords(resVOS);
+
+        return result;
+    }
+
+    /**
+     * 目前只更新桌子状态，所有游戏通用
+     * @param request
+     * @return
+     */
+    public Boolean updateTable(AdminHoldemTableListRequestVO request) {
+        AssertUtils.notNull(request.getTableId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getStatus(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        TableDO updateDO = new TableDO();
+        updateDO.setId(request.getTableId());
+        updateDO.setStatus(request.getStatus());
+        return tableRepository.updateById(updateDO);
     }
 }
