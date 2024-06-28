@@ -40,6 +40,7 @@ import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.service.ChainUserWalletService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -70,8 +71,6 @@ public class AdminCommonFacade {
     @Resource
     private AdminUserRepository adminUserRepository;
     @Resource
-    private ChainUserWalletRepository chainUserWalletRepository;
-    @Resource
     private AppUserWalletRepository appUserWalletRepository;
     @Resource
     private AppUserWalletLogRepository appUserWalletLogRepository;
@@ -88,6 +87,9 @@ public class AdminCommonFacade {
 
     @Resource
     private AppTelegramBotRepository appTelegramBotRepository;
+
+    @Resource
+    private ChainUserWalletRepository chainUserWalletRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
@@ -299,12 +301,12 @@ public class AdminCommonFacade {
 
         // 根据telegramId和name获得可能用户ID
         AdminMemberBalanceListRequestVO param = request.getParam();
-        Long userId = queryUserId(param);
+        List<Long> userIds = queryUserIds(param);
 
         // 分页获取日志
         AppUserWalletLogQueryParam logQueryParam = new AppUserWalletLogQueryParam();
         logQueryParam.setAdminUserId(param.getAdminUserId());
-        logQueryParam.setUserId(userId);
+        logQueryParam.setUserIds(userIds);
         logQueryParam.setBizType(param.getBizType());
         logQueryParam.setStartCreateTime(param.getStartCreateTime());
         logQueryParam.setEndCreateTime(param.getEndCreateTime());
@@ -315,9 +317,9 @@ public class AdminCommonFacade {
         result.setTotal(logDOIPage.getTotal());
         List<AppUserWalletLogDO> logDOS = logDOIPage.getRecords();
         if (CollectionUtils.isEmpty(logDOS)) {
-            List<Long> userIds = logDOS.stream().map(AppUserWalletLogDO::getUserId).distinct().collect(Collectors.toList());
+            List<Long> logUserIds = logDOS.stream().map(AppUserWalletLogDO::getUserId).distinct().collect(Collectors.toList());
             List<Long> adminUserIds = logDOS.stream().map(AppUserWalletLogDO::getAdminUserId).distinct().collect(Collectors.toList());
-            Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
+            Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(logUserIds);
             Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
             List<AdminMemberBalanceListResVO> resVOS = Lists.newArrayList();
             for (AppUserWalletLogDO logDO : logDOS) {
@@ -422,6 +424,17 @@ public class AdminCommonFacade {
 
         // 修正adminUserId
         request.setAdminUserId(adminUserId);
+    }
+
+    private List<Long> queryUserIds(AdminBaseRequestVO request) {
+        AppUserQueryParam userQueryParam = new AppUserQueryParam();
+        userQueryParam.setTelegramUserId(request.getTelegramId());
+        userQueryParam.setAdminUserId(request.getAdminUserId());
+        if (StringUtils.length(request.getName()) > 4) {
+            userQueryParam.setName(request.getName());
+        }
+        List<AppUserDO> appUserDOs = appUserRepository.listByParam(userQueryParam);
+        return Lists.transform(appUserDOs, AppUserDO::getId);
     }
 
     private Long queryUserId(AdminBaseRequestVO request) {

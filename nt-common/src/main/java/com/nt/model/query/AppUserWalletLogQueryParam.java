@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @ApiModel(value = "AppWalletLogQueryParam", description = "数据库请求参数")
@@ -14,4 +15,6 @@ public class AppUserWalletLogQueryParam extends AppUserWalletLogDO {
     private LocalDateTime startCreateTime;
     @ApiModelProperty("创建时间 - 结束")
     private LocalDateTime endCreateTime;
+    @ApiModelProperty("用户ID列表")
+    private List<Long> userIds;
 }

@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.google.common.collect.Lists;
 import com.nt.common.enums.game.RoomType;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.game.TableListReqVO;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -94,14 +96,11 @@ public class HomeFacade {
 
 
         List<HoldemTableListResVO> resList = new ArrayList<>();
-        for (TableRuleDO tableRuleDO : ruleDOList) {
-            TableDO tableDO = tableDOMap.get(tableRuleDO.getTableId());
-            if (null == tableDO) {
-                continue;
-            }
+        Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
+        for (TableDO tableDO : tableDOList) {
             HoldemTableListResVO resVO = new HoldemTableListResVO();
             BeanUtils.copyProperties(tableDO, resVO);
-            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDO));
+            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDOMap.get(tableDO.getTableRuleId())));
 
             AppUserDO owner = userMap.get(tableDO.getOwnerUserId());
 
@@ -111,6 +110,7 @@ public class HomeFacade {
             }
             resList.add(resVO);
         }
+
         return resList;
     }
 }

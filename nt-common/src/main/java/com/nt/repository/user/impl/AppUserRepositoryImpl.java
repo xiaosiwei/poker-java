@@ -84,6 +84,12 @@ public class AppUserRepositoryImpl extends ServiceImpl<AppUserMapper, AppUserDO>
         return getOne(wrapper);
     }
 
+    @Override
+    public List<AppUserDO> listByParam(AppUserQueryParam userQueryParam) {
+        LambdaQueryWrapper<AppUserDO> wrapper = buildQueryByParam(userQueryParam);
+        return list(wrapper);
+    }
+
     private LambdaQueryWrapper<AppUserDO> buildQueryByParam(AppUserQueryParam param) {
         LambdaQueryWrapper<AppUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Objects.nonNull(param.getAdminUserId()), AppUserDO::getAdminUserId, param.getAdminUserId());

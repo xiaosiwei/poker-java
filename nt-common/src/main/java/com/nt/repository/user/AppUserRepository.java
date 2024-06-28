@@ -26,4 +26,6 @@ public interface AppUserRepository extends IService<AppUserDO> {
     Map<Long, AppUserDO> mapByIds(List<Long> userIds);
 
     AppUserDO getOneByParam(AppUserQueryParam userQueryParam);
+
+    List<AppUserDO> listByParam(AppUserQueryParam userQueryParam);
 }
