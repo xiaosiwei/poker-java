@@ -51,7 +51,7 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
     @Override
     public Map<Long, AdminUserDO> mapByIds(List<Long> adminUserIds) {
         List<AdminUserDO> adminUserDOS = listByIds(adminUserIds);
-        return adminUserDOS.stream().collect(Collectors.toMap(AdminUserDO::getAdminUserId, Function.identity()));
+        return adminUserDOS.stream().collect(Collectors.toMap(AdminUserDO::getId, Function.identity()));
     }
 
     @Override

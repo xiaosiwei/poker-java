@@ -40,6 +40,7 @@ import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.service.ChainUserWalletService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -70,8 +71,6 @@ public class AdminCommonFacade {
     @Resource
     private AdminUserRepository adminUserRepository;
     @Resource
-    private ChainUserWalletRepository chainUserWalletRepository;
-    @Resource
     private AppUserWalletRepository appUserWalletRepository;
     @Resource
     private AppUserWalletLogRepository appUserWalletLogRepository;
@@ -88,6 +87,9 @@ public class AdminCommonFacade {
 
     @Resource
     private AppTelegramBotRepository appTelegramBotRepository;
+
+    @Resource
+    private ChainUserWalletRepository chainUserWalletRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         paramValidate(request);
