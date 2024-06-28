@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.google.common.collect.Lists;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.req.game.holdem.HoldemStatReqVO;
@@ -68,9 +69,7 @@ public class StatFacade {
         Map<Long, TableDO> tableDOMap = CollectionUtils.isEmpty(tableDOList) ? new HashMap<>()
                 : tableDOList.stream().collect(Collectors.toMap(TableDO::getId, tb -> tb));
 
-        List<TableRuleDO> ruleDOList = tableRuleRepository.listByTableIds(statList.stream().map(HoldemPlayerStatDO::getTableId).collect(Collectors.toSet()));
-        Map<Long, TableRuleDO> ruleDOMap = CollectionUtils.isEmpty(ruleDOList) ? new HashMap<>()
-                : ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getTableId, tb -> tb));
+        Map<Long, TableRuleDO> ruleDOMap = tableRuleRepository.mapByIds(Lists.transform(tableDOList, TableDO::getTableRuleId));
 
         for (HoldemPlayerStatDO statDO : statList) {
             previewResVO.setBigBlandTimes(previewResVO.getBigBlandTimes() + statDO.getBigBlandTimes());
@@ -96,7 +95,7 @@ public class StatFacade {
 
 
             }
-            TableRuleDO ruleDO = ruleDOMap.get(statDO.getTableId());
+            TableRuleDO ruleDO = ruleDOMap.get(tableDO.getTableRuleId());
             if (null != ruleDO) {
                 HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(ruleDO.getBizValue(), HoldemTableRuleBO.class);
                 listResVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
