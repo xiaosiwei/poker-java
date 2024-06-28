@@ -20,7 +20,7 @@ public class TelegramRequest {
     private static final String SET_WEBHOOK = "/bot%s/setWebhook";
 
     // /api/telegram/callback/{username}/{callbackKey}
-    private static final String CALL_BACK_PATH = "/api/telegram/callback/%s/%s";
+    private static final String CALL_BACK_PATH = "/nt-telegram/api/telegram/callback/%s/%s";
 
 
     public void bindCallback(String botToken, String domain, String username, String callbackKey) {
