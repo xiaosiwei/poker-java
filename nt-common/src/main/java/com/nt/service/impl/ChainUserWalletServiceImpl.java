@@ -132,7 +132,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
         if (ProtocolTypeEnum.ERC.equalByCode(walletDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
             gasAmount = erc20Request.getETHBalance(walletDO.getAddr());
-            usdtAmount = erc20Request.getTokenBalance(contractAddr, walletDO.getAddr());
+            usdtAmount = erc20Request.getUSDTBalance(contractAddr, walletDO.getAddr());
         } else {
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
             gasAmount = tronRequest.getTrcBalance(walletDO.getPrivateKey());

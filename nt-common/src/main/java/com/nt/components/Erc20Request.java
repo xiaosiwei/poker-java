@@ -173,6 +173,20 @@ public class Erc20Request {
         });
     }
 
+    public BigDecimal getUSDTBalance(String tokenAddr, String address) {
+        return this.request("获取Token余额", () -> {
+            Function function = new Function("balanceOf",
+                    List.of(new Address(address)),
+                    List.of(new TypeReference<Uint256>() {
+                    }));
+            String encodedFunction = FunctionEncoder.encode(function);
+            EthCall response = web3j.ethCall(org.web3j.protocol.core.methods.request.Transaction.createEthCallTransaction(address, tokenAddr, encodedFunction),
+                    DefaultBlockParameterName.LATEST).send();
+            List<Type> resultTypeList = FunctionReturnDecoder.decode(response.getValue(), function.getOutputParameters());
+            return ChainUtils.toPlatformVal4Usdt(new BigDecimal((BigInteger) resultTypeList.get(0).getValue()));
+        });
+    }
+
     public BigInteger getGasPrice() {
         try {
             BigInteger gasPrice = gasPriceCache.getIfPresent("GAS_PRICE");

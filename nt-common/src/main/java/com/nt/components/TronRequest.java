@@ -61,7 +61,7 @@ public class TronRequest {
         try {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
             ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
-            long balance = wrapper.getAccountBalance(keyPair.toPublicKey());
+            long balance = wrapper.getAccountBalance(keyPair.toBase58CheckAddress());
             return BigDecimal.valueOf(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
             log.error("TRC20 transfer -> 发送交易异常", e);
@@ -74,7 +74,7 @@ public class TronRequest {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
             ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Contract contract = wrapper.getContract(contractAddr);
-            Trc20Contract token = new Trc20Contract(contract, keyPair.toPublicKey(), wrapper);
+            Trc20Contract token = new Trc20Contract(contract, keyPair.toBase58CheckAddress(), wrapper);
             BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             return new BigDecimal(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
@@ -127,14 +127,14 @@ public class TronRequest {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
             ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Contract contract = wrapper.getContract(contractAddr);
-            Trc20Contract token = new Trc20Contract(contract, keyPair.toPublicKey(), wrapper);
-            BigInteger balance = token.balanceOf(keyPair.toPublicKey());
+            Trc20Contract token = new Trc20Contract(contract, keyPair.toBase58CheckAddress(), wrapper);
+            BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             BigInteger sunAmount = Convert.toSun(amount, Convert.Unit.TRX).toBigInteger();
             if (balance.compareTo(sunAmount) >= 0) {
                 long feeLimit = Convert.toSun("100", Convert.Unit.TRX).longValue();
                 return token.transfer(toAddr, sunAmount.longValue(), 0, "", feeLimit);
             } else {
-                log.warn("当前地址没有足够的余额，addr={}, balance={}, amount={}", keyPair.toPublicKey(), balance, sunAmount);
+                log.warn("当前地址没有足够的余额，addr={}, balance={}, amount={}", keyPair.toBase58CheckAddress(), balance, sunAmount);
                 return null;
             }
         } catch (Exception e) {
@@ -153,10 +153,10 @@ public class TronRequest {
                 ), List.of()
         );
         //获取预估能量
-        Response.EstimateEnergyMessage energyMessage = wrapper.estimateEnergy(keyPair.toPublicKey(), contractAddr, function);
+        Response.EstimateEnergyMessage energyMessage = wrapper.estimateEnergy(keyPair.toBase58CheckAddress(), contractAddr, function);
         long energyAmount = energyMessage.getEnergyRequired();
         //租用能量
-        this.leaseEnergy(keyPair.toPublicKey(), energyAmount + 1000); //多租用1000能量，防止不够用
+        this.leaseEnergy(keyPair.toBase58CheckAddress(), energyAmount + 1000); //多租用1000能量，防止不够用
     }
 
 

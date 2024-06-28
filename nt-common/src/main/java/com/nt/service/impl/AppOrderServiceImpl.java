@@ -53,7 +53,7 @@ public class AppOrderServiceImpl implements AppOrderService {
         orderChainDO.setQueueId(queueId);
         orderChainDO.setOrderType(orderType.getCode());
         orderChainDO.setUserId(userId);
-        orderChainDO.setBizParam(null == bizObj ? null : JSON.toJSONString(bizObj));
+        orderChainDO.setBizParam(null == bizObj ? "{}" : JSON.toJSONString(bizObj));
         orderChainDO.setStatus(status.getCode());
         appOrderChainRepository.save(orderChainDO);
         return orderChainDO.getOrderNo();

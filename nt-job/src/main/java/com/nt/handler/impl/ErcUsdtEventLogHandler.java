@@ -86,7 +86,6 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
     @Override
     protected boolean consume(ChainEventLogDO values) {
         UsdtTransferEventBO eventBO = JSON.parseObject(values.getContent(), UsdtTransferEventBO.class);
-
         ChainUserWalletDO walletDO = chainUserWalletService.getByHexAddress(eventBO.getTo(), eventBO.getProtocolType());
 
         if (null == walletDO) {
