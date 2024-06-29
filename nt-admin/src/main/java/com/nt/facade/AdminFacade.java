@@ -83,18 +83,22 @@ public class AdminFacade {
     public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request){
         pageParamValidate(request);
         AdminUserListRequestVO param = request.getParam();
-        IPage<AdminUserDO> adminUserDOPage = adminUserRepository.pageByParam(UserTypeEnum.MANAGER_OPERATOR,param.getUserName(),null
+        IPage<AdminSubUserDO> adminSubUserDOPage = adminSubUserRepository.pageByParam(UserTypeEnum.MANAGER_OPERATOR,param.getUserName(),null
                  ,request.getPage(), request.getPageSize());
-        List<AdminUserDO> adminUserDOList = adminUserDOPage.getRecords();
+        List<AdminSubUserDO> adminUserDOList = adminSubUserDOPage.getRecords();
+        PageResponseVO<AdminUserListResVO> result=new PageResponseVO<>();
+        if(adminUserDOList.isEmpty()){
+            return result;
+        }
 
         List<AdminUserListResVO> resVOList = Lists.newArrayList();
-        for (AdminUserDO adminUserDO : adminUserDOList) {
+        for (AdminSubUserDO adminSubUserDO : adminUserDOList) {
             AdminUserListResVO resVO = new AdminUserListResVO();
-            BeanUtils.copyProperties(adminUserDO, resVO);
+            BeanUtils.copyProperties(adminSubUserDO, resVO);
             resVOList.add(resVO);
         }
-        PageResponseVO<AdminUserListResVO> result = new PageResponseVO<>();
-        result.setTotal(adminUserDOPage.getTotal());
+
+        result.setTotal(adminSubUserDOPage.getTotal());
         result.setRecords(resVOList);
         return result;
     }

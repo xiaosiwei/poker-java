@@ -1,7 +1,10 @@
 package com.nt.repository.admin.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.nt.common.enums.UserTypeEnum;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
@@ -10,6 +13,8 @@ import com.nt.repository.admin.mapper.AdminSubUserMapper;
 import com.nt.repository.admin.mapper.AdminUserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
+
+import java.util.Objects;
 
 @Repository
 @Slf4j
@@ -20,5 +25,24 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
         LambdaQueryWrapper<AdminSubUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AdminSubUserDO::getUserName, userName);
         return getOne(wrapper);
+    }
+
+    @Override
+    public IPage<AdminSubUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize){
+        LambdaQueryWrapper<AdminSubUserDO> wrapper = new LambdaQueryWrapper<>();
+
+        if (Objects.nonNull(userName)) {
+            wrapper.eq(AdminSubUserDO::getUserName, userName);
+        }
+        if (Objects.nonNull(name)) {
+            wrapper.like(AdminSubUserDO::getName, name);
+        }
+
+        wrapper.eq(AdminSubUserDO::getUserType,userType.getCode());
+
+        wrapper.eq(AdminSubUserDO::getStatus, 1);
+
+        IPage<AdminSubUserDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
     }
 }
