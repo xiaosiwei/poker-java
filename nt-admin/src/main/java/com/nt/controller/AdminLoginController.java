@@ -35,4 +35,11 @@ public class AdminLoginController {
     public Boolean logout() {
         return loginLogoutFacade.logout(AdminServletUtils.getToken());
     }
+
+    @PostMapping("/info/mine")
+    @ApiOperation(value = "获取自己的用户信息")
+    @AdminAuthRequired
+    public AdminInfoResVO myInfo() {
+        return loginLogoutFacade.getMyInfo(AdminServletUtils.getUserLogin());
+    }
 }

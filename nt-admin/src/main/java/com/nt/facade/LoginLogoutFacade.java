@@ -99,4 +99,10 @@ public class LoginLogoutFacade {
         adminAuthCache.remove(token);
         return true;
     }
+
+    public AdminInfoResVO getMyInfo(AdminTokenDTO tokenDTO) {
+        AdminInfoResVO result = new AdminInfoResVO();
+        BeanUtils.copyProperties(tokenDTO, result);
+        return result;
+    }
 }
