@@ -11,6 +11,7 @@ import com.nt.service.AdminGatherOrderService;
 import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.tron.trident.proto.Response;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 import javax.annotation.Resource;
@@ -39,7 +40,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             transHash = erc20Request.transETH(gatherWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
-            transHash = this.leaseEnergy(orderChainDO);
+            transHash = tronRequest.transTRC(gatherWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         }
         if (null == transHash) {
             boolean success = appOrderService.orderException(orderChainDO.getOrderNo(), "区块服务器没有返回transactionHash");
@@ -50,7 +51,8 @@ public class GatherFeeOrderHandler extends OrderHandler {
         }
         boolean success = appOrderService.updateStatus(orderChainDO.getOrderNo(), transHash, OrderChainStatusEnum.WAIT_CONFIRM);
         if (success) {
-            adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), null, transHash, GatherOrderStatusEnum.FEE_CONFIRM);
+            adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), null, transHash,
+                    ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol()) ? GatherOrderStatusEnum.FEE_CONFIRM : GatherOrderStatusEnum.TRX_WAIT_CONFIRM);
         }
         return success;
     }
@@ -63,8 +65,10 @@ public class GatherFeeOrderHandler extends OrderHandler {
                 return HexUtils.trans16To10(receipt.getStatus()) == 1 ? OrderChainStatusEnum.SUCCESS : OrderChainStatusEnum.FAIL;
             }
         } else {
-            // TODO: 2024/6/15 待确认租借平台租借逻辑再完善逻辑
-            return OrderChainStatusEnum.SUCCESS;
+            Response.TransactionInfo transactionInfo = tronRequest.getTransactionInfo(orderChainDO.getTransHash());
+            if (null != transactionInfo) {
+                return transactionInfo.getResult().getNumber() == 0 ? OrderChainStatusEnum.SUCCESS : OrderChainStatusEnum.FAIL;
+            }
         }
         return null;
     }
@@ -81,7 +85,11 @@ public class GatherFeeOrderHandler extends OrderHandler {
     protected void afterSuccess(ChainChainOrderDO orderChainDO) {
         log.info("Gather Fee -> 更新归集单状态为成功，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
-        adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_SUCCESS);
+        if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
+            adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_SUCCESS);
+        } else {
+            adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.TRX_TRANS_SUCCESS);
+        }
         chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);
     }
 

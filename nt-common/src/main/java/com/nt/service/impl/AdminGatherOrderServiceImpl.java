@@ -74,6 +74,11 @@ public class AdminGatherOrderServiceImpl implements AdminGatherOrderService {
 
     @Override
     public void updateStatus(Long id, String transHash, String feeTransHash, GatherOrderStatusEnum status) {
+        this.updateStatus(id, transHash, feeTransHash, null, status);
+    }
+
+    @Override
+    public void updateStatus(Long id, String transHash, String feeTransHash, String energyTransHash, GatherOrderStatusEnum status) {
         AdminGatherOrderDO updated = new AdminGatherOrderDO();
         updated.setId(id);
         updated.setStatus(status.getCode());
@@ -82,6 +87,9 @@ public class AdminGatherOrderServiceImpl implements AdminGatherOrderService {
         }
         if (StringUtils.isNotBlank(feeTransHash)) {
             updated.setFeeTransHash(feeTransHash);
+        }
+        if (StringUtils.isNotBlank(energyTransHash)) {
+            updated.setEnergyTransHash(energyTransHash);
         }
         gatherOrderRepository.updateById(updated);
     }

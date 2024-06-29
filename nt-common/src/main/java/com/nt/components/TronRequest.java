@@ -3,10 +3,9 @@ package com.nt.components;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
 import com.nt.common.constants.AppConstant;
-import com.nt.model.bo.TronTransactionInfo;
 import com.nt.model.dto.TronEventLogDTO;
 import com.nt.model.dto.TronResultDTO;
-import com.nt.utils.HexUtils;
+import com.nt.utils.ChainUtils;
 import com.nt.utils.HttpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -34,7 +33,9 @@ import java.util.Map;
 @Slf4j
 public class TronRequest {
 
-    private static final String DEF_PRIVATE_KEY = "fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091";
+    private static final String DEF_ERC_PRIVATE_KEY = "fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091";
+
+    private static final String DEF_TRC_PRIVATE_KEY = "823148d693e15d052878a2d08367d5b112e8da7800be80e513a781a6f6078b18";
 
     public static final String HOST = "https://api.trongrid.io";
 
@@ -47,7 +48,7 @@ public class TronRequest {
 
     public Long getLastBlock() {
         try {
-            ApiWrapper wrapper = this.getWrapper(DEF_PRIVATE_KEY);
+            ApiWrapper wrapper = this.getWrapper(DEF_ERC_PRIVATE_KEY);
             Chain.Block block = wrapper.getNowBlock();
             Long lastBlock = block.getBlockHeader().getRawData().getNumber();
             return lastBlock - 3; //至少等待3个区块
@@ -114,12 +115,39 @@ public class TronRequest {
         });
     }
 
-    public TronTransactionInfo getTransactionInfo(String txHash) {
-        String url = TronRequest.HOST + "/wallet/gettransactioninfobyid?value=" + txHash;
-        Map<String, Object> params = new HashMap<>();
-        params.put("value", txHash);
-        String response = HttpUtil.doPostJSON(url, JSON.toJSONString(params), buildHeader());
-        return StringUtils.isBlank(response) ? null : JSON.parseObject(response, TronTransactionInfo.class);
+    public Response.TransactionInfo getTransactionInfo(String txHash) {
+        try {
+            ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
+            return wrapper.getTransactionInfoById(txHash);
+        } catch (Throwable t) {
+            log.error("获取TRON交易信息异常", t);
+            return null;
+        }
+    }
+
+    public Response.AccountResourceMessage getAccountResources(String address) {
+        try {
+            ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
+            Response.AccountResourceMessage message = wrapper.getAccountResource(address);
+            return message;
+        } catch (Throwable t) {
+            log.error("获取TRON交易信息异常", t);
+            return null;
+        }
+    }
+
+    public String transTRC(String fromPrivateKey, String toAddr, BigDecimal amount) {
+        try {
+            KeyPair keyPair = new KeyPair(fromPrivateKey);
+            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+            Response.TransactionExtention transactionExtention = wrapper.transfer(keyPair.toBase58CheckAddress(),
+                    toAddr, ChainUtils.toTronChainVal(amount).longValue());
+            Chain.Transaction signedTxn = wrapper.signTransaction(transactionExtention);
+            return wrapper.broadcastTransaction(signedTxn);
+        } catch (Exception e) {
+            log.error("TRC20 transfer -> 发送交易异常", e);
+        }
+        return null;
     }
 
     public String transToken(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
@@ -131,7 +159,9 @@ public class TronRequest {
             BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             BigInteger sunAmount = Convert.toSun(amount, Convert.Unit.TRX).toBigInteger();
             if (balance.compareTo(sunAmount) >= 0) {
-                long feeLimit = Convert.toSun("100", Convert.Unit.TRX).longValue();
+                Response.AccountResourceMessage message = this.getAccountResources(keyPair.toBase58CheckAddress());
+                // limit 为当前账号剩余的所有能量
+                long feeLimit = message.getEnergyLimit() - message.getEnergyUsed();
                 return token.transfer(toAddr, sunAmount.longValue(), 0, "", feeLimit);
             } else {
                 log.warn("当前地址没有足够的余额，addr={}, balance={}, amount={}", keyPair.toBase58CheckAddress(), balance, sunAmount);

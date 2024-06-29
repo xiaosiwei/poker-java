@@ -2,10 +2,8 @@ package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
-import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
-import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
@@ -85,12 +83,14 @@ public class HoldemGameProcessor implements IGameProcessor {
         newGame.setTableId(tableDO.getId());
         newGame.setWalletType(tableDO.getWalletType());
         newGame.setStatus(GameStatus.RUNNING.getCode());
+        newGame.setTableGameRound(tableDO.getGameRound());
         newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.save(newGame);
 
         TableDO update = new TableDO();
         update.setId(tableDO.getId());
         update.setStatus(TableStatus.RUNNING.getCode());
+        update.setGameRound(tableDO.getGameRound() + 1);
 
         // 初始化玩家: 模拟玩家投注，前注、大小盲
         holdemPlayerProcessor.initGamePlayers(newGame, playerList, tableRuleResVO, gameBO);

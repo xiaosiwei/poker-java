@@ -20,4 +20,6 @@ public interface AdminGatherOrderService {
     void updateStatus(Long id, GatherOrderStatusEnum status);
 
     void updateStatus(Long id, String transHash, String feeTransHash, GatherOrderStatusEnum status);
+
+    void updateStatus(Long id, String transHash, String feeTransHash, String energyTransHash, GatherOrderStatusEnum status);
 }

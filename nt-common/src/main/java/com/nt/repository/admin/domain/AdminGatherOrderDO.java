@@ -41,6 +41,9 @@ public class AdminGatherOrderDO extends BaseDO {
     @ApiModelProperty("手续费交易HASH")
     private String feeTransHash;
 
+    @ApiModelProperty("归集能量交易地址")
+    private String energyTransHash;
+
     @ApiModelProperty("交易HASH")
     private String transHash;
 

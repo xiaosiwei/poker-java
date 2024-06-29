@@ -24,4 +24,10 @@ public abstract class AppConstant {
      */
     public static final String ACTION_EXPIRE_KEY = "%s_%s_%s";
 
+    public static final String ENERGY_ADDR = "TNrK7LjoSGdHNgicXaKtQCJUZXo2T32ooo";
+
+    public static final BigDecimal TRX_FEE = BigDecimal.valueOf(4); //默认4TRX手续费
+
+    public static final BigDecimal ENERGY_FEE = BigDecimal.valueOf(2); //默认4TRX手续费
+
 }

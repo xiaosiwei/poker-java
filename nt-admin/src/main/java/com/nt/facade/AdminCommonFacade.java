@@ -6,14 +6,15 @@ import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.GameStatus;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
-import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.repository.admin.AdminGatherOrderRepository;
@@ -22,9 +23,8 @@ import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
-import com.nt.repository.game.HoldemTableRuleTemplateRepository;
-import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.*;
+import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
@@ -82,15 +82,17 @@ public class AdminCommonFacade {
     private TableRepository tableRepository;
     @Resource
     private TableRuleRepository tableRuleRepository;
-
     @Resource
     private AppTelegramBotRepository appTelegramBotRepository;
-
     @Resource
     private ChainUserWalletRepository chainUserWalletRepository;
+    @Resource
+    private GameRepository gameRepository;
+    @Resource
+    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
         AppUserQueryParam param = buildAppUserDOParam(tokenDTO, request.getParam());
         IPage<AppUserDO> userDOPage = appUserRepository.pageByParam(param, request.getPage(), request.getPageSize());
         List<AppUserDO> userDOList = userDOPage.getRecords();
@@ -175,7 +177,7 @@ public class AdminCommonFacade {
     }
 
     public PageResponseVO<AdminAgentListResVO> getAgentList(PageRequestVO<AdminAgentListRequestVO> request){
-        paramValidate(request);
+        pageParamValidate(request);
         AdminAgentListRequestVO param = request.getParam();
         IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(UserTypeEnum.AGENT,param.getUserName(), param.getName(),
                 request.getPage(), request.getPageSize());
@@ -300,7 +302,7 @@ public class AdminCommonFacade {
     }
 
     public PageResponseVO<AdminMemberBalanceListResVO> getMemberBalanceDetailList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberBalanceListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         // 根据telegramId和name获得可能用户ID
@@ -357,7 +359,7 @@ public class AdminCommonFacade {
 
     public PageResponseVO<AdminMemberChainOrderResVO> getMemberOrderChainList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberOrderChainListRequestVO> request, Integer orderChainType) {
-        paramValidate(request);
+        pageParamValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         AdminMemberOrderChainListRequestVO param = request.getParam();
@@ -416,7 +418,7 @@ public class AdminCommonFacade {
         return result;
     }
 
-    private void paramValidate(PageRequestVO<?> request) {
+    private void pageParamValidate(PageRequestVO<?> request) {
         AssertUtils.isTrue(Objects.nonNull(request.getParam()) && Objects.nonNull(request.getPage())
                 && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);
@@ -454,7 +456,7 @@ public class AdminCommonFacade {
 
     public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminChainUserWalletListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         AdminChainUserWalletListRequestVO param = request.getParam();
@@ -508,7 +510,7 @@ public class AdminCommonFacade {
 
     public PageResponseVO<AdminGatherOrderListResVO> getMemberGatherOrderList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminGatherOrderListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         AdminGatherOrderListRequestVO param = request.getParam();
@@ -559,7 +561,7 @@ public class AdminCommonFacade {
     }
 
     public PageResponseVO<AdminHoldemTableRuleTemplateListResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
 
         HoldemTableRuleTemplateQueryParam param = new HoldemTableRuleTemplateQueryParam();
         param.setTableType(request.getParam().getTableType());
@@ -589,7 +591,7 @@ public class AdminCommonFacade {
     }
 
     public PageResponseVO<AdminHoldemTableListResVO> getHoldemTableList(PageRequestVO<AdminHoldemTableListRequestVO> request) {
-        paramValidate(request);
+        pageParamValidate(request);
         AdminHoldemTableListRequestVO param = request.getParam();
         authValidate(AdminServletUtils.getUserLogin(), param);
 
@@ -658,5 +660,61 @@ public class AdminCommonFacade {
         updateDO.setId(request.getTableId());
         updateDO.setStatus(request.getStatus());
         return tableRepository.updateById(updateDO);
+    }
+
+    public PageResponseVO<AdminHoldemGameListResVO> getHoldemGameList(PageRequestVO<AdminGameListRequestVO> request) {
+        pageParamValidate(request);
+        AdminGameListRequestVO param = request.getParam();
+        authValidate(AdminServletUtils.getUserLogin(), param);
+
+        // 只查结束了的游戏
+        GameQueryParam queryParam = new GameQueryParam();
+        BeanUtils.copyProperties(param, queryParam);
+        queryParam.setStatus(GameStatus.CLOSE.getCode());
+        IPage<GameDO> gameDOIPage = gameRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
+
+        PageResponseVO<AdminHoldemGameListResVO> result = new PageResponseVO<>();
+        result.setTotal(gameDOIPage.getTotal());
+        List<GameDO> gameDOS = gameDOIPage.getRecords();
+        if (CollectionUtils.isEmpty(gameDOS)) {
+            return result;
+        }
+
+        // 获得所有table
+        Map<Long, TableDO> tableDOMap = tableRepository.mapByIds(Lists.transform(gameDOS, GameDO::getTableId));
+        // 获得所有tableRule
+        Map<Long, TableRuleDO> tableRuleDOMap = tableRuleRepository.mapByIds(
+                tableDOMap.values().stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
+        Map<Long, Long> gamePlayerNumMap = gamePlayerRelationRepository.countByGameIds(Lists.transform(gameDOS, GameDO::getId));
+        List<AdminHoldemGameListResVO> resVOS = Lists.newArrayList();
+        for (GameDO gameDO : gameDOS) {
+            AdminHoldemGameListResVO resVO = new AdminHoldemGameListResVO();
+            BeanUtils.copyProperties(gameDO, resVO);
+
+            // 保险、下注总额
+            HoldemGameBO holdemGameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+            resVO.setTotalInsuranceAmount(holdemGameBO.getIncrAmount());
+            resVO.setPot(holdemGameBO.getPot());
+
+            // 模式、级别、大盲、小盲、枪口、前注
+            TableDO tableDO = tableDOMap.get(gameDO.getTableId());
+            HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
+            resVO.setTableType(tableBO.getTableType());
+            resVO.setTableScale(tableBO.getTableScale());
+            TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
+            HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+            resVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
+            resVO.setBigBlindAmount(tableRuleBO.getBigBlindAmount());
+            resVO.setGunAmount(tableRuleBO.getGunAmount());
+            resVO.setAnte(tableRuleBO.getAnte());
+
+            // 人数
+            resVO.setPlayerNum(gamePlayerNumMap.get(gameDO.getId()));
+
+            resVOS.add(resVO);
+        }
+        result.setRecords(resVOS);
+
+        return result;
     }
 }

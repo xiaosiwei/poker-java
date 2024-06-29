@@ -1,7 +1,7 @@
 package com.nt.controller;
 
 import com.nt.common.enums.ProtocolTypeEnum;
-import com.nt.components.Erc20Request;
+import com.nt.components.TronRequest;
 import com.nt.job.GatherOrderJob;
 import com.nt.service.ChainGatherService;
 import io.swagger.annotations.Api;
@@ -10,10 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.tron.trident.core.key.KeyPair;
+import org.tron.trident.proto.Response;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 
 /**
  * @Author tutu
@@ -75,7 +76,7 @@ public class TestEventLogController {
 //    @GetMapping("/gather")
 //    @ApiOperation(value = "测试归集")
 //    public void charge() {
-//        chainGatherService.doGather(181028563976194L, ProtocolTypeEnum.ERC);
+//        chainGatherService.doGather(181028563976194L, ProtocolTypeEnum.TRC);
 //    }
 //
 //    @GetMapping("/doGather")
@@ -98,13 +99,33 @@ public class TestEventLogController {
 //                "0xdddff15d40554862054f0aabee9ffc2e3ff5295e", "0x03bbe1f04075f8f76b9b65d52d3de98ffe813e62");
 //    }
 
-
-//    public static void main(String[] args) {
-//        Function function = new Function(
-//                "transfer",
-//                Arrays.asList(new Address("0x03bbe1f04075f8f76b9b65d52d3de98ffe813e62"),
-//                        new Uint256(AppConstant.TEN_POW_6.toBigInteger())),
-//                Collections.emptyList());
-//        System.out.println(FunctionEncoder.encode(function));
+//    @Resource
+//    private TronRequest tronRequest;
+//
+//    @GetMapping("/trans2energy")
+//    @ApiOperation(value = "trans2energy")
+//    public String trans2energy() throws Exception {
+//        return tronRequest.transTRC("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091", "TNrK7LjoSGdHNgicXaKtQCJUZXo2T32ooo", BigDecimal.valueOf(2));
 //    }
+
+//    @GetMapping("/tansactionInfo")
+//    @ApiOperation(value = "tansactionInfo")
+//    public Response.TransactionInfo tansactionInfo() throws Exception {
+//        return tronRequest.getTransactionInfo("8c24a8aa505f50fb201e35658485b8bc113e36d0658565096a909694dca8c042");
+//    }
+
+//    @GetMapping("/accountResource")
+//    @ApiOperation(value = "accountResource")
+//    public Response.AccountResourceMessage accountResource() throws Exception {
+//        return tronRequest.getAccountResources("TDiyK1PSFRh5SikAgLvs9EdVREK139CgUN");
+//    }
+
+//
+//    public static void main(String[] args) {
+//        KeyPair keyPair = KeyPair.generate();
+//        System.out.println(keyPair.toHexAddress());
+//        System.out.println(keyPair.toBase58CheckAddress());
+//        System.out.println(keyPair.toPrivateKey());
+//    }
+
 }
