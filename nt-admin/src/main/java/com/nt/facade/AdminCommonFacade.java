@@ -316,7 +316,7 @@ public class AdminCommonFacade {
         PageResponseVO<AdminMemberBalanceListResVO> result = new PageResponseVO<>();
         result.setTotal(logDOIPage.getTotal());
         List<AppUserWalletLogDO> logDOS = logDOIPage.getRecords();
-        if (CollectionUtils.isEmpty(logDOS)) {
+        if (!CollectionUtils.isEmpty(logDOS)) {
             List<Long> logUserIds = logDOS.stream().map(AppUserWalletLogDO::getUserId).distinct().collect(Collectors.toList());
             List<Long> adminUserIds = logDOS.stream().map(AppUserWalletLogDO::getAdminUserId).distinct().collect(Collectors.toList());
             Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(logUserIds);
@@ -325,7 +325,7 @@ public class AdminCommonFacade {
             for (AppUserWalletLogDO logDO : logDOS) {
                 AdminMemberBalanceListResVO resVO = new AdminMemberBalanceListResVO();
                 // type, bizType, walletType, opAmount, beforeAmount, afterAmount, createTime
-                BeanUtils.copyProperties(logDO, resVOS);
+                BeanUtils.copyProperties(logDO, resVO);
                 // TODO: 这里可能要按类型区分
                 resVO.setExtOrderId(logDO.getBizId());
 
