@@ -11,6 +11,7 @@ import com.nt.repository.wallet.AppOrderChainRepository;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.mapper.AppOrderChainMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
@@ -122,6 +123,7 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
         wrapper.le(Objects.nonNull(param.getEndCreateTime()), ChainChainOrderDO::getCreateTime, param.getEndCreateTime());
         wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), ChainChainOrderDO::getUpdateTime, param.getStartUpdateTime());
         wrapper.le(Objects.nonNull(param.getEndUpdateTime()), ChainChainOrderDO::getUpdateTime, param.getEndUpdateTime());
+        wrapper.in(CollectionUtils.isNotEmpty(param.getUserIds()), ChainChainOrderDO::getUserId, param.getUserIds());
 
         return wrapper;
     }

@@ -20,4 +20,6 @@ public class AdminHoldemTableListRequestVO extends AdminBaseRequestVO {
     private Integer tableScale;
     @ApiModelProperty("状态")
     private Integer status;
+    @ApiModelProperty("钱包类型")
+    private Integer walletType;
 }

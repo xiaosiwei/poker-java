@@ -10,6 +10,7 @@ import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.chain.mapper.ChainUserWalletMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
@@ -94,6 +95,7 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         result.le(Objects.nonNull(param.getEndUpdateTime()), ChainUserWalletDO::getUpdateTime, param.getEndUpdateTime());
         result.eq(StringUtils.isNotBlank(param.getAddr()), ChainUserWalletDO::getAddr, param.getAddr());
         result.eq(Objects.nonNull(param.getGatherStatus()), ChainUserWalletDO::getGatherStatus, param.getGatherStatus());
+        result.in(CollectionUtils.isNotEmpty(param.getUserIds()), ChainUserWalletDO::getUserId, param.getUserIds());
         return result;
     }
 }

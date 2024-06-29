@@ -57,6 +57,13 @@ public class AgentController {
         return adminCommonFacade.getMemberList(AdminServletUtils.getUserLogin(), request);
     }
 
+    @PostMapping("/member/switchStatus")
+    @ApiOperation(value = "启用禁用会员")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean switchMemberStatus(@RequestBody AdminMemberListRequestVO request) {
+        return agentFacade.switchMemberStatus(AdminServletUtils.getUserLogin(), request.getUserId());
+    }
+
     @PostMapping("/member/balance/list")
     @ApiOperation(value = "会员余额详情列表")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
@@ -134,7 +141,8 @@ public class AgentController {
     @PostMapping("/holdem/game/rule/holdem/list")
     @ApiOperation(value = "德州规则模板列表")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
-    public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+    public PageResponseVO<AdminHoldemTableRuleTemplateListResVO> holdemTableRuleTemplateList(
+            @RequestBody PageRequestVO<AdminHoldemTableRuleTemplateListRequestVO> request) {
         return adminCommonFacade.getHoldemTableRuleTemplateList(request);
     }
 

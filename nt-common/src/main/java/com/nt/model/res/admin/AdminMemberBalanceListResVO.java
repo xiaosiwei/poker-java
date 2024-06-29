@@ -24,6 +24,8 @@ public class AdminMemberBalanceListResVO  {
     private String name;
     @ApiModelProperty("流水类型")
     private Integer bizType;
+    @ApiModelProperty("外联单号")
+    private String extOrderId;
     @ApiModelProperty("货币类型")
     private Integer walletType;
     @ApiModelProperty("结算货币金额")

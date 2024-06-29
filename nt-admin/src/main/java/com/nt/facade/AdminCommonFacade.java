@@ -1,6 +1,5 @@
 package com.nt.facade;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.ProtocolTypeEnum;
@@ -21,7 +20,6 @@ import com.nt.repository.admin.AdminGatherOrderRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
-import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
@@ -40,7 +38,6 @@ import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
-import com.nt.service.ChainUserWalletService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -54,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -266,7 +264,7 @@ public class AdminCommonFacade {
         if (UserTypeEnum.AGENT_OPERATOR.equals(userType)) {
             result.setAdminUserId(tokenDTO.getAdminUserId());
         }
-        result.setTelegramUserId(param.getTelegramId());
+        result.setTelegramUserId(param.getTelegramUserId());
         result.setName(param.getName());
         result.setLikeReferCode(param.getReferCode());
         result.setStatus(param.getStatus());
@@ -316,7 +314,7 @@ public class AdminCommonFacade {
         PageResponseVO<AdminMemberBalanceListResVO> result = new PageResponseVO<>();
         result.setTotal(logDOIPage.getTotal());
         List<AppUserWalletLogDO> logDOS = logDOIPage.getRecords();
-        if (CollectionUtils.isEmpty(logDOS)) {
+        if (!CollectionUtils.isEmpty(logDOS)) {
             List<Long> logUserIds = logDOS.stream().map(AppUserWalletLogDO::getUserId).distinct().collect(Collectors.toList());
             List<Long> adminUserIds = logDOS.stream().map(AppUserWalletLogDO::getAdminUserId).distinct().collect(Collectors.toList());
             Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(logUserIds);
@@ -325,7 +323,9 @@ public class AdminCommonFacade {
             for (AppUserWalletLogDO logDO : logDOS) {
                 AdminMemberBalanceListResVO resVO = new AdminMemberBalanceListResVO();
                 // type, bizType, walletType, opAmount, beforeAmount, afterAmount, createTime
-                BeanUtils.copyProperties(logDO, resVOS);
+                BeanUtils.copyProperties(logDO, resVO);
+                // TODO: 这里可能要按类型区分
+                resVO.setExtOrderId(logDO.getBizId());
 
                 // name, telegramId
                 AppUserDO userDO = userDOMap.get(logDO.getUserId());
@@ -355,11 +355,11 @@ public class AdminCommonFacade {
         authValidate(tokenDTO, request.getParam());
 
         AdminMemberOrderChainListRequestVO param = request.getParam();
-        Long queryUserId = queryUserId(param);
+        List<Long> queryUserIds = queryUserIds(param);
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
         BeanUtils.copyProperties(request, queryParam);
-        queryParam.setUserId(queryUserId);
+        queryParam.setUserIds(queryUserIds);
         queryParam.setOrderType(orderChainType);
         IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
         List<ChainChainOrderDO> orderChainDOS = orderChainDOIPage.getRecords();
@@ -375,19 +375,28 @@ public class AdminCommonFacade {
         List<Long> adminUserIds = orderChainDOS.stream().map(ChainChainOrderDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+        // 充值列表需要展示美元余额
+        Map<Long, AppUserWalletDO> appUserWalletDOMapUSDT = appUserWalletRepository.mapByUserIdsAndType(userIds, WalletTypeEnum.USDT);
         for (ChainChainOrderDO orderChainDO : orderChainDOS) {
             AdminMemberChainOrderResVO resVO = new AdminMemberChainOrderResVO();
             BeanUtils.copyProperties(orderChainDO, resVO);
+
 
             Long orderUserId = orderChainDO.getUserId();
             AppUserDO userDO = userDOMap.get(orderUserId);
             if (Objects.nonNull(userDO)) {
                 resVO.setTelegramId(userDO.getTelegramUserId());
                 resVO.setName(userDO.getName());
+                // 美元余额
+                AppUserWalletDO walletDO = appUserWalletDOMapUSDT.get(userDO.getId());
+                resVO.setBalanceUSDT(walletDO.getBalance());
             }
 
             AdminUserDO orderAdminUserDO = adminUserDOMap.get(userDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(orderAdminUserDO.getName()).orElse(null));
+            if (Objects.nonNull(orderAdminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(orderAdminUserDO.getName()).orElse(Strings.EMPTY));
+            }
+
 
             // 累计充值
             resVO.setTotalChargeAmount(appUserWalletLogRepository.sumLogAmount(Lists.newArrayList(orderUserId), WalletBizTypeEnum.USDT_CHARGE));
@@ -428,7 +437,7 @@ public class AdminCommonFacade {
 
     private List<Long> queryUserIds(AdminBaseRequestVO request) {
         AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(request.getTelegramId());
+        userQueryParam.setTelegramUserId(request.getTelegramUserId());
         userQueryParam.setAdminUserId(request.getAdminUserId());
         if (StringUtils.length(request.getName()) > 4) {
             userQueryParam.setName(request.getName());
@@ -437,26 +446,17 @@ public class AdminCommonFacade {
         return Lists.transform(appUserDOs, AppUserDO::getId);
     }
 
-    private Long queryUserId(AdminBaseRequestVO request) {
-        AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(request.getTelegramId());
-        userQueryParam.setAdminUserId(request.getAdminUserId());
-        userQueryParam.setName(request.getName());
-        AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
-        return Optional.ofNullable(appUserDO.getId()).orElse(null);
-    }
-
     public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         paramValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         AdminChainUserWalletListRequestVO param = request.getParam();
-        Long queryUserId = queryUserId(param);
+        List<Long> queryUserIds = queryUserIds(param);
 
         ChainUserWalletQueryParam walletQueryParam = new ChainUserWalletQueryParam();
         BeanUtils.copyProperties(param, walletQueryParam);
-        walletQueryParam.setUserId(queryUserId);
+        walletQueryParam.setUserIds(queryUserIds);
 
         IPage<ChainUserWalletDO> walletDOIPage = chainUserWalletRepository.pageByParam(
                 walletQueryParam, request.getPage(), request.getPageSize());
@@ -478,7 +478,7 @@ public class AdminCommonFacade {
 
         for (ChainUserWalletDO walletDO : walletDOS) {
             AdminChainUserWalletListResVO resVO = new AdminChainUserWalletListResVO();
-            BeanUtils.copyProperties(resVO, walletDO);
+            BeanUtils.copyProperties(walletDO, resVO);
 
             // 昵称和telegramId
             AppUserDO appUserDO = userDOMap.get(walletDO.getUserId());
@@ -489,7 +489,9 @@ public class AdminCommonFacade {
 
             // 代理昵称
             AdminUserDO adminUserDO = adminUserDOMap.get(walletDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            if (Objects.nonNull(adminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            }
 
             resVOList.add(resVO);
         }
@@ -535,7 +537,9 @@ public class AdminCommonFacade {
             }
 
             AdminUserDO adminUserDO = adminUserDOMap.get(orderDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            if (Objects.nonNull(adminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            }
 
             ChainUserWalletDO chainUserWalletDO = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ?
                     ercWalletMap.get(orderDO.getFromUserId()) : trcWalletMap.get(orderDO.getFromUserId());
@@ -548,7 +552,7 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public PageResponseVO<HoldemTableRuleResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+    public PageResponseVO<AdminHoldemTableRuleTemplateListResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateListRequestVO> request) {
         paramValidate(request);
 
         HoldemTableRuleTemplateQueryParam param = new HoldemTableRuleTemplateQueryParam();
@@ -557,7 +561,7 @@ public class AdminCommonFacade {
         param.setWalletType(request.getParam().getWalletType());
         IPage<HoldemTableRuleTemplateDO> templateDOIPage = holdemTableRuleTemplateRepository.pageByParam(param, request.getPage(), request.getPageSize());
 
-        PageResponseVO<HoldemTableRuleResVO> result = new PageResponseVO<>();
+        PageResponseVO<AdminHoldemTableRuleTemplateListResVO> result = new PageResponseVO<>();
         result.setTotal(templateDOIPage.getTotal());
         List<HoldemTableRuleTemplateDO> templateDOS = templateDOIPage.getRecords();
         if (CollectionUtils.isEmpty(templateDOS)) {
@@ -565,8 +569,13 @@ public class AdminCommonFacade {
         }
 
         result.setRecords(templateDOS.stream().map(o -> {
-            HoldemTableRuleResVO resVO = new HoldemTableRuleResVO();
+            AdminHoldemTableRuleTemplateListResVO resVO = new AdminHoldemTableRuleTemplateListResVO();
             BeanUtils.copyProperties(o, resVO);
+            // 2-4人抽水上限; 5-8人抽水上限
+            Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(o.getMaxDividendAmount(), Integer.class, BigDecimal.class);
+            resVO.setMaxDividendAmount24(maxDividendMap.get(2));
+            resVO.setMaxDividendAmount58(maxDividendMap.get(5));
+
             return resVO;
         }).collect(Collectors.toList()));
 
@@ -581,6 +590,7 @@ public class AdminCommonFacade {
         TableQueryParam queryParam = new TableQueryParam();
         queryParam.setAdminUserId(param.getAdminUserId());
         queryParam.setId(request.getParam().getTableId());
+        queryParam.setWalletType(param.getWalletType());
         queryParam.setStatus(param.getStatus());
 
         // 因为模式和级别问题，暂时先内存分页

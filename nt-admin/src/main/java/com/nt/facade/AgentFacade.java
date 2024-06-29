@@ -259,4 +259,16 @@ public class AgentFacade {
         tableRepository.save(tableDO);
         return tableDO;
     }
+
+    public Boolean switchMemberStatus(AdminTokenDTO userLogin, Long userId) {
+        AppUserDO oldUserDO = appUserRepository.getById(userId);
+        AssertUtils.equal(userLogin.getAdminUserId(), oldUserDO.getAdminUserId(), IResponseStatusMsg.APIEnum.ACCOUNT_AUTH_FAIL);
+
+        Integer newStatus = BooleanUtils.toInteger(!BooleanUtils.toBoolean(oldUserDO.getStatus()));
+        AppUserDO updateDO = new AppUserDO();
+        updateDO.setId(oldUserDO.getId());
+        updateDO.setStatus(newStatus);
+
+        return appUserRepository.updateById(updateDO);
+    }
 }

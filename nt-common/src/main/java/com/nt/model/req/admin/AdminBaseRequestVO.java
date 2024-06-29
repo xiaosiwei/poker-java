@@ -11,7 +11,7 @@ public class AdminBaseRequestVO {
     @ApiModelProperty("代理商账号")
     private String adminUserName;
     @ApiModelProperty("用户电报ID")
-    private Long telegramId;
+    private Long telegramUserId;
     @ApiModelProperty("用户昵称")
     private String name;
 }
