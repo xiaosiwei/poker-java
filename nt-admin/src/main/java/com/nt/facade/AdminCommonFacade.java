@@ -179,6 +179,7 @@ public class AdminCommonFacade {
         AdminAgentListRequestVO param = request.getParam();
         IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(UserTypeEnum.AGENT,param.getUserName(), param.getName(),
                 request.getPage(), request.getPageSize());
+
         List<AdminUserDO> agentDOList = agentPage.getRecords();
 
         PageResponseVO<AdminAgentListResVO> result = new PageResponseVO<>();
