@@ -59,6 +59,7 @@ public class AdminController {
     public Boolean createOperator(@RequestBody CreateSubAdminRequestVO request) {
         return adminFacade.createOperator(request);
     }
+
     @PostMapping("/updateOperatorStatus")
     @ApiOperation(value = "修改运营状态")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
@@ -68,9 +69,9 @@ public class AdminController {
 
     @PostMapping("/updateAdminUserPassword")
     @ApiOperation(value = "修改管理员、运营密码")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER,UserTypeEnum.MANAGER_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateAdminUserPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
-        return adminFacade.updateAdminUserPassword(AdminServletUtils.getUserLogin(),request);
+        return adminFacade.updateAdminUserPassword(AdminServletUtils.getUserLogin(), request);
     }
 
 
@@ -179,7 +180,14 @@ public class AdminController {
     @PostMapping("/table/list")
     @ApiOperation(value = "桌子列表")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public PageResponseVO<AdminHoldemTableListResVO>  holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
+    public PageResponseVO<AdminHoldemTableListResVO> holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
         return adminCommonFacade.getHoldemTableList(request);
+    }
+
+    @PostMapping("/holdem/game/list")
+    @ApiOperation(value = "德州游戏列表 (已完成)")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public PageResponseVO<AdminHoldemGameListResVO> holdemGameList(@RequestBody PageRequestVO<AdminGameListRequestVO> request) {
+        return adminCommonFacade.getHoldemGameList(request);
     }
 }

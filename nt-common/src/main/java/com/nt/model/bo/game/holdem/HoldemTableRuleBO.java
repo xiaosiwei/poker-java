@@ -12,6 +12,8 @@ public class HoldemTableRuleBO extends AbstractTableRuleBO {
     private BigDecimal smallBlindAmount;
     @ApiModelProperty("大盲金额")
     private BigDecimal bigBlindAmount;
+    @ApiModelProperty("枪口金额")
+    private BigDecimal gunAmount;
     @ApiModelProperty("最小加注")
     private BigDecimal minRaiseAmount;
     // TODO: artist需要适配逻辑
