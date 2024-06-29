@@ -65,7 +65,7 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
             wrapper.like(AdminUserDO::getName, name);
         }
 
-        wrapper.eq(AdminUserDO::getUserType,userType);
+        wrapper.eq(AdminUserDO::getUserType,userType.code());
 
         IPage<AdminUserDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
