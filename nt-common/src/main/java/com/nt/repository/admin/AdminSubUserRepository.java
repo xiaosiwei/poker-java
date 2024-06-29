@@ -9,5 +9,8 @@ import com.nt.repository.admin.domain.AdminUserDO;
 public interface AdminSubUserRepository extends IService<AdminSubUserDO> {
 
     AdminSubUserDO getByUserName(String userName);
+
+    boolean updateAdminSubUserPassword(Long id,String salt,String password);
+
     IPage<AdminSubUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize);
 }

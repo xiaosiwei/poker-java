@@ -79,6 +79,8 @@ public class AgentFacade {
         adminSubUserDO.setLoginPassword(PasswordEncryptor.hashPassword(request.getLoginPassword(), adminSubUserDO.getSalt()));
         adminSubUserDO.setName(request.getName());
         adminSubUserDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
+        adminSubUserDO.setStatus(1);
+        adminSubUserDO.setUserType(UserTypeEnum.AGENT_OPERATOR.getCode());
 
         return adminSubUserRepository.save(adminSubUserDO);
     }

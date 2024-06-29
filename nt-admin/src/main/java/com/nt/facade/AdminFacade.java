@@ -118,15 +118,28 @@ public class AdminFacade {
         AssertUtils.notNull(request.getOldPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notNull(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
-        AdminUserDO adminUserDO=adminUserRepository.getByUserName(tokenDTO.getUserName());
-        AssertUtils.notNull(adminUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        if(Objects.equals(tokenDTO.getUserType(), UserTypeEnum.MANAGER.getCode())){
+            AdminUserDO adminUserDO=adminUserRepository.getByUserName(tokenDTO.getUserName());
+            AssertUtils.notNull(adminUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
-        String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminUserDO.getSalt());
-        AssertUtils.equal(oldPassword,adminUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminUserDO.getSalt());
+            AssertUtils.equal(oldPassword,adminUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
 
-        //覆盖旧盐值，修改密码
-        String salt=PasswordEncryptor.generateSalt();
-        return adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            //覆盖旧盐值，修改密码
+            String salt=PasswordEncryptor.generateSalt();
+            return adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        } else if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.MANAGER_OPERATOR.getCode())) {
+            AdminSubUserDO adminSubUserDO=adminSubUserRepository.getByUserName(tokenDTO.getUserName());
+            AssertUtils.notNull(adminSubUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminSubUserDO.getSalt());
+            AssertUtils.equal(oldPassword,adminSubUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+
+            //覆盖旧盐值，修改密码
+            String salt=PasswordEncryptor.generateSalt();
+            return adminSubUserRepository.updateAdminSubUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        }
+       else return false;
     }
 
     @Transactional(rollbackFor = Throwable.class)

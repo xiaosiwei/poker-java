@@ -1,6 +1,7 @@
 package com.nt.repository.admin.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,6 +15,7 @@ import com.nt.repository.admin.mapper.AdminUserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Repository
@@ -44,5 +46,16 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
 
         IPage<AdminSubUserDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
+    }
+
+    @Override
+    public  boolean updateAdminSubUserPassword(Long id,String salt,String password){
+        LambdaUpdateWrapper<AdminSubUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminSubUserDO::getId, id)
+                .set(AdminSubUserDO::getSalt,salt )
+                .set(AdminSubUserDO::getLoginPassword, password)
+                .set(AdminSubUserDO::getUpdateTime, LocalDateTime.now());
+        return update(wrapper);
+
     }
 }
