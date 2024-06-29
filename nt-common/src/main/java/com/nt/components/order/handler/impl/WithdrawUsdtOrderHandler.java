@@ -51,7 +51,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
 
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, configDO.getErcPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
+            transHash = erc20Request.transUSDT(contractAddr, configDO.getErcPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
             transHash = tronRequest.transToken(contractAddr, configDO.getTrcPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());

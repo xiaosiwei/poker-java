@@ -1,12 +1,11 @@
 package com.nt.job;
 
-import com.nt.common.enums.GatherOrderStatusEnum;
-import com.nt.common.enums.OrderChainStatusEnum;
-import com.nt.common.enums.OrderChainType;
-import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.common.enums.*;
+import com.nt.components.Erc20Request;
 import com.nt.model.bo.GatherUsdtChainOrderBO;
 import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.service.AdminGatherOrderService;
+import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
 import com.nt.utils.CountDownLatchUtils;
 import com.nt.utils.ParaUtils;
@@ -31,8 +30,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class GatherOrderJob {
 
-    private static final BigDecimal ERC20_FEE = BigDecimal.valueOf(0.0005); //默认手续费定为0.0005 ETH 约$2
-
     private static final BigDecimal TRC20_ENERGY = BigDecimal.valueOf(40000); //默认能量数量
 
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -45,6 +42,12 @@ public class GatherOrderJob {
 
     @Resource
     private TransactionTemplate transactionTemplate;
+
+    @Resource
+    private Erc20Request erc20Request;
+
+    @Resource
+    private AppConfigService appConfigService;
 
     /**
      * 每分钟执行一次
@@ -61,7 +64,7 @@ public class GatherOrderJob {
             Work[] works = new Work[2];
             works[0] = this::doInit;
             works[1] = this::doFeeSuccess;
-            ParaUtils.work(60, works); //最多运行等待60秒
+            ParaUtils.work(300, works); //最多运行等待300秒
         } catch (Throwable t) {
             log.error("【Gather Order】处理异常", t);
         } finally {
@@ -78,12 +81,19 @@ public class GatherOrderJob {
             try {
                 GatherUsdtChainOrderBO orderBO = new GatherUsdtChainOrderBO();
                 orderBO.setGatherId(orderDO.getId());
-                BigDecimal fee = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ? ERC20_FEE : TRC20_ENERGY;
+                BigDecimal fee = TRC20_ENERGY;
+                if (ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol())) {
+                    String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
+                    //预估所需手续费
+                    fee = erc20Request.ethEstimateGasOfETH(contractAddr, orderDO.getFromAddr(), orderDO.getToAddr());
+                }
+                //final
+                BigDecimal finalFee = fee;
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
-                    //创建链上订单,进行手续费转入
+                    //创建链上订单,进行手续费转入,这里的 to 和 from 要反过来，因为是向用户的钱包转入手续费
                     appOrderService.createOrder(orderDO.getAdminUserId(), orderDO.getFromUserId(), orderDO.getFromUserId(),
-                            OrderChainType.GATHER_USDT_FEE, orderDO.getFromAddr(), orderDO.getToAddr(),
-                            orderBO, OrderChainStatusEnum.WAIT_SUBMIT, fee, BigDecimal.ZERO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
+                            OrderChainType.GATHER_USDT_FEE, orderDO.getToAddr(), orderDO.getFromAddr(),
+                            orderBO, OrderChainStatusEnum.WAIT_SUBMIT, finalFee, BigDecimal.ZERO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.FEE_WAIT_SUBMIT);
                 });
@@ -106,7 +116,7 @@ public class GatherOrderJob {
                     //创建链上订单,将目标用户地址的金额转入归集地址
                     //创建链上订单,进行手续费转入
                     appOrderService.createOrder(orderDO.getAdminUserId(), orderDO.getFromUserId(), orderDO.getFromUserId(),
-                            OrderChainType.GATHER_USDT_FEE, orderDO.getFromAddr(), orderDO.getToAddr(),
+                            OrderChainType.GATHER_USDT, orderDO.getFromAddr(), orderDO.getToAddr(),
                             orderBO, OrderChainStatusEnum.WAIT_SUBMIT, orderDO.getAmount(), BigDecimal.ZERO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT);

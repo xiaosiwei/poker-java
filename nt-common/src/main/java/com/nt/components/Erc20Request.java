@@ -1,13 +1,9 @@
 package com.nt.components;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.enums.ChainPlatWalletEnum;
-import com.nt.model.dto.ChainRaffleRoundDTO;
-import com.nt.model.dto.PlatformWalletConfigBO;
-import com.nt.service.AppConfigService;
-import com.nt.utils.ChainUtils;
-import com.nt.utils.HexUtils;
 import com.google.common.cache.Cache;
+import com.nt.common.constants.AppConstant;
+import com.nt.utils.ChainUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,7 +18,6 @@ import org.web3j.abi.datatypes.Function;
 import org.web3j.abi.datatypes.Type;
 import org.web3j.abi.datatypes.generated.Uint256;
 import org.web3j.crypto.Credentials;
-import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameter;
 import org.web3j.protocol.core.DefaultBlockParameterName;
@@ -52,11 +47,8 @@ public class Erc20Request {
     @Autowired
     private Web3j web3j;
 
-    @Value("${chain.gas.limit:100000}")
+    @Value("${chain.gas.limit:80000}")
     private BigInteger gasLimit;
-
-    @Autowired
-    private AppConfigService appConfigService;
 
     @Resource
     private Cache<String, BigInteger> gasPriceCache;
@@ -93,25 +85,39 @@ public class Erc20Request {
         return LAST_BLOCK;
     }
 
-    public String transERC20(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
+    public BigDecimal ethEstimateGasOfETH(String contractAddr, String fromAddr, String toAddr) {
+        try {
+            BigInteger gasLimit = this.ethEstimateTransferGas(contractAddr, fromAddr, toAddr);
+            BigDecimal platGasPrice = ChainUtils.toPlatformVal(new BigDecimal(this.getGasPrice()));
+            BigDecimal ethGas = new BigDecimal(gasLimit).multiply(platGasPrice);
+            BigDecimal fullEthGas = ethGas.multiply(BigDecimal.valueOf(1.1));
+            log.info("预估计算出的 ethGas={}，多支付10%，res={}", ethGas, fullEthGas);
+            return fullEthGas;
+        }catch (Throwable t) {
+            log.warn("预估计算GAS OF ETH 异常", t);
+        }
+        return BigDecimal.valueOf(0.0005); //默认消耗ETH=$2
+    }
+
+    public String transUSDT(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
         try {
             Credentials credentials = Credentials.create(fromPrivateKey);
-            BigInteger gasPrice = this.getGasPrice();
-            BigInteger gasLimit = BigInteger.valueOf(60000); // 通常ERC20转账的gas limit会高一些
             // 生成USDT转账数据
             Function function = new Function(
                     "transfer",
                     Arrays.asList(new Address(toAddr),
-                            new Uint256(ChainUtils.toChainVal(amount).toBigInteger())),
+                            new Uint256(ChainUtils.toChainVal4Usdt(amount).toBigInteger())),
                     Collections.emptyList());
-            String encodedFunction = FunctionEncoder.encode(function);
+            BigInteger gasLimit = this.ethEstimateTransferGas(contractAddr, credentials.getAddress(), toAddr);
+            BigInteger gasPrice = this.getGasPrice();
+            log.info("获取到的gasLimit={}, gasPrice={}", gasLimit, gasPrice);
             RawTransactionManager rawTransactionManager = new RawTransactionManager(web3j, credentials, CHAIN_ID);
             log.info("USDT转账 -> 准备发起转账，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
             EthSendTransaction ethSendTransaction = rawTransactionManager.sendTransaction(
                     gasPrice,
-                    gasLimit,
+                    gasLimit.add(BigInteger.valueOf(1000)), //增加1000，以防不够用
                     contractAddr,
-                    encodedFunction,
+                    FunctionEncoder.encode(function),
                     BigInteger.ZERO);
             log.info("USDT转账 -> 转账完成，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}, response={}",
                     credentials.getAddress(), toAddr, gasPrice, gasLimit, amount, JSON.toJSONString(ethSendTransaction));
@@ -131,7 +137,7 @@ public class Erc20Request {
             log.info("ETH转账 -> 准备发起转账，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
             EthSendTransaction ethSendTransaction = rawTransactionManager.sendTransaction(
                     gasPrice,
-                    gasLimit,
+                    BigInteger.valueOf(21000), //ETH 转账，默认21000能覆盖基本所有的手续费
                     toAddr,
                     "",
                     ChainUtils.toChainVal(amount).toBigInteger());
@@ -231,6 +237,26 @@ public class Erc20Request {
 
     public interface Request<T> {
         T request() throws Exception;
+    }
+
+
+    public BigInteger ethEstimateTransferGas(String contractAddr, String fromAddr, String toAddr) throws Exception {
+        Function function = new Function(
+                "transfer",
+                Arrays.asList(new Address(toAddr),
+                        new Uint256(AppConstant.TEN_POW_6.toBigInteger())),
+                Collections.emptyList());
+        String encodedFunction = FunctionEncoder.encode(function);
+        org.web3j.protocol.core.methods.request.Transaction transaction = org.web3j.protocol.core.methods.request.Transaction.createEthCallTransaction(
+                fromAddr,
+                contractAddr,
+                encodedFunction);
+        EthEstimateGas ethEstimateGas = web3j.ethEstimateGas(transaction).send();
+        if (!ethEstimateGas.hasError()) {
+            return ethEstimateGas.getAmountUsed();
+        }
+        log.info("预估gas异常, 启用默认gas, 异常信息：{}", ethEstimateGas.getError().getMessage());
+        return gasLimit; //默认值
     }
 
 }

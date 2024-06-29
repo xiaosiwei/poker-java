@@ -5,7 +5,7 @@
 
     <select id="getMinProcessingId" resultType="com.nt.model.bo.OrderChainBO">
         SELECT min(id)  AS id, queue_id AS queueId
-        FROM cds_app_order_chain
+        FROM nt_chain_order
         WHERE status IN (10, 20) AND deleted = 0
         GROUP BY queue_id
     </select>

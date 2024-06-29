@@ -36,4 +36,12 @@ public class ChainUtils {
         return platformVal.multiply(AppConstant.TEN_POW_18);
     }
 
+    public static BigDecimal toChainVal4Usdt(BigDecimal platformVal) {
+        if (BigDecimal.ZERO.equals(platformVal)) {
+            return BigDecimal.ZERO;
+        }
+        return platformVal.multiply(AppConstant.TEN_POW_6);
+    }
+
+
 }

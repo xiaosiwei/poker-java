@@ -34,7 +34,7 @@ public class GatherOrderHandler extends OrderHandler {
         String transHash;
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, chainUserWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
+            transHash = erc20Request.transUSDT(contractAddr, chainUserWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
             String contractAddr = appConfigService.getString(AppConfigType.TRC_USDT_ADDR);
             transHash = tronRequest.transToken(contractAddr, chainUserWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());

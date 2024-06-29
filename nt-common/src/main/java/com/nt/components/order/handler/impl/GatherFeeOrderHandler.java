@@ -4,7 +4,8 @@ import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.*;
 import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.GatherUsdtChainOrderBO;
-import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.repository.chain.ChainGatherWalletRepository;
+import com.nt.repository.chain.domain.ChainGatherWalletDO;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AdminGatherOrderService;
 import com.nt.utils.HexUtils;
@@ -26,14 +27,17 @@ public class GatherFeeOrderHandler extends OrderHandler {
     @Resource
     private AdminGatherOrderService adminGatherOrderService;
 
+    @Resource
+    private ChainGatherWalletRepository gatherWalletRepository;
+
     @Override
     protected boolean doSubmit(ChainChainOrderDO orderChainDO) {
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
-        ChainUserWalletDO chainUserWalletDO = chainUserWalletService.getByUserId(orderChainDO.getUserId(), ProtocolTypeEnum.byCode(orderChainDO.getProtocol()));
+        //归集钱包出手续费
+        ChainGatherWalletDO gatherWalletDO = gatherWalletRepository.getByAdminUserId(orderChainDO.getAdminUserId(), orderChainDO.getProtocol());
         String transHash;
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
-            String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
-            transHash = erc20Request.transERC20(contractAddr, chainUserWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
+            transHash = erc20Request.transETH(gatherWalletDO.getPrivateKey(), orderChainDO.getToAddr(), orderChainDO.getRealAmount());
         } else {
             transHash = this.leaseEnergy(orderChainDO);
         }
@@ -90,4 +94,5 @@ public class GatherFeeOrderHandler extends OrderHandler {
         // TODO: 2024/6/15 待实现租借逻辑
         return "";
     }
+
 }
