@@ -326,6 +326,8 @@ public class AdminCommonFacade {
                 AdminMemberBalanceListResVO resVO = new AdminMemberBalanceListResVO();
                 // type, bizType, walletType, opAmount, beforeAmount, afterAmount, createTime
                 BeanUtils.copyProperties(logDO, resVOS);
+                // TODO: 这里可能要按类型区分
+                resVO.setExtOrderId(logDO.getBizId());
 
                 // name, telegramId
                 AppUserDO userDO = userDOMap.get(logDO.getUserId());
