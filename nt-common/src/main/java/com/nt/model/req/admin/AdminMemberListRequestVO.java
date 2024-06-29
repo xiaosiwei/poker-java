@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @ApiModel(value = "AdminMemberListRequestVO", description = "用户列表请求实体")
 public class AdminMemberListRequestVO extends AdminBaseRequestVO {
+    @ApiModelProperty("用户ID - 修改用户状态等需要")
+    private Long userId;
     @ApiModelProperty("推荐码")
     private String referCode;
     @ApiModelProperty("上级用户电报ID")
