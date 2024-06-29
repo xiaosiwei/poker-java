@@ -50,13 +50,13 @@ public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapp
     }
 
     @Override
-    public Map<Long, AppTelegramBotDO> mapByUserIds(List<Long> userIds) {
+    public Map<Long, AppTelegramBotDO> mapByAdminUserIds(List<Long> adminUserIds) {
 
         LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(AppTelegramBotDO::getUserId, userIds);
+        wrapper.in(AppTelegramBotDO::getAdminUserId, adminUserIds);
         List<AppTelegramBotDO> appTelegramBotDOS =list(wrapper);
 
-        return appTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getUserId, Function.identity()));
+        return appTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getAdminUserId, Function.identity()));
     }
 
     @Override

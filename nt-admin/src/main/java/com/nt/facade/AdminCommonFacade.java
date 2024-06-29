@@ -192,7 +192,7 @@ public class AdminCommonFacade {
         List<AdminAgentListResVO> resVOList = Lists.newArrayList();
         List<Long> userIds = Lists.transform(agentDOList, AdminUserDO::getId);
 
-        Map<Long, AppTelegramBotDO> appTelegramBotDOMap = appTelegramBotRepository.mapByUserIds(userIds);
+        Map<Long, AppTelegramBotDO> appTelegramBotDOMap = appTelegramBotRepository.mapByAdminUserIds(userIds);
 
         for (AdminUserDO adminUserDO : agentDOList) {
             AdminAgentListResVO resVO = new AdminAgentListResVO();
