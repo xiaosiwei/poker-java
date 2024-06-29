@@ -88,7 +88,7 @@ public class StatFacade {
             if (null != tableDO) {
                 listResVO.setTableNo(tableDO.getTableNo());
                 listResVO.setRoomType(tableDO.getRoomType());
-                listResVO.setTotalPlayerNum(tableDO.getMaxPlayerNum());
+                listResVO.setTotalPlayerNum(tableDO.getTablePlayerNumLimit());
 
                 HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
                 listResVO.setTableType(tableBO.getTableType());
