@@ -1,6 +1,5 @@
 package com.nt.facade;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.ProtocolTypeEnum;
@@ -21,7 +20,6 @@ import com.nt.repository.admin.AdminGatherOrderRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminGatherOrderDO;
 import com.nt.repository.admin.domain.AdminUserDO;
-import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
@@ -40,7 +38,6 @@ import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
 import com.nt.repository.telegram.AppTelegramBotRepository;
-import com.nt.service.ChainUserWalletService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -266,7 +263,7 @@ public class AdminCommonFacade {
         if (UserTypeEnum.AGENT_OPERATOR.equals(userType)) {
             result.setAdminUserId(tokenDTO.getAdminUserId());
         }
-        result.setTelegramUserId(param.getTelegramId());
+        result.setTelegramUserId(param.getTelegramUserId());
         result.setName(param.getName());
         result.setLikeReferCode(param.getReferCode());
         result.setStatus(param.getStatus());
@@ -436,7 +433,7 @@ public class AdminCommonFacade {
 
     private List<Long> queryUserIds(AdminBaseRequestVO request) {
         AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(request.getTelegramId());
+        userQueryParam.setTelegramUserId(request.getTelegramUserId());
         userQueryParam.setAdminUserId(request.getAdminUserId());
         if (StringUtils.length(request.getName()) > 4) {
             userQueryParam.setName(request.getName());
@@ -447,7 +444,7 @@ public class AdminCommonFacade {
 
     private Long queryUserId(AdminBaseRequestVO request) {
         AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(request.getTelegramId());
+        userQueryParam.setTelegramUserId(request.getTelegramUserId());
         userQueryParam.setAdminUserId(request.getAdminUserId());
         userQueryParam.setName(request.getName());
         AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
