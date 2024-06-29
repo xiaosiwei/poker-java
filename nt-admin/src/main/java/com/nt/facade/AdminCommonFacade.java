@@ -392,7 +392,10 @@ public class AdminCommonFacade {
             }
 
             AdminUserDO orderAdminUserDO = adminUserDOMap.get(userDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(orderAdminUserDO.getName()).orElse(null));
+            if (Objects.nonNull(orderAdminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(orderAdminUserDO.getName()).orElse(Strings.EMPTY));
+            }
+
 
             // 累计充值
             resVO.setTotalChargeAmount(appUserWalletLogRepository.sumLogAmount(Lists.newArrayList(orderUserId), WalletBizTypeEnum.USDT_CHARGE));
@@ -442,26 +445,17 @@ public class AdminCommonFacade {
         return Lists.transform(appUserDOs, AppUserDO::getId);
     }
 
-    private Long queryUserId(AdminBaseRequestVO request) {
-        AppUserQueryParam userQueryParam = new AppUserQueryParam();
-        userQueryParam.setTelegramUserId(request.getTelegramUserId());
-        userQueryParam.setAdminUserId(request.getAdminUserId());
-        userQueryParam.setName(request.getName());
-        AppUserDO appUserDO = appUserRepository.getOneByParam(userQueryParam);
-        return Optional.ofNullable(appUserDO.getId()).orElse(null);
-    }
-
     public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         paramValidate(request);
         authValidate(tokenDTO, request.getParam());
 
         AdminChainUserWalletListRequestVO param = request.getParam();
-        Long queryUserId = queryUserId(param);
+        List<Long> queryUserIds = queryUserIds(param);
 
         ChainUserWalletQueryParam walletQueryParam = new ChainUserWalletQueryParam();
         BeanUtils.copyProperties(param, walletQueryParam);
-        walletQueryParam.setUserId(queryUserId);
+        walletQueryParam.setUserIds(queryUserIds);
 
         IPage<ChainUserWalletDO> walletDOIPage = chainUserWalletRepository.pageByParam(
                 walletQueryParam, request.getPage(), request.getPageSize());
@@ -483,7 +477,7 @@ public class AdminCommonFacade {
 
         for (ChainUserWalletDO walletDO : walletDOS) {
             AdminChainUserWalletListResVO resVO = new AdminChainUserWalletListResVO();
-            BeanUtils.copyProperties(resVO, walletDO);
+            BeanUtils.copyProperties(walletDO, resVO);
 
             // 昵称和telegramId
             AppUserDO appUserDO = userDOMap.get(walletDO.getUserId());
@@ -494,7 +488,9 @@ public class AdminCommonFacade {
 
             // 代理昵称
             AdminUserDO adminUserDO = adminUserDOMap.get(walletDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            if (Objects.nonNull(adminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            }
 
             resVOList.add(resVO);
         }
@@ -540,7 +536,9 @@ public class AdminCommonFacade {
             }
 
             AdminUserDO adminUserDO = adminUserDOMap.get(orderDO.getAdminUserId());
-            resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            if (Objects.nonNull(adminUserDO)) {
+                resVO.setAdminUserName(Optional.ofNullable(adminUserDO.getName()).orElse(Strings.EMPTY));
+            }
 
             ChainUserWalletDO chainUserWalletDO = ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol()) ?
                     ercWalletMap.get(orderDO.getFromUserId()) : trcWalletMap.get(orderDO.getFromUserId());
