@@ -51,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -551,7 +552,7 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public PageResponseVO<HoldemTableRuleResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+    public PageResponseVO<AdminHoldemTableRuleTemplateListResVO> getHoldemTableRuleTemplateList(PageRequestVO<AdminHoldemTableRuleTemplateListRequestVO> request) {
         paramValidate(request);
 
         HoldemTableRuleTemplateQueryParam param = new HoldemTableRuleTemplateQueryParam();
@@ -560,7 +561,7 @@ public class AdminCommonFacade {
         param.setWalletType(request.getParam().getWalletType());
         IPage<HoldemTableRuleTemplateDO> templateDOIPage = holdemTableRuleTemplateRepository.pageByParam(param, request.getPage(), request.getPageSize());
 
-        PageResponseVO<HoldemTableRuleResVO> result = new PageResponseVO<>();
+        PageResponseVO<AdminHoldemTableRuleTemplateListResVO> result = new PageResponseVO<>();
         result.setTotal(templateDOIPage.getTotal());
         List<HoldemTableRuleTemplateDO> templateDOS = templateDOIPage.getRecords();
         if (CollectionUtils.isEmpty(templateDOS)) {
@@ -568,8 +569,13 @@ public class AdminCommonFacade {
         }
 
         result.setRecords(templateDOS.stream().map(o -> {
-            HoldemTableRuleResVO resVO = new HoldemTableRuleResVO();
+            AdminHoldemTableRuleTemplateListResVO resVO = new AdminHoldemTableRuleTemplateListResVO();
             BeanUtils.copyProperties(o, resVO);
+            // 2-4人抽水上限; 5-8人抽水上限
+            Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(o.getMaxDividendAmount(), Integer.class, BigDecimal.class);
+            resVO.setMaxDividendAmount24(maxDividendMap.get(2));
+            resVO.setMaxDividendAmount58(maxDividendMap.get(5));
+
             return resVO;
         }).collect(Collectors.toList()));
 

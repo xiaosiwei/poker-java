@@ -81,7 +81,7 @@ public class AdminFacade {
         return botDO != null;
     }
     public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request){
-        paramValidate(request);
+        pageParamValidate(request);
         AdminUserListRequestVO param = request.getParam();
         IPage<AdminUserDO> adminUserDOPage = adminUserRepository.pageByParam(UserTypeEnum.MANAGER_OPERATOR,param.getUserName(),null
                  ,request.getPage(), request.getPageSize());
@@ -146,6 +146,67 @@ public class AdminFacade {
 
     public Boolean createHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
         // 校验几个参数 (就不另起函数了)
+        HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
+        BeanUtils.copyProperties(request, templateDO);
+        templateDO.setAdminUserId(-1L);
+
+        // 参数判断
+        holdemTableRuleTemplateParamValidate(request);
+
+        // 直接使用Map
+        Map<Integer, BigDecimal> maxDividendMap = Maps.newHashMap();
+        for (Integer i = 0;i < 2;i++) {
+            maxDividendMap.put(i, BigDecimal.ZERO);
+        }
+        for (Integer i = 2;i <= 4;i++) {
+            maxDividendMap.put(i, request.getMaxDividendAmount24());
+        }
+        for (Integer i = 5;i <= 8;i++) {
+            maxDividendMap.put(i, request.getMaxDividendAmount58());
+        }
+        templateDO.setMaxDividendAmount(JacksonUtils.toJsonString(maxDividendMap));
+        return holdemTableRuleTemplateRepository.save(templateDO);
+    }
+
+    @Transactional
+    public Boolean updateHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        HoldemTableRuleTemplateDO oldTemplateDO = holdemTableRuleTemplateRepository.getById(request.getId());
+        Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(oldTemplateDO.getMaxDividendAmount(), Integer.class, BigDecimal.class);
+        if (Objects.nonNull(request.getMaxDividendAmount24())) {
+            for (Integer i = 2;i <= 4;i++) {
+                maxDividendMap.put(i, request.getMaxDividendAmount24());
+            }
+        }
+        if (Objects.nonNull(request.getMaxDividendAmount58())) {
+            for (Integer i = 5;i <= 8;i++) {
+                maxDividendMap.put(i, request.getMaxDividendAmount58());
+            }
+        }
+        HoldemTableRuleTemplateDO updateTemplateDO = new HoldemTableRuleTemplateDO();
+        BeanUtils.copyProperties(request, updateTemplateDO);
+        updateTemplateDO.setMaxDividendAmount(JacksonUtils.toJsonString(maxDividendMap));
+        Boolean result = holdemTableRuleTemplateRepository.updateById(updateTemplateDO);
+
+        // 再捞出来，并构造请求参数进行参数校验
+        AdminHoldemTableRuleTemplateRequestVO validRequest = new AdminHoldemTableRuleTemplateRequestVO();
+        HoldemTableRuleTemplateDO newTemplateDO = holdemTableRuleTemplateRepository.getById(updateTemplateDO.getId());
+        BeanUtils.copyProperties(newTemplateDO, validRequest);
+        // TODO: 先这样吧，后面再改
+        maxDividendMap = JacksonUtils.parseMap(newTemplateDO.getMaxDividendAmount(), Integer.class, BigDecimal.class);
+        validRequest.setMaxDividendAmount24(maxDividendMap.get(2));
+        validRequest.setMaxDividendAmount58(maxDividendMap.get(5));
+        holdemTableRuleTemplateParamValidate(validRequest);
+
+        return result;
+    }
+    private void pageParamValidate(PageRequestVO<?> request) {
+        AssertUtils.isTrue(Objects.nonNull(request.getPage())
+                && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+    }
+
+    private void holdemTableRuleTemplateParamValidate(AdminHoldemTableRuleTemplateRequestVO request) {
         AssertUtils.notNull(request.getTableType(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "桌子类型不能为空");
         AssertUtils.notNull(request.getTableScale(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "桌子规模不能为空");
         AssertUtils.notNull(request.getWalletType(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "币种类型不能为空");
@@ -178,41 +239,6 @@ public class AdminFacade {
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水上限必须大于0");
         AssertUtils.isTrue(request.getMaxDividendAmount58().compareTo(request.getMaxDividendAmount24()) > 0,
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "5-8人抽水上限必须大于2-4人抽水上限");
-
-
-        HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
-        BeanUtils.copyProperties(request, templateDO);
-        templateDO.setAdminUserId(-1L);
-
-        // 直接使用Map
-        Map<Integer, BigDecimal> maxDividendMap = Maps.newHashMap();
-        for (Integer i = 0;i < 2;i++) {
-            maxDividendMap.put(i, BigDecimal.ZERO);
-        }
-        for (Integer i = 2;i <= 4;i++) {
-            maxDividendMap.put(i, request.getMaxDividendAmount24());
-        }
-        for (Integer i = 5;i <= 8;i++) {
-            maxDividendMap.put(i, request.getMaxDividendAmount58());
-        }
-        templateDO.setMaxDividendAmount(JacksonUtils.toJsonString(maxDividendMap));
-
-
-        return holdemTableRuleTemplateRepository.save(templateDO);
-    }
-
-    public Boolean updateHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
-        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-
-        HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
-        BeanUtils.copyProperties(request, templateDO);
-
-        return holdemTableRuleTemplateRepository.updateById(templateDO);
-    }
-    private void paramValidate(PageRequestVO<?> request) {
-        AssertUtils.isTrue(Objects.nonNull(request.getPage())
-                && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-        AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);
     }
 
 }

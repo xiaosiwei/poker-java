@@ -154,24 +154,25 @@ public class AdminController {
         return adminCommonFacade.updateAgentPassword(request);
     }
 
-    @PostMapping("/holdem/game/rule/holdem/create")
+    @PostMapping("/holdem/game/rule/create")
     @ApiOperation(value = "创建德州规则模板")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean createHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.createHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/holdem/game/rule/holdem/update")
+    @PostMapping("/holdem/game/rule/update")
     @ApiOperation(value = "更新德州规则模板 (状态更新也在这里)")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateHoldemTableRuleTemplate(@RequestBody AdminHoldemTableRuleTemplateRequestVO request) {
         return adminFacade.updateHoldemTableRuleTemplate(request);
     }
 
-    @PostMapping("/holdem/game/rule/holdem/list")
+    @PostMapping("/holdem/game/rule/list")
     @ApiOperation(value = "德州规则模板列表")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public PageResponseVO<HoldemTableRuleResVO> holdemTableRuleTemplateList(@RequestBody PageRequestVO<AdminHoldemTableRuleTemplateRequestVO> request) {
+    public PageResponseVO<AdminHoldemTableRuleTemplateListResVO> holdemTableRuleTemplateList(
+            @RequestBody PageRequestVO<AdminHoldemTableRuleTemplateListRequestVO> request) {
         return adminCommonFacade.getHoldemTableRuleTemplateList(request);
     }
 
