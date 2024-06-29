@@ -29,6 +29,7 @@ mybatis-plus:
     cache-enabled: false
     use-generated-keys: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # log-impl: org.apache.ibatis.logging.log4j2.Log4j2Impl
     # 字段名称下划线转驼峰命名
     map-underscore-to-camel-case: true
 

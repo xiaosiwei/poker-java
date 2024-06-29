@@ -355,11 +355,11 @@ public class AdminCommonFacade {
         authValidate(tokenDTO, request.getParam());
 
         AdminMemberOrderChainListRequestVO param = request.getParam();
-        Long queryUserId = queryUserId(param);
+        List<Long> queryUserIds = queryUserIds(param);
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
         BeanUtils.copyProperties(request, queryParam);
-        queryParam.setUserId(queryUserId);
+        queryParam.setUserIds(queryUserIds);
         queryParam.setOrderType(orderChainType);
         IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
         List<ChainChainOrderDO> orderChainDOS = orderChainDOIPage.getRecords();
