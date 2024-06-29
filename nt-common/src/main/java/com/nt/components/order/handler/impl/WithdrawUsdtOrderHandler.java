@@ -16,6 +16,7 @@ import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.tron.trident.proto.Response;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 import javax.annotation.Resource;
@@ -70,9 +71,9 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
                 return HexUtils.trans16To10(receipt.getStatus()) == 1 ? OrderChainStatusEnum.SUCCESS : OrderChainStatusEnum.FAIL;
             }
         } else {
-            TronTransactionInfo receipt = tronRequest.getTransactionInfo(orderChainDO.getTransHash());
-            if (null != receipt && null != receipt.getReceipt() && StringUtils.isNotBlank(receipt.getReceipt().getResult())) {
-                if ("SUCCESS".equals(receipt.getReceipt().getResult())) {
+            Response.TransactionInfo transactionInfo = tronRequest.getTransactionInfo(orderChainDO.getTransHash());
+            if (null != transactionInfo) {
+                if (transactionInfo.getResult().getNumber() == 0) {
                     return OrderChainStatusEnum.SUCCESS;
                 } else {
                     return OrderChainStatusEnum.FAIL;

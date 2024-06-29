@@ -17,6 +17,8 @@ public enum OrderChainType {
     GATHER_USDT_FEE(3, "归集USDT-手续费"),
 
     GATHER_USDT(4, "归集USDT-归集"),
+
+    GATHER_USDT_ENERGY(5, "归集USDT-能量"),
     ;
 
     private final Integer code;

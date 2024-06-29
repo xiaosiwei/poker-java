@@ -13,8 +13,14 @@ public enum GatherOrderStatusEnum {
 
     INIT(0, "初始化"),
     FEE_WAIT_SUBMIT(1, "待转入手续费"),
-    FEE_CONFIRM(10, "手续费待确认"),
-    FEE_SUCCESS(20, "手续费交易成功"),
+
+    TRX_WAIT_CONFIRM(2, "TRX交易待确认"),
+
+    TRX_TRANS_SUCCESS(3, "TRX下发成功"),
+
+    WAIT_SUBMIT_ENERGY(4, "待申请能量"),
+    FEE_CONFIRM(10, "Gas/Energy待确认"),
+    FEE_SUCCESS(20, "Gas/Energy交易成功"),
     WAIT_SUBMIT(21, "待提交交易"),
     WAIT_CONFIRM(30, "待确认"),
     SUCCESS(40, "交易成功"),

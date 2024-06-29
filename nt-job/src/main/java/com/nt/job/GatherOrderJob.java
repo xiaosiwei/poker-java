@@ -1,5 +1,6 @@
 package com.nt.job;
 
+import com.nt.common.constants.AppConstant;
 import com.nt.common.enums.*;
 import com.nt.components.Erc20Request;
 import com.nt.model.bo.GatherUsdtChainOrderBO;
@@ -30,8 +31,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class GatherOrderJob {
 
-    private static final BigDecimal TRC20_ENERGY = BigDecimal.valueOf(40000); //默认能量数量
-
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     @Resource
@@ -61,10 +60,11 @@ public class GatherOrderJob {
             return;
         }
         try {
-            Work[] works = new Work[2];
+            Work[] works = new Work[3];
             works[0] = this::doInit;
-            works[1] = this::doFeeSuccess;
-            ParaUtils.work(300, works); //最多运行等待300秒
+            works[1] = this::doTrxFeeSuccess;
+            works[2] = this::doFeeSuccess;
+            ParaUtils.work(600, works); //最多运行等待10分钟
         } catch (Throwable t) {
             log.error("【Gather Order】处理异常", t);
         } finally {
@@ -81,7 +81,7 @@ public class GatherOrderJob {
             try {
                 GatherUsdtChainOrderBO orderBO = new GatherUsdtChainOrderBO();
                 orderBO.setGatherId(orderDO.getId());
-                BigDecimal fee = TRC20_ENERGY;
+                BigDecimal fee = AppConstant.TRX_FEE;
                 if (ProtocolTypeEnum.ERC.equalByCode(orderDO.getProtocol())) {
                     String contractAddr = appConfigService.getString(AppConfigType.ERC_USDT_ADDR);
                     //预估所需手续费
@@ -120,6 +120,29 @@ public class GatherOrderJob {
                             orderBO, OrderChainStatusEnum.WAIT_SUBMIT, orderDO.getAmount(), BigDecimal.ZERO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
                     //更新交易状态
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT);
+                });
+            } catch (Throwable t) {
+                log.error("Gather -> 归集交易提交异常, gatherOrderId=" + orderDO.getOrderId(), t);
+            }
+        }
+    }
+
+    private void doTrxFeeSuccess() {
+        List<AdminGatherOrderDO> orderList = gatherOrderService.listByStatus(GatherOrderStatusEnum.TRX_TRANS_SUCCESS);
+        if (CollectionUtils.isEmpty(orderList)) {
+            return;
+        }
+        for (AdminGatherOrderDO orderDO : orderList) {
+            try {
+                GatherUsdtChainOrderBO orderBO = new GatherUsdtChainOrderBO();
+                orderBO.setGatherId(orderDO.getId());
+                transactionTemplate.executeWithoutResult(transactionStatus -> {
+                    //创建订单，将手续费转入到能量地址
+                    appOrderService.createOrder(orderDO.getAdminUserId(), orderDO.getFromUserId(), orderDO.getFromUserId(),
+                            OrderChainType.GATHER_USDT_ENERGY, orderDO.getFromAddr(), AppConstant.ENERGY_ADDR,
+                            orderBO, OrderChainStatusEnum.WAIT_SUBMIT, AppConstant.ENERGY_FEE, BigDecimal.ZERO, ProtocolTypeEnum.byCode(orderDO.getProtocol()));
+                    //更新交易状态
+                    gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT_ENERGY);
                 });
             } catch (Throwable t) {
                 log.error("Gather -> 归集交易提交异常, gatherOrderId=" + orderDO.getOrderId(), t);
