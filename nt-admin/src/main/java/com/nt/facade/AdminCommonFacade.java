@@ -377,15 +377,21 @@ public class AdminCommonFacade {
         List<Long> adminUserIds = orderChainDOS.stream().map(ChainChainOrderDO::getAdminUserId).distinct().collect(Collectors.toList());
         Map<Long, AppUserDO> userDOMap = appUserRepository.mapByIds(userIds);
         Map<Long, AdminUserDO> adminUserDOMap = adminUserRepository.mapByIds(adminUserIds);
+        // 充值列表需要展示美元余额
+        Map<Long, AppUserWalletDO> appUserWalletDOMapUSDT = appUserWalletRepository.mapByUserIdsAndType(userIds, WalletTypeEnum.USDT);
         for (ChainChainOrderDO orderChainDO : orderChainDOS) {
             AdminMemberChainOrderResVO resVO = new AdminMemberChainOrderResVO();
             BeanUtils.copyProperties(orderChainDO, resVO);
+
 
             Long orderUserId = orderChainDO.getUserId();
             AppUserDO userDO = userDOMap.get(orderUserId);
             if (Objects.nonNull(userDO)) {
                 resVO.setTelegramId(userDO.getTelegramUserId());
                 resVO.setName(userDO.getName());
+                // 美元余额
+                AppUserWalletDO walletDO = appUserWalletDOMapUSDT.get(userDO.getId());
+                resVO.setBalanceUSDT(walletDO.getBalance());
             }
 
             AdminUserDO orderAdminUserDO = adminUserDOMap.get(userDO.getAdminUserId());

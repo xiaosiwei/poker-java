@@ -22,4 +22,6 @@ public class AdminMemberChainOrderResVO extends ChainChainOrderDO {
     private BigDecimal totalChargeAmount;
     @ApiModelProperty("累计提现")
     private BigDecimal totalWithdrawAmount;
+    @ApiModelProperty("美元余额 - 充值列表需要")
+    private BigDecimal balanceUSDT;
 }
