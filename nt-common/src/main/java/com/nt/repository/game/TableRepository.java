@@ -7,6 +7,7 @@ import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface TableRepository extends IService<TableDO> {
     TableDO getByPassword(String password);
@@ -16,4 +17,6 @@ public interface TableRepository extends IService<TableDO> {
     List<TableDO> list4Home(TableListReqVO reqVO);
 
     List<TableDO> listByParam(TableQueryParam queryParam);
+
+    Map<Long, TableDO> mapByIds(List<Long> ids);
 }

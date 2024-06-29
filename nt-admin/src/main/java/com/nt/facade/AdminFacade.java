@@ -216,6 +216,11 @@ public class AdminFacade {
         AssertUtils.notNull(request.getBigBlindAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "大盲不能为空");
         AssertUtils.isTrue(request.getBigBlindAmount().compareTo(request.getSmallBlindAmount().multiply(BigDecimal.valueOf(2))) >= 0,
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "大盲注额必须大于等于2倍小盲注额");
+        // 如果枪口金额存在，则必须大于2倍大盲
+        if (Objects.nonNull(request.getGunAmount())) {
+            AssertUtils.isTrue(request.getGunAmount().compareTo(request.getBigBlindAmount().multiply(BigDecimal.valueOf(2))) >= 0,
+                    IResponseStatusMsg.APIEnum.PARAM_ERROR, "枪口注额必须大于等于2倍大盲注额");
+        }
         AssertUtils.notNull(request.getMinRaiseAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小加注不能为空");
         AssertUtils.isTrue(request.getMinRaiseAmount().compareTo(request.getBigBlindAmount()) >= 0,
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小加注必须大于等于大盲注额");

@@ -195,10 +195,7 @@ public class AgentFacade {
 
         // 不需校验大盲、小盲、最小、最大加注，能存入templateDO
         HoldemTableRuleBO holdemTableRuleBO = new HoldemTableRuleBO();
-        holdemTableRuleBO.setSmallBlindAmount(templateDO.getSmallBlindAmount());
-        holdemTableRuleBO.setBigBlindAmount(templateDO.getBigBlindAmount());
-        holdemTableRuleBO.setMinRaiseAmount(templateDO.getMinRaiseAmount());
-        holdemTableRuleBO.setMaxRaiseAmount(templateDO.getMaxRaiseAmount());
+        BeanUtils.copyProperties(holdemTableRuleBO, templateDO);
         holdemTableRuleBO.setAnte(request.getAnte());
 
         TableRuleDO tableRuleDO = new TableRuleDO();

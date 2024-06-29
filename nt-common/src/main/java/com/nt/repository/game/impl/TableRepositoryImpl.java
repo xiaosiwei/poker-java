@@ -15,7 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 @Slf4j
@@ -53,6 +56,12 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
     public List<TableDO> listByParam(TableQueryParam queryParam) {
         LambdaQueryWrapper<TableDO> wrapper = buildWrapperByParam(queryParam);
         return list(wrapper);
+    }
+
+    @Override
+    public Map<Long, TableDO> mapByIds(List<Long> ids) {
+        List<TableDO> tableDOS = listByIds(ids);
+        return tableDOS.stream().collect(Collectors.toMap(TableDO::getId, Function.identity()));
     }
 
     private LambdaQueryWrapper<TableDO> buildWrapperByParam(TableQueryParam param) {

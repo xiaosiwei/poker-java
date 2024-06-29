@@ -1,8 +1,12 @@
 package com.nt.repository.game.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.model.query.GameQueryParam;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.domain.GameDO;
@@ -38,5 +42,23 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
         wrapper.le(Objects.nonNull(end), GameDO::getCreateTime, end);
 
         return count(wrapper);
+    }
+
+    @Override
+    public IPage<GameDO> pageByParam(GameQueryParam param, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<GameDO> wrapper = buildWrapperByParam(param);
+        IPage<GameDO> pageParam = new Page<>(page, pageSize);
+        return page(pageParam, wrapper);
+    }
+
+    private LambdaQueryWrapper<GameDO> buildWrapperByParam(GameQueryParam param) {
+        LambdaQueryWrapper<GameDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Objects.nonNull(param.getStatus()), GameDO::getStatus, param.getStatus());
+        wrapper.eq(Objects.nonNull(param.getTableId()), GameDO::getTableId, param.getTableId());
+        wrapper.ge(Objects.nonNull(param.getStartCreateTime()), GameDO::getCreateTime, param.getStartCreateTime());
+        wrapper.le(Objects.nonNull(param.getEndCreateTime()), GameDO::getCreateTime, param.getEndCreateTime());
+        wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), GameDO::getUpdateTime, param.getStartUpdateTime());
+        wrapper.le(Objects.nonNull(param.getEndUpdateTime()), GameDO::getUpdateTime, param.getEndUpdateTime());
+        return wrapper;
     }
 }
