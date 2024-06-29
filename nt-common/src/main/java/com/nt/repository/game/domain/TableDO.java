@@ -40,8 +40,8 @@ public class TableDO extends BaseDO {
     private String bizValue;
     @ApiModelProperty("当前人数")
     private Integer curPlayerNum;
-    @ApiModelProperty("最大游戏人数")
-    private Integer maxPlayerNum;
+    @ApiModelProperty("桌子人数限制")
+    private Integer tablePlayerNumLimit;
     /**
      * @see TableStatus
      */

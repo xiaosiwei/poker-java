@@ -205,13 +205,19 @@ public class AgentFacade {
         tableRuleDO.setRoomType(RoomType.HOLDEM.getCode());
         tableRuleDO.setWalletType(templateDO.getWalletType());
         tableRuleDO.setTableScale(templateDO.getTableScale());
-        tableRuleDO.setTablePlayerNumLimit(templateDO.getTablePlayerNumLimit());
         tableRuleDO.setMinBuyInAmount(templateDO.getMinBuyInAmount());
         tableRuleDO.setMaxBuyInAmount(templateDO.getMaxBuyInAmount());
         tableRuleDO.setBizValue(JacksonUtils.toJsonString(holdemTableRuleBO));
         tableRuleDO.setDividendRate(templateDO.getDividendRate());
         tableRuleDO.setMaxDividendAmount(templateDO.getMaxDividendAmount());
         tableRuleDO.setBetLimitTime(request.getBetLimitTime());
+
+        // 最大人数限制
+        tableRuleDO.setTablePlayerNumLimit(request.getTablePlayerNumLimit());
+        if (Objects.isNull(request.getTablePlayerNumLimit()) || request.getTablePlayerNumLimit() < 2 || request.getTablePlayerNumLimit() > 8) {
+            tableRuleDO.setTablePlayerNumLimit(8);
+        }
+
         // 先默认为0
         tableRuleDO.setWeight(0);
         tableRuleDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
@@ -228,6 +234,7 @@ public class AgentFacade {
         tableDO.setRoomType(tableRuleDO.getRoomType());
         tableDO.setWalletType(tableRuleDO.getWalletType());
         tableDO.setTableNo(tableHelper.nextTableNo(adminUserId, tableDO.getRoomType()));
+        tableDO.setAdminUserId(adminUserId);
 
         // 默认为0，后面代码自增
         tableDO.setGameRound(0);
@@ -239,7 +246,11 @@ public class AgentFacade {
         // 规则相关
         tableDO.setTableRuleId(tableRuleDO.getId());
         tableDO.setCurPlayerNum(0);
-        tableDO.setMaxPlayerNum(request.getMaxPlayerNum());
+        // 最大人数限制
+        tableDO.setTablePlayerNumLimit(request.getTablePlayerNumLimit());
+        if (Objects.isNull(request.getTablePlayerNumLimit()) || request.getTablePlayerNumLimit() < 2 || request.getTablePlayerNumLimit() > 8) {
+            tableDO.setTablePlayerNumLimit(8);
+        }
 
         // 状态
         tableDO.setStatus(TableStatus.OPEN.getCode());
@@ -253,6 +264,7 @@ public class AgentFacade {
         holdemTableBO.setDealerPosition(1);
         holdemTableBO.setSmallBlindPosition(2);
         holdemTableBO.setBigBlindPosition(3);
+        holdemTableBO.setTableScale(templateDO.getTableScale());
         tableDO.setBizValue(JacksonUtils.toJsonString(holdemTableBO));
 
         // 保存并返回
