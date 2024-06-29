@@ -181,8 +181,14 @@ public class AdminCommonFacade {
                 request.getPage(), request.getPageSize());
         List<AdminUserDO> agentDOList = agentPage.getRecords();
 
+        PageResponseVO<AdminAgentListResVO> result = new PageResponseVO<>();
+        if(agentDOList.isEmpty()){
+            return result;
+        }
+
         List<AdminAgentListResVO> resVOList = Lists.newArrayList();
         List<Long> userIds = Lists.transform(agentDOList, AdminUserDO::getId);
+
         Map<Long, AppTelegramBotDO> appTelegramBotDOMap = appTelegramBotRepository.mapByUserIds(userIds);
 
         for (AdminUserDO adminUserDO : agentDOList) {
@@ -205,7 +211,6 @@ public class AdminCommonFacade {
             resVOList.add(resVO);
         }
 
-        PageResponseVO<AdminAgentListResVO> result = new PageResponseVO<>();
         result.setTotal(agentPage.getTotal());
         result.setRecords(resVOList);
         return result;
