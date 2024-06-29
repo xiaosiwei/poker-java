@@ -60,6 +60,7 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
         wrapper.eq(Objects.nonNull(param.getId()), TableDO::getId, param.getId());
         wrapper.eq(Objects.nonNull(param.getAdminUserId()), TableDO::getAdminUserId, param.getAdminUserId());
         wrapper.eq(Objects.nonNull(param.getStatus()), TableDO::getStatus, param.getStatus());
+        wrapper.eq(Objects.nonNull(param.getWalletType()), TableDO::getWalletType, param.getWalletType());
         return wrapper;
     }
 }

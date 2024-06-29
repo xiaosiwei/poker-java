@@ -154,9 +154,6 @@ public class AdminController {
         return adminCommonFacade.updateAgentPassword(request);
     }
 
-
-
-
     @PostMapping("/holdem/game/rule/holdem/create")
     @ApiOperation(value = "创建德州规则模板")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
@@ -180,7 +177,7 @@ public class AdminController {
 
     @PostMapping("/table/list")
     @ApiOperation(value = "桌子列表")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminHoldemTableListResVO>  holdemTableList(@RequestBody PageRequestVO<AdminHoldemTableListRequestVO> request) {
         return adminCommonFacade.getHoldemTableList(request);
     }

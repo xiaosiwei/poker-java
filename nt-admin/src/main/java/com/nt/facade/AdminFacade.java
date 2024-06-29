@@ -145,11 +145,44 @@ public class AdminFacade {
     }
 
     public Boolean createHoldemTableRuleTemplate(AdminHoldemTableRuleTemplateRequestVO request) {
-        AssertUtils.notNull(request.getMaxDividendAmount24(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-        AssertUtils.notNull(request.getMaxDividendAmount58(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        // 校验几个参数 (就不另起函数了)
+        AssertUtils.notNull(request.getTableType(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "桌子类型不能为空");
+        AssertUtils.notNull(request.getTableScale(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "桌子规模不能为空");
+        AssertUtils.notNull(request.getWalletType(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "币种类型不能为空");
+        AssertUtils.notNull(request.getSmallBlindAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "小盲不能为空");
+        AssertUtils.isTrue(request.getSmallBlindAmount().compareTo(BigDecimal.ZERO) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "小盲不能为负数");
+        AssertUtils.notNull(request.getBigBlindAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "大盲不能为空");
+        AssertUtils.isTrue(request.getBigBlindAmount().compareTo(request.getSmallBlindAmount().multiply(BigDecimal.valueOf(2))) >= 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "大盲注额必须大于等于2倍小盲注额");
+        AssertUtils.notNull(request.getMinRaiseAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小加注不能为空");
+        AssertUtils.isTrue(request.getMinRaiseAmount().compareTo(request.getBigBlindAmount()) >= 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小加注必须大于等于大盲注额");
+        AssertUtils.notNull(request.getMaxRaiseAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "最大加注不能为空");
+        AssertUtils.isTrue(request.getMaxRaiseAmount().compareTo(request.getMinRaiseAmount()) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "最大加注必须大于最小加注");
+        AssertUtils.notNull(request.getMinBuyInAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小带入不能为空");
+        AssertUtils.isTrue(request.getMinBuyInAmount().compareTo(BigDecimal.ZERO) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "最小带入必须大于0");
+        AssertUtils.notNull(request.getMaxBuyInAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "最大带入不能为空");
+        AssertUtils.isTrue(request.getMaxBuyInAmount().compareTo(request.getMinBuyInAmount()) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "最大加注必须大于最小加注");
+        AssertUtils.notNull(request.getDividendRate(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水比例不能为空");
+        AssertUtils.isTrue(request.getDividendRate().compareTo(BigDecimal.ZERO) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水比例必须大于0");
+        AssertUtils.notNull(request.getMaxDividendAmount24(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "2-4人抽水上限不能为空");
+        AssertUtils.isTrue(request.getMaxDividendAmount24().compareTo(BigDecimal.ZERO) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水上限必须大于0");
+        AssertUtils.notNull(request.getMaxDividendAmount58(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "5-8人抽水上限不能为空");
+        AssertUtils.isTrue(request.getMaxDividendAmount58().compareTo(BigDecimal.ZERO) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水上限必须大于0");
+        AssertUtils.isTrue(request.getMaxDividendAmount58().compareTo(request.getMaxDividendAmount24()) > 0,
+                IResponseStatusMsg.APIEnum.PARAM_ERROR, "5-8人抽水上限必须大于2-4人抽水上限");
+
 
         HoldemTableRuleTemplateDO templateDO = new HoldemTableRuleTemplateDO();
         BeanUtils.copyProperties(request, templateDO);
+        templateDO.setAdminUserId(-1L);
 
         // 直接使用Map
         Map<Integer, BigDecimal> maxDividendMap = Maps.newHashMap();

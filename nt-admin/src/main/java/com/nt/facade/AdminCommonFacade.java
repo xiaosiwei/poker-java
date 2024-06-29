@@ -584,6 +584,7 @@ public class AdminCommonFacade {
         TableQueryParam queryParam = new TableQueryParam();
         queryParam.setAdminUserId(param.getAdminUserId());
         queryParam.setId(request.getParam().getTableId());
+        queryParam.setWalletType(param.getWalletType());
         queryParam.setStatus(param.getStatus());
 
         // 因为模式和级别问题，暂时先内存分页
