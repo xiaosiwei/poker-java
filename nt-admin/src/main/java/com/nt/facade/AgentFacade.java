@@ -11,11 +11,14 @@ import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
+import com.nt.model.res.admin.AdminGatherConfigResVO;
 import com.nt.model.res.admin.AdminWithdrawConfigResVO;
 import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.*;
+import com.nt.repository.chain.ChainGatherWalletRepository;
+import com.nt.repository.chain.domain.ChainGatherWalletDO;
 import com.nt.repository.game.HoldemTableRuleTemplateRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
@@ -66,6 +69,9 @@ public class AgentFacade {
     private TableRepository tableRepository;
     @Resource
     private TableHelper tableHelper;
+
+    @Resource
+    private ChainGatherWalletRepository chainGatherWalletRepository;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -279,5 +285,41 @@ public class AgentFacade {
         updateDO.setStatus(newStatus);
 
         return appUserRepository.updateById(updateDO);
+    }
+
+    public List<AdminGatherConfigResVO> gatherConfigDetail(AdminTokenDTO userLogin) {
+        List<ChainGatherWalletDO> gatherWalletDOS = chainGatherWalletRepository.listByAdminUserId(userLogin.getAdminUserId());
+        return gatherWalletDOS.stream().map(o -> {
+            AdminGatherConfigResVO vo = new AdminGatherConfigResVO();
+            BeanUtils.copyProperties(o, vo);
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * 没有就保存，有就更新
+     * @param userLogin
+     * @param request
+     * @return
+     */
+    @Transactional(rollbackFor = Throwable.class)
+    public Boolean updateGatherConfig(AdminTokenDTO userLogin, List<AdminGatherConfigRequestVO> request) {
+        for (AdminGatherConfigRequestVO requestVO : request) {
+            AssertUtils.notNull(requestVO.getProtocol(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "协议不能为空");
+            ChainGatherWalletDO walletDO = chainGatherWalletRepository.getById(requestVO.getId());
+            if (Objects.isNull(walletDO)) {
+                // 新增参数校验
+                AssertUtils.notBlank(requestVO.getPrivateKey(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "私钥不能为空");
+                AssertUtils.notNull(requestVO.getGatherThreshold(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "阈值不能为空");
+                AssertUtils.notNull(requestVO.getAutoGather(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "是否自动归集不能为空");
+                requestVO.setAmount(BigDecimal.ZERO);
+                requestVO.setAdminUserId(userLogin.getId());
+                chainGatherWalletRepository.save(requestVO);
+                continue;
+            }
+            AssertUtils.equal(walletDO.getAdminUserId(), userLogin.getId(), IResponseStatusMsg.APIEnum.ACCOUNT_AUTH_FAIL);
+            chainGatherWalletRepository.updateById(requestVO);
+        }
+        return true;
     }
 }
