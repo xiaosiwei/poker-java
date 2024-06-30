@@ -99,6 +99,20 @@ public class AgentController {
         return adminCommonFacade.getMemberGatherOrderList(AdminServletUtils.getUserLogin(), request);
     }
 
+    @PostMapping("/member/chainWallet/gather/config/detail")
+    @ApiOperation(value = "会员链上钱包归集配置详情")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public List<AdminGatherConfigResVO> gatherConfigDetail() {
+        return agentFacade.gatherConfigDetail(AdminServletUtils.getUserLogin());
+    }
+
+    @PostMapping("/member/chainWallet/gather/config/update")
+    @ApiOperation(value = "会员链上钱包归集配置更新")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean gatherConfigUpdate(@RequestBody List<AdminGatherConfigRequestVO> request) {
+        return agentFacade.updateGatherConfig(AdminServletUtils.getUserLogin(), request);
+    }
+
     @PostMapping("/member/chainWallet/gather/batchGather")
     @ApiOperation(value = "批量归集")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
