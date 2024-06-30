@@ -58,4 +58,14 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
         return update(wrapper);
 
     }
+
+    @Override
+    public boolean updateStatus(Long id,Integer oldStatus,Integer newStatus){
+        LambdaUpdateWrapper<AdminSubUserDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(AdminSubUserDO::getId, id)
+                .eq(AdminSubUserDO::getStatus, oldStatus)
+                .set(AdminSubUserDO::getUpdateTime, LocalDateTime.now())
+                .set(AdminSubUserDO::getStatus, newStatus);
+        return update(wrapper);
+    }
 }

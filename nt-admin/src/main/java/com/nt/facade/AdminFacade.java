@@ -111,7 +111,7 @@ public class AdminFacade {
 
     public boolean updateOperatorStatus(AdminUserUpdateRequestVO request){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-        return  adminUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
+        return  adminSubUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
     }
 
     public boolean updateAdminUserPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request){

@@ -10,6 +10,8 @@ public interface AdminSubUserRepository extends IService<AdminSubUserDO> {
 
     AdminSubUserDO getByUserName(String userName);
 
+    boolean updateStatus(Long id,Integer oldStatus,Integer newStatus);
+
     boolean updateAdminSubUserPassword(Long id,String salt,String password);
 
     IPage<AdminSubUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize);
