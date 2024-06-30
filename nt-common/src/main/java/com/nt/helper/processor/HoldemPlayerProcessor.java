@@ -224,6 +224,7 @@ public class HoldemPlayerProcessor {
                 break;
             case ALL_IN:
                 amount = playerDO.getChipAmount();
+                relationDO.setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
                 playerBO.setHasAllIn(1); //用户ALL-IN
                 break;
         }
