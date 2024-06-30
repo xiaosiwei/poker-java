@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -62,7 +63,7 @@ public class HoldemTableProcessor implements ITableProcessor {
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
         List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
 
-        List<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
+        Set<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
 
         if (CollectionUtils.isEmpty(playerList) || CollectionUtils.isEmpty(readyPlayerIds)) {
             log.warn("Game Start -> 当前桌子没有玩家，无法开局:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
@@ -76,10 +77,8 @@ public class HoldemTableProcessor implements ITableProcessor {
             return;
         }
         HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
-
         //删除就绪缓存
         playerReadyCache.remove(tableDO.getId().toString());
-
         if (null != msgVO) {
             wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
         }

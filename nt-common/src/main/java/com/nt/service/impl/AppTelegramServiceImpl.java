@@ -2,6 +2,8 @@ package com.nt.service.impl;
 
 import com.nt.common.enums.TelegramLanguageTypeEnum;
 import com.nt.common.enums.UserConfigType;
+import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
@@ -33,6 +35,8 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     @Resource
     private AppUserDividendConfService userDividendConfService;
 
+    @Resource
+    private PlayerRepository playerRepository;
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
@@ -60,6 +64,15 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             saveConfigDO.setUserId(userDO.getId());
             saveConfigDO.setAdminUserId(userDO.getAdminUserId());
             telegramConfigRepository.save(saveConfigDO);
+            //创建Player
+            PlayerDO playerDO = new PlayerDO();
+            playerDO.setChipAmount(BigDecimal.ZERO);
+            playerDO.setTotalChipAmount(BigDecimal.ZERO);
+            playerDO.setUserId(userDO.getId());
+            playerDO.setAvatar(userDO.getAvatar());
+            playerDO.setName(userDO.getName());
+            playerDO.setSex(userDO.getSex());
+            playerRepository.save(playerDO);
             result = saveConfigDO;
         }
         return result;

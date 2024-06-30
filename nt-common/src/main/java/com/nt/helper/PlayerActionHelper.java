@@ -46,12 +46,11 @@ public class PlayerActionHelper {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void createPlayerAction(Long adminUserId, Long playerId, Integer walletType, BigDecimal opAmount,
+    public void createPlayerAction(GameDO gameDO, PlayerDO playerDO, Integer walletType, BigDecimal opAmount,
                                     TableAction tableAction, Integer playerAction) {
-        PlayerDO playerDO = playerRepository.getById(playerId);
         // 新增相应action
         PlayerActionDO playerActionDO = new PlayerActionDO();
-        playerActionDO.setAdminUserId(adminUserId);
+        playerActionDO.setAdminUserId(playerDO.getAdminUserId());
         playerActionDO.setPlayerId(playerDO.getId());
         playerActionDO.setTableId(playerDO.getTableId());
         playerActionDO.setWalletType(walletType);
@@ -73,10 +72,8 @@ public class PlayerActionHelper {
                 playerActionDO.setBeforePlayerChipAmount(playerDO.getChipAmount());
                 playerActionDO.setAfterPlayerChipAmount(playerDO.getChipAmount().subtract(opAmount));
             }
-            GameDO gameDO = gameRepository.getById(playerDO.getGameId());
             playerActionDO.setBizValue(processor.createPlayerActionBO(playerDO, gameDO, playerAction, opAmount));
         }
-
         playerActionRepository.save(playerActionDO);
     }
 }

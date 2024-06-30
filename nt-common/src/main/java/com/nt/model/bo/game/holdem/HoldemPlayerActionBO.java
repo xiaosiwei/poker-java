@@ -1,6 +1,5 @@
 package com.nt.model.bo.game.holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 

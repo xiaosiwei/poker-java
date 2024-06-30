@@ -15,4 +15,13 @@ public interface GamePlayerRelationRepository extends IService<GamePlayerRelatio
     Long countByUserIdAndTime(Long userId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end);
 
     Map<Long, Long> countByGameIds(List<Long> gameIds);
+
+    GamePlayerRelationDO getByPlayerIdAndGameId(Long playerId, Long gameId);
+
+    GamePlayerRelationDO getByUserIdAndGameStatus(Long userId, Integer gameStatus);
+
+    List<GamePlayerRelationDO> listByGameId(Long gameId);
+
+    void updateGameStatus(Long gameId, Integer gameStatus);
+
 }

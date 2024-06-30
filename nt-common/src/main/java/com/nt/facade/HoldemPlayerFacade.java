@@ -3,7 +3,6 @@ package com.nt.facade;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
-import com.nt.common.cache.UserTableCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
@@ -27,14 +26,8 @@ import com.nt.model.req.game.PlayerActionReqVO;
 import com.nt.model.req.game.TableInfoReqVO;
 import com.nt.model.req.game.holdem.BuyIncrReqVO;
 import com.nt.model.res.Holdem.*;
-import com.nt.repository.game.GameRepository;
-import com.nt.repository.game.PlayerRepository;
-import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.TableRuleRepository;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.PlayerDO;
-import com.nt.repository.game.domain.TableDO;
-import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.game.*;
+import com.nt.repository.game.domain.*;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserWalletService;
 import com.nt.utils.AssertUtils;
@@ -90,10 +83,10 @@ public class HoldemPlayerFacade {
     private WalletFacade walletFacade;
 
     @Resource
-    private UserTableCache userTableCache;
+    private ActionExpireCache actionExpireCache;
 
     @Resource
-    private ActionExpireCache actionExpireCache;
+    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
@@ -101,36 +94,35 @@ public class HoldemPlayerFacade {
                 log.warn("用户动作，加锁失败, userId={}", userId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-
-            AssertUtils.notNull(request.getGameId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            GameDO gameDO = gameRepository.getById(request.getGameId());
-            PlayerDO playerDO = playerRepository.getOneByUserIdAndGameId(userId, gameDO.getId());
-            HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
+            PlayerDO playerDO = playerRepository.getByUserId(userId);
 
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, playerDO.getTableId())) {
                 if (!tableLock.getSuccess()) {
                     log.warn("用户动作，加锁失败, userId={}", userId);
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
-                //获取所有桌子上的player
-                List<HoldemPlayerResVO> playerList = holdemPlayerProcessor.listPlayerResByTableId(playerDO.getTableId());
+                GameDO gameDO = gameRepository.getById(request.getGameId());
+                GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByPlayerIdAndGameId(playerDO.getId(), gameDO.getId());
+                HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
                 HoldemGameStageVO msgVO = null;
                 switch (playerAction) {
                     case CHECK:
-                        msgVO = holdemPlayerProcessor.check(playerDO.getId());
+                        msgVO = holdemPlayerProcessor.check(playerDO, gameDO, relationDO);
                         break;
                     case FOLD:
-                        msgVO = holdemPlayerProcessor.fold(playerDO.getId());
+                        msgVO = holdemPlayerProcessor.fold(playerDO, gameDO, relationDO);
                         break;
                     case CALL:
                     case RAISE:
                     case ALL_IN:
-                        msgVO = holdemPlayerProcessor.bet(playerDO, gameDO, request.getAmount(), playerAction);
+                        msgVO = holdemPlayerProcessor.bet(playerDO, relationDO, gameDO, request.getAmount(), playerAction);
                 }
                 //删除超时缓存
                 actionExpireCache.remove(PlayerExpireAction.FOLD, gameDO.getId(), playerDO.getId());
 
                 if (null != msgVO) {
+                    //获取所有桌子上的player
+                    List<PlayerDO> playerList = holdemPlayerProcessor.listAllByTableId(playerDO.getTableId());
                     if (CollectionUtils.isNotEmpty(playerList)) {
                         wssFacade.send4Holdem(gameDO.getTableId(), playerList, msgVO);
                     }
@@ -150,14 +142,20 @@ public class HoldemPlayerFacade {
     }
 
     public HoldemReadyResVO ready(AppUserDO userDO, TableInfoReqVO request) {
+
+        HoldemReadyResVO resVO = new HoldemReadyResVO(false, false);
+
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId())) {
             if (!lock.getSuccess()) {
                 log.warn("准备，加锁失败, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            HoldemReadyResVO resVO = new HoldemReadyResVO();
             Long tableId = request.getTableId();
-            PlayerDO playerDO = playerRepository.getByUserIdAndTableId(userDO.getId(), tableId);
+            PlayerDO playerDO = playerRepository.getByUserId(userDO.getId());
+            Long joinedTableId = playerDO.getJoinedTableId();
+            if (null == joinedTableId || joinedTableId.compareTo(tableId) != 0) {
+                return resVO;
+            }
 
             TableDO tableDO = tableRepository.getById(request.getTableId());
             TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
@@ -165,33 +163,37 @@ public class HoldemPlayerFacade {
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableId)) {
                 if (!tableLock.getSuccess()) {
                     log.warn("加入游戏，加入失败，未成功获取到分布式锁!!!");
-                    return resVO;
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.READY_FAIL);
                 }
+
+                if (!TableStatus.OPEN.equalByCode(tableDO.getStatus())) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_BUSI);
+                }
+
                 HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
                 BigDecimal minAmt = tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
-                if (minAmt.compareTo(playerDO.getChipAmount()) >= 0) { //余额不足
-                    PlayerDO updated = new PlayerDO();
-                    updated.setId(playerDO.getId());
-                    updated.setStatus(PlayerStatus.VIEW.getCode());
-                    playerRepository.updateById(updated);
+
+                HoldemPlayerReadyDTO readyDTO;
+
+                if (minAmt.compareTo(playerDO.getChipAmount()) >= 0) { //余额不足,需要带入
+                    playerDO.toView();
+                    playerRepository.updateById(playerDO);
+                    resVO.setJoined(false);
                     resVO.setNeedBuyIn(true);
+                    readyDTO = playerReadyCache.get(tableId.toString());
                 } else {
-                    HoldemPlayerReadyDTO readyDTO = playerReadyCache.get(tableId.toString());
-                    if (readyDTO == null) {
-                        readyDTO = new HoldemPlayerReadyDTO(tableId);
-                    }
-                    readyDTO.getPlayerIds().add(playerDO.getId());
-                    playerReadyCache.put(tableId.toString(), readyDTO);
-                    long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
-                    if (readyDTO.getPlayerIds().size() >= sitNum) {
-                        // 桌上的游戏正在运行中
-                        if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
-                            //开始游戏
-                            tableHelper.startGame(tableDO, readyDTO);
-                        }
-                    }
+                    readyDTO = playerReadyCache.addPlayer(tableId, playerDO.getId());
                     //成功加入
                     resVO.setJoined(true);
+                }
+
+                long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
+                if (readyDTO.getPlayerIds().size() >= sitNum) {
+                    // 桌上的游戏正在运行中
+                    if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
+                        //开始游戏
+                        tableHelper.startGame(tableDO, readyDTO);
+                    }
                 }
             }
             return resVO;
@@ -213,7 +215,7 @@ public class HoldemPlayerFacade {
                     log.warn("离场，加锁失败, userId={}", userDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
-                PlayerDO playerDO = playerRepository.getOneByUserIdAndTableId(userDO.getId(), tableId);
+                PlayerDO playerDO = playerRepository.getByUserId(userDO.getId());
                 if (null == playerDO) {
                     return true;
                 }
@@ -244,14 +246,6 @@ public class HoldemPlayerFacade {
                 log.warn("带入，加锁失败, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            Long bindTableId = userTableCache.get(userDO.getId());
-            //判断用户是否已经存在对局
-            JoinResVO resVO = new JoinResVO();
-            if (bindTableId != null && bindTableId.compareTo(request.getTableId()) != 0) {
-                resVO.setSuccess(false);
-                resVO.setAlreadyJoinTableId(bindTableId);
-                return resVO;
-            }
 
             TableDO tableDO = tableRepository.getById(request.getTableId());
             if (Objects.isNull(tableDO)) {
@@ -263,27 +257,30 @@ public class HoldemPlayerFacade {
                     }
                 }
             }
-
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableDO.getId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("离场，加锁失败, userId={}", userDO.getId());
+                    log.warn("带入，加锁失败, tableId={}", tableDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
+                }
+                PlayerDO playerDO = playerRepository.getByUserId(userDO.getId());
+                Long joinedTableId = playerDO.getJoinedTableId();
+                //判断是否已经存在进行中的其他对局
+                if (joinedTableId != null && joinedTableId.compareTo(request.getTableId()) != 0) {
+                    return new JoinResVO(false, joinedTableId);
                 }
                 TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
                 // 校验钱包，并做好相应转换工作
                 AssertUtils.isTrue(amountCheckAndTrans(userDO.getId(), tableRuleDO, request.getBuyInAmount())
                         , IResponseStatusMsg.APIEnum.GAME_BUYIN_AMOUNT_ERROR);
-                // 先布置Player的位置等初始化信息
-                PlayerDO playerDO = playerHelper.initPlayer(userDO, tableDO, request.getBuyInAmount());
+                //布置Player的位置等初始化信息
+                playerHelper.updatePlayerInfo(playerDO, tableDO, request.getBuyInAmount(), false);
 
                 if (null == playerDO.getSeatNo()) {
-                    log.warn("带入失败，没有找到可以用的座位号。");
+                    log.warn("带入失败，没有找到可以用的座位号。tableId={}, userId={}", tableDO.getId(), playerDO.getUserId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BUY_IN_FAIL);
                 }
-
                 // 新增 Player动作
-                playerActionHelper.createPlayerAction(playerDO.getAdminUserId(), playerDO.getId(), tableDO.getWalletType(), request.getBuyInAmount(), TableAction.BUY_IN, null);
-
+                playerActionHelper.createPlayerAction(null, playerDO, tableDO.getWalletType(), request.getBuyInAmount(), TableAction.BUY_IN, null);
                 HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
                 HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
                 tableAct.setAct(TableAction.BUY_IN.getCode());
@@ -293,9 +290,7 @@ public class HoldemPlayerFacade {
                 tableAct.setSeatNo(playerDO.getSeatNo());
                 msgVO.setTableAct(tableAct);
                 wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
-                //绑定桌子
-                userTableCache.bind(playerDO.getUserId(), tableDO.getId());
-                return resVO;
+                return new JoinResVO(true, null);
             }
         } catch (Throwable t) {
             log.error("未知异常", t);
@@ -310,12 +305,13 @@ public class HoldemPlayerFacade {
                 log.warn("观战，加锁失败, userId={}", userLogin.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            Long bindTableId = userTableCache.get(userLogin.getId());
-            if (bindTableId != null && bindTableId.compareTo(request.getTableId()) != 0) {
-                return new JoinResVO(false, bindTableId);
+            PlayerDO playerDO = playerRepository.getByUserId(userLogin.getId());
+            Long joinedTableId = playerDO.getJoinedTableId();
+            if (null != joinedTableId && joinedTableId.compareTo(request.getTableId()) != 0) {
+                return new JoinResVO(false, joinedTableId);
             }
             TableDO tableDO = tableRepository.getById(request.getTableId());
-            playerHelper.initPlayer(userLogin, tableDO, null, true);
+            playerHelper.updatePlayerInfo(playerDO, tableDO, null, true);
             return new JoinResVO(true, null);
         } catch (Throwable t) {
             log.error("未知异常", t);
@@ -324,10 +320,11 @@ public class HoldemPlayerFacade {
     }
 
     public JoinResVO alreadyJoinTableId(AppUserDO userLogin) {
-        JoinResVO resVO = new JoinResVO();
-        resVO.setSuccess(false);
-        resVO.setAlreadyJoinTableId(userTableCache.get(userLogin.getId()));
-        return resVO;
+        GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByUserIdAndGameStatus(userLogin.getId(), GameStatus.RUNNING.getCode());
+        JoinResVO joinResVO = new JoinResVO();
+        joinResVO.setSuccess(true);
+        joinResVO.setAlreadyJoinTableId(null == relationDO ? null : relationDO.getTableId());
+        return joinResVO;
     }
 
     @Transactional(rollbackFor = Throwable.class)
@@ -337,7 +334,7 @@ public class HoldemPlayerFacade {
                 log.warn("用户动作，加锁失败, userId={}", userId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            PlayerDO playerDO = playerRepository.getOneByUserIdAndTableId(userId, request.getGameId());
+            PlayerDO playerDO = playerRepository.getByUserId(userId);
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, playerDO.getTableId())) {
                 if (!tableLock.getSuccess()) {
                     log.warn("用户动作，加锁失败, tableId={}", playerDO.getTableId());
@@ -347,7 +344,7 @@ public class HoldemPlayerFacade {
                 HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
                 //游戏必须是进行中
                 if (!GameStatus.RUNNING.equalByCode(gameDO.getStatus())) {
-                   return new BuyIncrResVO(IncrStatus.ERROR.getCode());
+                    return new BuyIncrResVO(IncrStatus.ERROR.getCode());
                 }
                 //必须为购买保险中 && 必须为当前保险玩家 && 保险金额不能大于全险金额 && 可用带入额度足够
                 if (!IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())
@@ -365,7 +362,7 @@ public class HoldemPlayerFacade {
                 updated.setId(playerDO.getId());
                 playerRepository.updateById(updated);
                 //轮次流转
-                HoldemGameStageVO wssMsgVO = holdemPlayerProcessor.toNextStageAndUpdateDB(gameDO, gameBO, playerDO, BigDecimal.ZERO, null);
+                HoldemGameStageVO wssMsgVO = holdemPlayerProcessor.toNextStageAndUpdateDB(gameDO, gameBO, null, playerDO, BigDecimal.ZERO, null);
                 HoldemIncrActionVO incrAct = new HoldemIncrActionVO();
                 incrAct.setIncrStatus(request.getIncrStatus());
                 incrAct.setSeatNo(playerDO.getSeatNo());

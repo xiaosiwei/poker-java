@@ -17,6 +17,16 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
         return 24 * 60 * 60 * 1000L; //一天有效期
     }
 
+    public HoldemPlayerReadyDTO addPlayer(Long tableId, Long playerId) {
+        HoldemPlayerReadyDTO readyDTO = this.get(tableId.toString());
+        if (readyDTO == null) {
+            readyDTO = new HoldemPlayerReadyDTO(tableId);
+        }
+        readyDTO.getPlayerIds().add(playerId);
+        this.put(tableId.toString(), readyDTO);
+        return readyDTO;
+    }
+
     public void remove(Long tableId, Long playerId) {
         HoldemPlayerReadyDTO readyDTO = this.get(tableId.toString());
         if (null != readyDTO && null != readyDTO.getPlayerIds() && readyDTO.getPlayerIds().contains(playerId)) {

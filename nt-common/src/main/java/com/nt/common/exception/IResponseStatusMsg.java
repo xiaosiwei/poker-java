@@ -107,6 +107,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         CHARGE_FAIL(5016, "charge fail!"),
 
+        READY_FAIL(5017, "can not join the game!!!!"),
+
+        TABLE_BUSI(5018, "the table is running game!!!!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

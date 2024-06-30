@@ -1,15 +1,11 @@
 package com.nt.repository.game.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.repository.game.GamePlayerRelationRepository;
-import com.nt.repository.game.GameRepository;
-import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
-import com.nt.repository.game.mapper.GameMapper;
 import com.nt.repository.game.mapper.GamePlayerRelationMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
@@ -64,5 +60,36 @@ public class GamePlayerRelationRepositoryImpl extends ServiceImpl<GamePlayerRela
             result.put(gameId, count);
         }
         return result;
+    }
+
+    @Override
+    public GamePlayerRelationDO getByPlayerIdAndGameId(Long playerId, Long gameId) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(GamePlayerRelationDO::getPlayerId, playerId);
+        wrapper.eq(GamePlayerRelationDO::getGameId, gameId);
+        return getOne(wrapper);
+    }
+
+    @Override
+    public GamePlayerRelationDO getByUserIdAndGameStatus(Long userId, Integer gameStatus) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(GamePlayerRelationDO::getUserId, userId);
+        wrapper.eq(GamePlayerRelationDO::getGameStatus, gameStatus);
+        return getOne(wrapper);
+    }
+
+    @Override
+    public List<GamePlayerRelationDO> listByGameId(Long gameId) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(GamePlayerRelationDO::getGameId, gameId);
+        return list(wrapper);
+    }
+
+    @Override
+    public void updateGameStatus(Long gameId, Integer gameStatus) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.set(GamePlayerRelationDO::getGameStatus, gameStatus);
+        updateWrapper.eq(GamePlayerRelationDO::getGameId, gameId);
+        this.update(updateWrapper);
     }
 }

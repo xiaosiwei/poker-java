@@ -3,6 +3,7 @@ package com.nt.helper.processor;
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
@@ -16,10 +17,7 @@ import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.PlayerDO;
-import com.nt.repository.game.domain.TableDO;
-import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.game.domain.*;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.JacksonUtils;
@@ -86,12 +84,12 @@ public class HoldemGameProcessor implements IGameProcessor {
         newGame.setTableGameRound(tableDO.getGameRound());
         newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.save(newGame);
-
+        //更新桌子状态
         TableDO update = new TableDO();
         update.setId(tableDO.getId());
         update.setStatus(TableStatus.RUNNING.getCode());
         update.setGameRound(tableDO.getGameRound() + 1);
-
+        tableRepository.updateById(update);
         // 初始化玩家: 模拟玩家投注，前注、大小盲
         holdemPlayerProcessor.initGamePlayers(newGame, playerList, tableRuleResVO, gameBO);
         // 构建游戏消息
@@ -205,14 +203,14 @@ public class HoldemGameProcessor implements IGameProcessor {
     }
 
     private void calculateWinner(GameDO gameDO, List<HoldemGameRewardPoolBO> resList) {
-
-        Set<Long> actPlayerIds = resList.stream().flatMap(obj -> obj.getPlayerIds().stream())
-                .collect(Collectors.toSet());
-
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
-        List<PlayerDO> playerDOList = playerRepository.listByIds(actPlayerIds);
-        Map<Long, PlayerDO> playerMap = playerDOList.stream().collect(Collectors.toMap(PlayerDO::getId, play -> play));
+        List<GamePlayerRelationDO> relationDOList = gamePlayerRelationRepository.listByGameId(gameDO.getId());
+        //没弃牌的玩家
+        relationDOList = relationDOList.stream()
+                .filter(rela -> !rela.getBizPlayerStatus().equals(BizPlayerStatus.FOLD.getCode()))
+                .collect(Collectors.toList());
+        Map<Long, GamePlayerRelationDO> relationDOMap = relationDOList.stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, play -> play));
 
         HandEvaluator evaluator = new HandEvaluator();
 
@@ -221,19 +219,19 @@ public class HoldemGameProcessor implements IGameProcessor {
                 rewardPoolBO.setWinnerPlayerIds(rewardPoolBO.getPlayerIds());
             } else {
                 Set<Long> winners = new HashSet<>();
-                HoldemPlayerBO playerBO = JacksonUtils.parseObject(playerMap.get(rewardPoolBO.getPlayerIds().get(0)).getBizValue(), HoldemPlayerBO.class);
+                HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDOMap.get(rewardPoolBO.getPlayerIds().get(0)).getBizValue(), HoldemPlayerBO.class);
                 PokerHand maxHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
                 winners.add(rewardPoolBO.getPlayerIds().get(0));
                 for (int i = 1; i < rewardPoolBO.getPlayerIds().size(); i++) {
-                    PlayerDO playerDO = playerMap.get(rewardPoolBO.getPlayerIds().get(i));
-                    playerBO = JacksonUtils.parseObject(playerDO.getBizValue(), HoldemPlayerBO.class);
+                    GamePlayerRelationDO relationDO = relationDOMap.get(rewardPoolBO.getPlayerIds().get(i));
+                    playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
                     PokerHand curHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
                     int res = maxHand.compareTo(curHand);
                     if (res == 0) {
-                        winners.add(playerDO.getId());
+                        winners.add(relationDO.getPlayerId());
                     } else if (res < 0) {
                         winners.clear();
-                        winners.add(playerDO.getId());
+                        winners.add(relationDO.getPlayerId());
                         maxHand = curHand;
                     }
                 }

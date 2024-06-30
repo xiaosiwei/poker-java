@@ -1,8 +1,10 @@
 package com.nt.helper.processor;
 
+import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
+import com.nt.model.bo.game.holdem.HoldemPlayerBO;
 import com.nt.model.res.Holdem.HoldemPlayerActionResVO;
 import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.domain.GameDO;
@@ -46,14 +48,18 @@ public class HoldemPlayerActionProcessor implements IPlayerActionProcessor {
 
     @Override
     public String createPlayerActionBO(PlayerDO playerDO, GameDO gameDO, Integer playerAction, BigDecimal opAmount) {
-        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-
         HoldemPlayerActionBO playerActionBO = new HoldemPlayerActionBO();
         playerActionBO.setAction(playerAction);
-        playerActionBO.setGameStage(gameBO.getCurrentStage());
-        playerActionBO.setBeforeGameBet(gameBO.getPot());
-        playerActionBO.setAfterGameBet(gameBO.getPot().add(opAmount));
-
-        return JacksonUtils.toJsonString(gameBO);
+        if (null != gameDO) {
+            HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+            playerActionBO.setGameStage(gameBO.getCurrentStage());
+            playerActionBO.setBeforeGameBet(gameBO.getPot());
+            playerActionBO.setAfterGameBet(gameBO.getPot().add(opAmount));
+        } else {
+            playerActionBO.setGameStage(-1);
+            playerActionBO.setBeforeGameBet(BigDecimal.ZERO);
+            playerActionBO.setAfterGameBet(BigDecimal.ZERO);
+        }
+        return JSON.toJSONString(playerActionBO);
     }
 }
