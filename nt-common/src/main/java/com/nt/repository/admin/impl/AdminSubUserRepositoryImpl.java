@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.UserTypeEnum;
+import com.nt.model.query.AdminSubUserQueryParam;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
@@ -13,6 +14,7 @@ import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.admin.mapper.AdminSubUserMapper;
 import com.nt.repository.admin.mapper.AdminUserMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -30,20 +32,12 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
     }
 
     @Override
-    public IPage<AdminSubUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize){
+    public IPage<AdminSubUserDO> pageByParam(AdminSubUserQueryParam queryParam, Integer page, Integer pageSize){
         LambdaQueryWrapper<AdminSubUserDO> wrapper = new LambdaQueryWrapper<>();
-
-        if (Objects.nonNull(userName)) {
-            wrapper.eq(AdminSubUserDO::getUserName, userName);
-        }
-        if (Objects.nonNull(name)) {
-            wrapper.like(AdminSubUserDO::getName, name);
-        }
-
-        wrapper.eq(AdminSubUserDO::getUserType,userType.getCode());
-
-        wrapper.eq(AdminSubUserDO::getStatus, 1);
-
+        wrapper.eq(StringUtils.isNotBlank(queryParam.getUserName()), AdminSubUserDO::getUserName, queryParam.getUserName());
+        wrapper.eq(StringUtils.isNotBlank(queryParam.getName()), AdminSubUserDO::getName, queryParam.getName());
+        wrapper.eq(Objects.nonNull(queryParam.getStatus()), AdminSubUserDO::getStatus, queryParam.getStatus());
+        wrapper.eq(Objects.nonNull(queryParam.getUserType()), AdminSubUserDO::getUserType, queryParam.getUserType());
         IPage<AdminSubUserDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
     }
