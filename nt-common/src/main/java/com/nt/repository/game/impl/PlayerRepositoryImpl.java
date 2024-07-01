@@ -8,6 +8,7 @@ import com.nt.common.enums.game.PlayerStatus;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.mapper.PlayerMapper;
+import com.nt.repository.user.domain.AppUserDO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
@@ -24,6 +25,27 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
         LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PlayerDO::getUserId, userId);
         return getOne(wrapper);
+    }
+
+    @Override
+    public PlayerDO getOrCreate(AppUserDO userDO) {
+        PlayerDO playerDO = this.getByUserId(userDO.getId());
+        if (null == playerDO) {
+            playerDO = new PlayerDO();
+            playerDO.setAdminUserId(userDO.getAdminUserId());
+            playerDO.setChipAmount(BigDecimal.ZERO);
+            playerDO.setTotalChipAmount(BigDecimal.ZERO);
+            playerDO.setUserId(userDO.getId());
+            playerDO.setAvatar(userDO.getAvatar());
+            playerDO.setName(userDO.getName());
+            playerDO.setSex(userDO.getSex());
+            playerDO.setTableId(-1L);
+            playerDO.setRoomType(-1);
+            playerDO.setSeatNo(-1);
+            playerDO.setStatus(PlayerStatus.LEAVE.getCode());
+            this.save(playerDO);
+        }
+        return playerDO;
     }
 
     @Override

@@ -262,7 +262,9 @@ public class HoldemPlayerFacade {
                     log.warn("带入，加锁失败, tableId={}", tableDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
-                PlayerDO playerDO = playerRepository.getByUserId(userDO.getId());
+                PlayerDO playerDO = playerRepository.getOrCreate(userDO);
+
+
                 Long joinedTableId = playerDO.getJoinedTableId();
                 //判断是否已经存在进行中的其他对局
                 if (joinedTableId != null && joinedTableId.compareTo(request.getTableId()) != 0) {
@@ -305,7 +307,7 @@ public class HoldemPlayerFacade {
                 log.warn("观战，加锁失败, userId={}", userLogin.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
-            PlayerDO playerDO = playerRepository.getByUserId(userLogin.getId());
+            PlayerDO playerDO = playerRepository.getOrCreate(userLogin);
             Long joinedTableId = playerDO.getJoinedTableId();
             if (null != joinedTableId && joinedTableId.compareTo(request.getTableId()) != 0) {
                 return new JoinResVO(false, joinedTableId);

@@ -64,16 +64,6 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             saveConfigDO.setUserId(userDO.getId());
             saveConfigDO.setAdminUserId(userDO.getAdminUserId());
             telegramConfigRepository.save(saveConfigDO);
-            //创建Player
-            PlayerDO playerDO = new PlayerDO();
-            playerDO.setAdminUserId(userDO.getAdminUserId());
-            playerDO.setChipAmount(BigDecimal.ZERO);
-            playerDO.setTotalChipAmount(BigDecimal.ZERO);
-            playerDO.setUserId(userDO.getId());
-            playerDO.setAvatar(userDO.getAvatar());
-            playerDO.setName(userDO.getName());
-            playerDO.setSex(userDO.getSex());
-            playerRepository.save(playerDO);
             result = saveConfigDO;
         }
         return result;
