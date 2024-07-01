@@ -119,6 +119,7 @@ public class AdminCommonFacade {
             // name, referCode, telegramUserId, adminUserId, createTime, status, lastLoginTime
             BeanUtils.copyProperties(appUserDO, resVO);
             Long userId = appUserDO.getId();
+            resVO.setUserId(userId);
 
             // 美元余额
             AppUserWalletDO usdtWalletDO = usdtWalletMap.get(userId);
