@@ -111,6 +111,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         TABLE_BUSI(5018, "the table is running game!!!!"),
 
+        SEAT_FAIL(5019, "seat has already been taken"),
+
+        PLAYING_GAME(5020, "op fail,you are gaming"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

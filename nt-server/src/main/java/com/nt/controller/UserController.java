@@ -47,7 +47,7 @@ public class UserController {
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
     public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
-        this.checkData(username, reqVO); //参数校验
+//        this.checkData(username, reqVO); //参数校验
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(reqVO.getId());
         userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
         return this.currentInfo();

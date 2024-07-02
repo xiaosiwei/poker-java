@@ -1,24 +1,17 @@
 package com.nt.helper;
 
 import com.google.common.collect.Maps;
+import com.google.common.collect.Table;
 import com.nt.common.enums.game.PlayerActionStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableAction;
-import com.nt.common.enums.game.holdem.HoldemPlayerAction;
-import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.processor.HoldemPlayerActionProcessor;
 import com.nt.helper.processor.IPlayerActionProcessor;
-import com.nt.model.bo.game.AbstractPlayerActionBO;
-import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
-import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
-import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
-import com.nt.utils.AssertUtils;
-import com.nt.utils.JacksonUtils;
+import com.nt.repository.game.domain.TableDO;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,10 +28,6 @@ public class PlayerActionHelper {
     private HoldemPlayerActionProcessor holdemPlayerActionProcessor;
     @Resource
     private PlayerActionRepository playerActionRepository;
-    @Resource
-    private PlayerRepository playerRepository;
-    @Resource
-    private GameRepository gameRepository;
 
     @PostConstruct
     public void initProcessorMap() {
@@ -46,16 +35,20 @@ public class PlayerActionHelper {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void createPlayerAction(GameDO gameDO, PlayerDO playerDO, Integer walletType, BigDecimal opAmount,
-                                    TableAction tableAction, Integer playerAction) {
+    public void createPlayerAction(GameDO gameDO, PlayerDO playerDO, TableDO tableDO, BigDecimal opAmount,
+                                   TableAction tableAction, Integer playerAction) {
         // 新增相应action
         PlayerActionDO playerActionDO = new PlayerActionDO();
         playerActionDO.setAdminUserId(playerDO.getAdminUserId());
         playerActionDO.setPlayerId(playerDO.getId());
+        playerActionDO.setUserId(playerDO.getUserId());
         playerActionDO.setTableId(playerDO.getTableId());
-        playerActionDO.setWalletType(walletType);
+        playerActionDO.setWalletType(tableDO.getWalletType());
         playerActionDO.setOpChipAmount(opAmount);
+        playerActionDO.setRoomType(tableDO.getRoomType());
+        playerActionDO.setGameId(gameDO == null ? -1L : gameDO.getId());
         playerActionDO.setStatus(PlayerActionStatus.NEW.getCode());
+        playerActionDO.setTableAction(TableAction.GAME.getCode());
         if (Objects.nonNull(tableAction)) {
             playerActionDO.setTableAction(tableAction.getCode());
             if (TableAction.BUY_IN.equals(tableAction)) {

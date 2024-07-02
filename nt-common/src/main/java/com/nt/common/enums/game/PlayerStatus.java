@@ -3,6 +3,7 @@ package com.nt.common.enums.game;
 import com.nt.utils.CompareUtils;
 import lombok.Getter;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.RecursiveTask;
@@ -33,7 +34,10 @@ public enum PlayerStatus {
 
     // 表示正在桌上的状态
     public static List<Integer> statusCodeOnTable() {
-        return Arrays.asList(SIT_DOWN.code, ONLINE.code);
+        List<Integer> res = new ArrayList<>();
+        res.add(SIT_DOWN.code);
+        res.add(ONLINE.code);
+        return res;
     }
 
     public static List<Integer> statusCodeOnline() {

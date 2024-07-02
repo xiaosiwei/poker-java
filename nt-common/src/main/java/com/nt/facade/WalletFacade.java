@@ -214,7 +214,7 @@ public class WalletFacade {
     }
 
     public BigDecimal getHL() {
-        return BigDecimal.ZERO;
+        return BigDecimal.valueOf(7.27);
     }
 
     public void giveCoin(AppUserDO userLogin, GiveCoinReqVO reqVO) {

@@ -13,8 +13,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @ApiModel(value = "BuyIneReqVO", description = "进桌请求实体")
 public class BuyInReqVO extends TableActionReqVO {
+
     @ApiModelProperty("座位号")
     private Integer seatNo;
+
     @ApiModelProperty("带入金额")
     private BigDecimal buyInAmount;
 }

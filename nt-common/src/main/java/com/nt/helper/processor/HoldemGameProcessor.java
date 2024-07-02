@@ -58,7 +58,7 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     public HoldemGameResVO buildGameRes(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
-        return buildGameRes(gameDO);
+        return null == gameDO ? null : buildGameRes(gameDO);
     }
 
     public HoldemGameResVO buildGameRes(GameDO gameDO) {
@@ -81,7 +81,6 @@ public class HoldemGameProcessor implements IGameProcessor {
         newGame.setTableId(tableDO.getId());
         newGame.setWalletType(tableDO.getWalletType());
         newGame.setStatus(GameStatus.RUNNING.getCode());
-        newGame.setTableGameRound(tableDO.getGameRound());
         newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
         gameRepository.save(newGame);
         //更新桌子状态
@@ -330,12 +329,12 @@ public class HoldemGameProcessor implements IGameProcessor {
         List<Integer> existSeatNos = tablePlayers.stream().map(PlayerDO::getSeatNo).collect(Collectors.toList());
         gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, 0));
         // 如果上一场游戏不为空，则重新调整庄家位置
-        if (Objects.nonNull(lastGame)) {
-            gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame.getDealerPosition()));
-        }
-        gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
-        gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
-        gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
+        gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 0 : lastGame.getDealerPosition()));
+        gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 1 : lastGame.getDealerPosition()));
+        gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 2 : lastGame.getSmallBlindPosition()));
+        gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 3 : lastGame.getBigBlindPosition()));
+        gameBO.setCurSeatNo(gameBO.getSmallBlindPosition());
+        gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位置
         return gameBO;
     }
 
@@ -659,9 +658,9 @@ public class HoldemGameProcessor implements IGameProcessor {
 
     private Integer getNextStageStartSeatNo(List<HoldemPlayerResVO> activePlayers, Integer nextRoundStartSeatNo) {
         List<Integer> activeSeatNos = activePlayers.stream().map(HoldemPlayerResVO::getSeatNo).collect(Collectors.toList());
-        int nexStartSeatNo;
+        int nexStartSeatNo = nextRoundStartSeatNo;
         while (true) {
-            nexStartSeatNo = nextRoundStartSeatNo + 1;
+            nexStartSeatNo = nexStartSeatNo + 1;
             if (nexStartSeatNo > 8) {
                 nexStartSeatNo = 1;
             }

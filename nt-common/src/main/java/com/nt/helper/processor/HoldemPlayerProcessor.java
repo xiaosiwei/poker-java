@@ -180,7 +180,7 @@ public class HoldemPlayerProcessor {
         if (playerBO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) {
             return null;
         }
-        return this.toNextStageAndUpdateDB(gameDO, gameBO, null, playerDO, null, HoldemPlayerAction.CHECK);
+        return this.toNextStageAndUpdateDB(tableDO, gameDO, gameBO, null, playerDO, null, HoldemPlayerAction.CHECK);
     }
 
     /**
@@ -193,13 +193,13 @@ public class HoldemPlayerProcessor {
         if (!betCheck(playerDO, relationDO, gameDO, tableRuleDO, null, HoldemPlayerAction.FOLD)) {
             return null;
         }
-        playerActionHelper.createPlayerAction(gameDO, playerDO, gameDO.getWalletType(), BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
+        playerActionHelper.createPlayerAction(gameDO, playerDO, tableDO, BigDecimal.ZERO, null, HoldemPlayerAction.CHECK.getCode());
         // 更新player状态为fold
         playerBO.setFolded(1);
         relationDO.setBizValue(JSON.toJSONString(playerBO));
         relationDO.setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-        return this.toNextStageAndUpdateDB(gameDO, gameBO, relationDO, playerDO, null, HoldemPlayerAction.FOLD);
+        return this.toNextStageAndUpdateDB(tableDO, gameDO, gameBO, relationDO, playerDO, null, HoldemPlayerAction.FOLD);
     }
 
     @Transactional(rollbackFor = Throwable.class)
@@ -246,10 +246,10 @@ public class HoldemPlayerProcessor {
         //更新relation
         relationDO.setBizValue(JacksonUtils.toJsonString(playerBO));
 
-        return this.toNextStageAndUpdateDB(gameDO, gameBO, relationDO, playerDO, amount, playerAction);
+        return this.toNextStageAndUpdateDB(tableDO, gameDO, gameBO, relationDO, playerDO, amount, playerAction);
     }
 
-    public HoldemGameStageVO toNextStageAndUpdateDB(GameDO gameDO, HoldemGameBO gameBO, GamePlayerRelationDO relationDO,
+    public HoldemGameStageVO toNextStageAndUpdateDB(TableDO tableDO, GameDO gameDO, HoldemGameBO gameBO, GamePlayerRelationDO relationDO,
                                                     PlayerDO playerDO, BigDecimal amount, HoldemPlayerAction playerAction) {
         // 轮次翻转｜结束游戏｜结算
         HoldemGameStageVO wssMsgVO = holdemGameProcessor.advanceGameStage(playerDO, gameDO, gameBO);
@@ -261,7 +261,7 @@ public class HoldemPlayerProcessor {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             if (null != playerAction) {
                 // 新增相应action
-                playerActionHelper.createPlayerAction(gameDO, playerDO, gameDO.getWalletType(), amount, null, playerAction.getCode());
+                playerActionHelper.createPlayerAction(gameDO, playerDO, tableDO, amount, null, playerAction.getCode());
             }
             // 更新player
             playerRepository.updateById(playerDO);
@@ -311,7 +311,6 @@ public class HoldemPlayerProcessor {
                 //清理离场的player
                 List<PlayerDO> playerDOS = playerRepository.listMarkLeaveByTableId(gameDO.getId());
                 if (CollectionUtils.isNotEmpty(playerDOS)) {
-                    TableDO tableDO = tableRepository.getById(gameDO.getTableId());
                     for (PlayerDO player : playerDOS) {
                         HoldemWssMsgVO leaveMsg = this.playerLeave(tableDO, player);
                         if (null != leaveMsg) {
@@ -426,13 +425,14 @@ public class HoldemPlayerProcessor {
         PlayerDO updated = new PlayerDO();
         updated.setId(playerDO.getId());
         //有剩余带入金额
-        if (null != playerDO.getChipAmount() && BigDecimal.ZERO.compareTo(playerDO.getChipAmount()) > 0) {
+        if (null != playerDO.getChipAmount() && BigDecimal.ZERO.compareTo(playerDO.getChipAmount()) < 0) {
             if (!walletService.op(playerDO.getUserId(), WalletTypeEnum.byCode(tableDO.getWalletType()),
                     WalletBizTypeEnum.HOLDEM_OUT, SimpleSnowflake.nextId() + "", playerDO.getChipAmount())) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_ADD_FAIL);
             }
             // 清理金额
             updated.setChipAmount(BigDecimal.ZERO);
+            updated.setTotalChipAmount(BigDecimal.ZERO);
         }
         // 清理 游戏|业务数据
         updated.clearBiz();

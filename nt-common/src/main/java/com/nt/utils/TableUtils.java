@@ -13,7 +13,7 @@ public class TableUtils {
 
     public static HoldemTableRuleResVO buildTableRuleRes(TableRuleDO tableRuleDO) {
         HoldemTableRuleResVO result = new HoldemTableRuleResVO();
-        BeanUtils.copyProperties(result, tableRuleDO);
+        BeanUtils.copyProperties(tableRuleDO, result);
         HoldemTableRuleBO ruleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
         result.setBigBlindAmount(ruleBO.getBigBlindAmount());
         result.setSmallBlindAmount(ruleBO.getSmallBlindAmount());

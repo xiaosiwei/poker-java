@@ -9,7 +9,9 @@ import java.util.Arrays;
 public enum TableAction {
     ENTER(1, "进入-观战"),
     BUY_IN(2, "带入-坐下"),
-    LEAVE(-1, "退出");
+    LEAVE(-1, "退出"),
+
+    GAME(3, "游戏动作");
     private Integer code;
 
     private String message;

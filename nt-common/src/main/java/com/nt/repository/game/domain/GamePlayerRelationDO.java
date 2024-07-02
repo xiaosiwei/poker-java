@@ -44,6 +44,7 @@ public class GamePlayerRelationDO extends BaseDO {
     private String bizValue;
 
     public GamePlayerRelationDO(PlayerDO playerDO, GameDO gameDO) {
+        this.setAdminUserId(playerDO.getAdminUserId());
         this.playerId = playerDO.getId();
         this.userId = playerDO.getUserId();
         this.tableId = gameDO.getTableId();
