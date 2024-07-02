@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "AdminHoldemTableRuleTemplateResVO", description = "德州规则模板响应实体")
+@ApiModel(value = "AdminHoldemTableRuleTemplateListResVO", description = "德州规则模板响应实体")
 public class AdminHoldemTableRuleTemplateListResVO extends HoldemTableRuleTemplateDO {
     @ApiModelProperty("2-4人抽水上限")
     private BigDecimal maxDividendAmount24;

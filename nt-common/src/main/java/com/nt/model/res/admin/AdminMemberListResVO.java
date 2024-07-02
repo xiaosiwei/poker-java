@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 public class AdminMemberListResVO {
     @ApiModelProperty("用户电报ID")
     private Long telegramUserId;
+    @ApiModelProperty("用户ID")
+    private Long userId;
     @ApiModelProperty("用户昵称")
     private String name;
     @ApiModelProperty("推荐码")

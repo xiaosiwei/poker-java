@@ -7,6 +7,7 @@ import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
+import com.nt.model.query.AdminSubUserQueryParam;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
@@ -83,8 +84,12 @@ public class AdminFacade {
     public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request){
         pageParamValidate(request);
         AdminUserListRequestVO param = request.getParam();
-        IPage<AdminSubUserDO> adminSubUserDOPage = adminSubUserRepository.pageByParam(UserTypeEnum.MANAGER_OPERATOR,param.getUserName(),null
-                 ,request.getPage(), request.getPageSize());
+        AdminSubUserQueryParam queryParam = new AdminSubUserQueryParam();
+        queryParam.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
+        queryParam.setUserName(param.getUserName());
+        queryParam.setName(null);
+        queryParam.setStatus(param.getStatus());
+        IPage<AdminSubUserDO> adminSubUserDOPage = adminSubUserRepository.pageByParam(queryParam,request.getPage(), request.getPageSize());
         List<AdminSubUserDO> adminUserDOList = adminSubUserDOPage.getRecords();
         PageResponseVO<AdminUserListResVO> result=new PageResponseVO<>();
         if(adminUserDOList.isEmpty()){
