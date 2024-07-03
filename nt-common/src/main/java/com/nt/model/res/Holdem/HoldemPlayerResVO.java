@@ -1,7 +1,12 @@
 package com.nt.model.res.Holdem;
 
+import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.repository.game.domain.GamePlayerRelationDO;
+import com.nt.repository.game.domain.PlayerDO;
+import com.nt.utils.JacksonUtils;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -64,4 +69,28 @@ public class HoldemPlayerResVO {
      */
     @ApiModelProperty("玩家状态")
     private Integer status;
+
+    public HoldemPlayerResVO(PlayerDO playerDO, GamePlayerRelationDO relationDO) {
+        this.setId(playerDO.getId());
+        this.setSex(playerDO.getSex());
+        this.setAvatar(playerDO.getAvatar());
+        this.setName(playerDO.getName());
+        this.setUserId(playerDO.getUserId());
+        this.setRoomType(playerDO.getRoomType());
+        this.setChipAmount(playerDO.getChipAmount());
+        this.setSeatNo(playerDO.getSeatNo());
+        this.setStatus(playerDO.getStatus());
+        this.setHasAllIn(0);
+        this.setFolded(0);
+        if (null != relationDO) {
+            HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+            this.setFolded(playerBO.getFolded());
+            this.setHasAllIn(playerBO.getHasAllIn());
+            this.setHoldCards(playerBO.getHoldCards());
+            this.setCurrentBet(playerBO.getCurrentBet());
+            this.setGameId(relationDO.getGameId());
+            this.setFolded(BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus()) ? 1 : 0);
+            this.setHasAllIn(BizPlayerStatus.ALL_IN.equalByCode(relationDO.getBizPlayerStatus()) ? 1 : 0);
+        }
+    }
 }

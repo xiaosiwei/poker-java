@@ -65,6 +65,8 @@ public class HoldemGameBO extends AbstractGameBO {
     private BigDecimal pot = BigDecimal.ZERO;
     @ApiModelProperty("当前最大注额")
     private BigDecimal currentBetAmount = BigDecimal.ZERO;
+    @ApiModelProperty("当前加注金额")
+    private BigDecimal currentRaise = BigDecimal.ZERO;
     @ApiModelProperty("赢家playerId")
     private Long winnerPlayerId;
     @ApiModelProperty("当前动作座位号")

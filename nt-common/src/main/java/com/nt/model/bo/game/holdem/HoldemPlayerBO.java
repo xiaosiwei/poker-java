@@ -11,6 +11,10 @@ import java.util.List;
 
 @Data
 public class HoldemPlayerBO extends AbstractPlayerBO {
+
+    @ApiModelProperty("座位号")
+    private Integer seatNo;
+
     @ApiModelProperty("是否弃权 0:没弃权；1:弃权")
     private Integer folded = 0;
 
@@ -19,6 +23,7 @@ public class HoldemPlayerBO extends AbstractPlayerBO {
 
     @ApiModelProperty("持卡")
     private List<Card> holdCards = new ArrayList<>();
+
     @ApiModelProperty("当前总注额")
     private BigDecimal currentBet = BigDecimal.ZERO;
 }

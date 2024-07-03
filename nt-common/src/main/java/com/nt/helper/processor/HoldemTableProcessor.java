@@ -3,11 +3,13 @@ package com.nt.helper.processor;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemPlayerBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.beehive.TableSerialNoReqVO;
@@ -28,6 +30,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -99,34 +102,52 @@ public class HoldemTableProcessor implements ITableProcessor {
         result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
 
         GameDO gameDO = gameRepository.getById(tableDO.getGameId());
-        result.setGameResVO(gameProcessor.buildGameRes(gameDO));
 
-        HoldemGameBO gameBO = JSON.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+        List<Long> gamePlayerIds = new ArrayList<>();
 
-        List<HoldemPlayerResVO> allPlayerResList = playerProcessor.listPlayerResByGameId(gameDO.getId());
-        //活跃用户为：未进行FOLD & 未ALL-IN
-        List<HoldemPlayerResVO> activePlayers = allPlayerResList.stream()
-                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
-                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
-                .collect(Collectors.toList());
+        if (GameStatus.RUNNING.equalByCode(gameDO.getStatus())) { //游戏中才会返回游戏数据
+            result.setGameResVO(gameProcessor.buildGameRes(gameDO));
+            HoldemGameBO gameBO = JSON.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
-        if (null != gameBO.getCurSeatNo() && !gameBO.getCurSeatNo().equals(-1)) {
-            HoldemNextActionVO curActionVO = gameProcessor.buildHoldemNextActionVO(gameBO, activePlayers, gameBO.getCurSeatNo());
-            curActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.FOLD, gameDO.getId(), gameBO.getIncrPlayerId()));
-            result.setCurAction(curActionVO);
+            List<HoldemPlayerResVO> allPlayerResList = playerProcessor.listPlayerResByGameId(gameDO.getId());
+            //活跃用户为：未进行FOLD & 未ALL-IN
+            List<HoldemPlayerResVO> activePlayers = allPlayerResList.stream()
+                    .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                    .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
+                    .collect(Collectors.toList());
+            if (null != gameBO.getCurSeatNo() && !gameBO.getCurSeatNo().equals(-1)) {
+                HoldemNextActionVO curActionVO = gameProcessor.buildHoldemNextActionVO(gameBO, activePlayers, gameBO.getCurSeatNo());
+                curActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.FOLD, gameDO.getId(), gameBO.getIncrPlayerId()));
+                result.setCurAction(curActionVO);
+            }
+            if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
+                HoldemIncrActionVO incrActionVO = gameProcessor.buildHoldemIncrActionVO(gameBO, allPlayerResList);
+                incrActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.NO_INCR, gameDO.getId(), gameBO.getIncrPlayerId()));
+                result.setIncrAction(incrActionVO);
+            }
+
+            result.setPlayers(allPlayerResList);
+            gamePlayerIds.addAll(allPlayerResList.stream().map(HoldemPlayerResVO::getId).collect(Collectors.toList()));
         }
 
-        if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
-            HoldemIncrActionVO incrActionVO = gameProcessor.buildHoldemIncrActionVO(gameBO, allPlayerResList);
-            incrActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.NO_INCR, gameDO.getId(), gameBO.getIncrPlayerId()));
-            result.setIncrAction(incrActionVO);
+
+        List<PlayerDO> allPlayerList = playerRepository.listAllByTableId(tableId);
+
+        if (CollectionUtils.isNotEmpty(allPlayerList)) {
+            allPlayerList = allPlayerList.stream().filter(ply -> !gamePlayerIds.contains(ply.getId())).collect(Collectors.toList());
         }
 
-        if (CollectionUtils.isNotEmpty(allPlayerResList)) {
-            result.setViewPlayers(allPlayerResList.stream().filter(
-                    o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
-            result.setPlayers(allPlayerResList.stream().filter(
-                            o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()) || PlayerStatus.ONLINE.equalByCode(o.getStatus()))
+        List<PlayerDO> noGamePlayerList = allPlayerList;
+
+        if (CollectionUtils.isNotEmpty(noGamePlayerList)) {
+            //观战玩家
+            result.setViewPlayers(noGamePlayerList.stream().filter(
+                            o -> PlayerStatus.VIEW.equalByCode(o.getStatus()))
+                    .map(play -> new HoldemPlayerResVO(play, null)).collect(Collectors.toList()));
+            //添加坐下玩家
+            result.getPlayers().addAll(noGamePlayerList.stream().filter(
+                            o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()))
+                    .map(play -> new HoldemPlayerResVO(play, null))
                     .collect(Collectors.toList()));
         }
         return result;

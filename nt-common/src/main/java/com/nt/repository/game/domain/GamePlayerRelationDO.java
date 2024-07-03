@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerBO;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
@@ -43,15 +44,24 @@ public class GamePlayerRelationDO extends BaseDO {
     @ApiModelProperty("业务数据，不同的游戏业务数据不同，根据roomType来区分序列化的对象")
     private String bizValue;
 
-    public GamePlayerRelationDO(PlayerDO playerDO, GameDO gameDO) {
+    @ApiModelProperty("房间类型")
+    private Integer roomType;
+
+    public GamePlayerRelationDO(TableDO tableDO, PlayerDO playerDO, GameDO gameDO, HoldemGameBO gameBO) {
         this.setAdminUserId(playerDO.getAdminUserId());
         this.playerId = playerDO.getId();
+        this.roomType = tableDO.getRoomType();
         this.userId = playerDO.getUserId();
         this.tableId = gameDO.getTableId();
         this.gameId = gameDO.getId();
         this.walletType = gameDO.getWalletType();
         this.gameStatus = gameDO.getStatus();
         this.bizPlayerStatus = BizPlayerStatus.GAMING.getCode();
-        this.bizValue = JSON.toJSONString(new HoldemPlayerBO());
+        HoldemPlayerBO playerBO = new HoldemPlayerBO();
+        playerBO.setSeatNo(playerDO.getSeatNo());
+        //获取手牌
+        playerBO.getHoldCards().add(gameBO.getDeck().remove(0));
+        playerBO.getHoldCards().add(gameBO.getDeck().remove(0));
+        this.bizValue = JSON.toJSONString(playerBO);
     }
 }

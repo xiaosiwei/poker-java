@@ -54,7 +54,7 @@ public class HoldemPlayerActionProcessor implements IPlayerActionProcessor {
             HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
             playerActionBO.setGameStage(gameBO.getCurrentStage());
             playerActionBO.setBeforeGameBet(gameBO.getPot());
-            playerActionBO.setAfterGameBet(gameBO.getPot().add(opAmount));
+            playerActionBO.setAfterGameBet(null == opAmount ? gameBO.getPot() : gameBO.getPot().add(opAmount));
         } else {
             playerActionBO.setGameStage(-1);
             playerActionBO.setBeforeGameBet(BigDecimal.ZERO);

@@ -32,6 +32,6 @@ public enum HoldemGameStage {
     }
 
     public HoldemGameStage nextStage() {
-        return byCode(this.ordinal() + 1);
+        return HoldemGameStage.values()[this.ordinal() + 1];
     }
 }

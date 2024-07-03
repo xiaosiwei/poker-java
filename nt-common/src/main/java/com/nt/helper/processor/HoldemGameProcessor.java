@@ -12,6 +12,7 @@ import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.GameHelper;
 import com.nt.model.bo.PlayerActionBO;
+import com.nt.model.bo.game.AbstractGameBO;
 import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
@@ -86,11 +87,12 @@ public class HoldemGameProcessor implements IGameProcessor {
         //更新桌子状态
         TableDO update = new TableDO();
         update.setId(tableDO.getId());
+        update.setGameId(newGame.getId());
         update.setStatus(TableStatus.RUNNING.getCode());
         update.setGameRound(tableDO.getGameRound() + 1);
         tableRepository.updateById(update);
         // 初始化玩家: 模拟玩家投注，前注、大小盲
-        holdemPlayerProcessor.initGamePlayers(newGame, playerList, tableRuleResVO, gameBO);
+        holdemPlayerProcessor.initGamePlayers(tableDO, newGame, playerList, tableRuleResVO);
         // 构建游戏消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
@@ -98,25 +100,30 @@ public class HoldemGameProcessor implements IGameProcessor {
     }
 
     /**
-     * 关闭游戏、结算，并返回BO
-     *
-     * @param gameDO
-     * @return
+     * 结算&&返回结算结果BO
      */
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public GameSettlementBO doSettlement(GameDO gameDO) {
-        List<PlayerActionBO<HoldemPlayerActionBO>> actionList = playerActionRepository.listBOByGameId(gameDO.getId(), HoldemPlayerActionBO.class);
-        List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(gameDO, actionList);
-        return this.doReward(gameDO, rewardList);
+    public GameSettlementBO doSettlement(Long gameId, AbstractGameBO gameBO, List<GamePlayerRelationDO> relationList) {
+        List<HoldemGamePlayerRelationBO> boList = relationList.stream().map(relationDO -> {
+            HoldemGamePlayerRelationBO bo = new HoldemGamePlayerRelationBO();
+            BeanUtils.copyProperties(relationDO, bo);
+            bo.setPlayerBO(JSON.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class));
+            return bo;
+        }).collect(Collectors.toList());
+
+        HoldemGameBO holdemGameBO = (HoldemGameBO) gameBO;
+
+        List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(gameId, holdemGameBO, boList);
+        return this.doReward(gameId, relationList.get(0).getTableId(), rewardList);
     }
 
-    private GameSettlementBO doReward(GameDO gameDO, List<HoldemGameRewardPoolBO> rewardList) {
+    private GameSettlementBO doReward(Long gameId, Long tableId, List<HoldemGameRewardPoolBO> rewardList) {
 
         GameSettlementBO settlementBO = new GameSettlementBO();
 
         //计算应该分红的金额
-        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        TableDO tableDO = tableRepository.getById(tableId);
         TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         Map<Long, BigDecimal> chipAmountMap = new HashMap<>();
         for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
@@ -128,7 +135,7 @@ public class HoldemGameProcessor implements IGameProcessor {
                 }
             });
         }
-        Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, gameDO, chipAmountMap);
+        Map<Long, BigDecimal> dividendMap = this.calculateDividend(tableRuleDO, gameId, chipAmountMap);
         //分红按照比例分摊到每个池子(HoldemGameRewardPoolBO.dividendAmount)
         for (HoldemGameRewardPoolBO rewardPoolBO : rewardList) {
             rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
@@ -181,30 +188,28 @@ public class HoldemGameProcessor implements IGameProcessor {
         return settlementBO;
     }
 
-    private List<HoldemGameRewardPoolBO> calculateRewardPool(GameDO gameDO, List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
+    private List<HoldemGameRewardPoolBO> calculateRewardPool(Long gameId, HoldemGameBO gameBO, List<HoldemGamePlayerRelationBO> boList) {
         //玩家本局对局结算情况
-        List<HoldemGamePlayerResBO> playerResList = this.calculate(actionList);
+        List<HoldemGamePlayerResBO> playerResList = this.calculate(boList);
 
         List<HoldemGameRewardPoolBO> resList = new ArrayList<>();
         int poolNo = 1;
         while (true) {
             HoldemGameRewardPoolBO poolBO = new HoldemGameRewardPoolBO();
             poolBO.setPoolNo(++poolNo);
-            HoldemGameRewardPoolBO rewardPoolBO = this.calculateRewardPool(playerResList, poolBO);
+            HoldemGameRewardPoolBO rewardPoolBO = this.calculateRewardPool(poolBO, playerResList);
             if (null == rewardPoolBO) {
                 break;
             }
             resList.add(rewardPoolBO);
         }
         //计算出胜利者
-        this.calculateWinner(gameDO, resList);
+        this.calculateWinner(gameId, gameBO, resList);
         return resList;
     }
 
-    private void calculateWinner(GameDO gameDO, List<HoldemGameRewardPoolBO> resList) {
-        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-
-        List<GamePlayerRelationDO> relationDOList = gamePlayerRelationRepository.listByGameId(gameDO.getId());
+    private void calculateWinner(Long gameId, HoldemGameBO gameBO, List<HoldemGameRewardPoolBO> resList) {
+        List<GamePlayerRelationDO> relationDOList = gamePlayerRelationRepository.listByGameId(gameId);
         //没弃牌的玩家
         relationDOList = relationDOList.stream()
                 .filter(rela -> !rela.getBizPlayerStatus().equals(BizPlayerStatus.FOLD.getCode()))
@@ -239,21 +244,16 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
     }
 
-    private HoldemGameRewardPoolBO calculateRewardPool(List<HoldemGamePlayerResBO> playerResList, HoldemGameRewardPoolBO poolBO) {
-        log.info("Game Close -> 比赛结果计, playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+    private HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
+        log.info("Game Close -> 比赛结果计, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
         //只处理金额大于0的数据
-        List<HoldemGamePlayerResBO> validList = playerResList.stream()
-                .filter(bo -> bo.getAmount().compareTo(BigDecimal.ZERO) > 0)
-                .collect(Collectors.toList());
-
-        if (validList.isEmpty()) { //已经处理完成
+        if (playerResList.isEmpty()) { //已经处理完成
             return null;
         }
         //金额从小到大排序
-        validList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
-        BigDecimal avgAmount = validList.get(0).getAmount();
-
-        for (HoldemGamePlayerResBO playerRes : validList) {
+        playerResList.sort(Comparator.comparing(bo -> bo.getAmount()));
+        BigDecimal avgAmount = playerResList.get(0).getAmount();
+        for (HoldemGamePlayerResBO playerRes : playerResList) {
             if (!playerRes.getIsFold()) { //玩家没有弃牌
                 poolBO.getPlayerIds().add(playerRes.getPlayerId());
             }
@@ -270,15 +270,15 @@ public class HoldemGameProcessor implements IGameProcessor {
         // 没有参与比拼，则继续合并到下面的奖池
         while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
             log.info("Game Close -> 当前轮次没有找到参与者,继续计算 playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
-            this.calculateRewardPool(playerResList, poolBO);
+            this.calculateRewardPool(poolBO, playerResList);
         }
         return poolBO;
     }
 
-    private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, GameDO gameDO, Map<Long, BigDecimal> chipAmountMap) {
+    private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, Long gameId, Map<Long, BigDecimal> chipAmountMap) {
         log.info("Game Close -> 计算分红，当前桌子规则配置：dividendRate={}, maxDividendAmount={}", tableRuleDO.getDividendRate(), tableRuleDO.getMaxDividendAmount());
         Map<Long, BigDecimal> dividendMap = new HashMap<>();
-        Integer playerNum = gamePlayerRelationRepository.countByGameId(gameDO.getId());
+        Integer playerNum = gamePlayerRelationRepository.countByGameId(gameId);
         Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(tableRuleDO.getMaxDividendAmount(), Integer.class, BigDecimal.class);
         BigDecimal maxDividendAmount = maxDividendMap.get(playerNum);
         chipAmountMap.forEach((buyerId, amount) -> {
@@ -291,28 +291,17 @@ public class HoldemGameProcessor implements IGameProcessor {
         return dividendMap;
     }
 
-    private List<HoldemGamePlayerResBO> calculate(List<PlayerActionBO<HoldemPlayerActionBO>> actionList) {
-        Map<Long, HoldemGamePlayerResBO> resMap = new HashMap<>();
-        if (CollectionUtils.isNotEmpty(actionList)) {
-            for (PlayerActionBO<HoldemPlayerActionBO> action : actionList) {
-                BigDecimal opChipAmount = null == action.getOpChipAmount() ? BigDecimal.ZERO : action.getOpChipAmount();
-                HoldemGamePlayerResBO resBO = resMap.get(action.getPlayerId());
-                if (null != resBO) {
-                    if (HoldemPlayerAction.FOLD.equalByCode(action.getActionBO().getAction())) {
-                        resBO.setIsFold(true);
-                    }
-                    resBO.setAmount(resBO.getAmount().add(opChipAmount));
-                } else {
-                    resMap.put(action.getPlayerId(), HoldemGamePlayerResBO.builder()
-                            .isFold(HoldemPlayerAction.FOLD.equalByCode(action.getActionBO().getAction()))
-                            .playerId(action.getPlayerId())
-                            .amount(opChipAmount)
-                            .build());
-                }
-            }
+    private List<HoldemGamePlayerResBO> calculate(List<HoldemGamePlayerRelationBO> boList) {
+        if (CollectionUtils.isNotEmpty(boList)) {
+            return boList.stream().map(relationBO -> {
+                HoldemGamePlayerResBO resBO = new HoldemGamePlayerResBO();
+                resBO.setPlayerId(relationBO.getPlayerId());
+                resBO.setAmount(relationBO.getPlayerBO().getCurrentBet());
+                resBO.setIsFold(BizPlayerStatus.FOLD.equalByCode(relationBO.getBizPlayerStatus()));
+                return resBO;
+            }).collect(Collectors.toList());
         }
-        log.info("Game Close -> 当前玩家结果计算为:{}", JSON.toJSONString(resMap));
-        return new ArrayList<>(resMap.values());
+        return new ArrayList<>();
     }
 
     /**
@@ -325,14 +314,18 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setCommunityCards(Lists.newArrayList());
         gameBO.setPot(BigDecimal.ZERO);
         gameBO.setCurrentStage(HoldemGameStage.PREFLOP.getCode());
+        gameBO.setIncrStatus(IncrStatus.INIT.getCode());
         gameBO.setWinnerPlayerId(-1L);
         List<Integer> existSeatNos = tablePlayers.stream().map(PlayerDO::getSeatNo).collect(Collectors.toList());
         gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, 0));
+        if (null != lastGame) {
+            gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame.getDealerPosition()));
+        }
+
         // 如果上一场游戏不为空，则重新调整庄家位置
-        gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 0 : lastGame.getDealerPosition()));
-        gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 1 : lastGame.getDealerPosition()));
-        gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 2 : lastGame.getSmallBlindPosition()));
-        gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, lastGame == null ? 3 : lastGame.getBigBlindPosition()));
+        gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
+        gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
+        gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
         gameBO.setCurSeatNo(gameBO.getSmallBlindPosition());
         gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位置
         return gameBO;
@@ -341,13 +334,14 @@ public class HoldemGameProcessor implements IGameProcessor {
     private Integer nextAvailableSeatNo(List<Integer> seatNos, Integer curSeatNo) {
         int size = seatNos.size();
         AssertUtils.isTrue(size > 1, IResponseStatusMsg.APIEnum.GAME_START_ERROR);
-        Integer result = curSeatNo;
-        while (true) {
-            result = (result + 1) % 8 + 1;
-            if (seatNos.contains(result)) {
-                return result;
+        int result = curSeatNo;
+        for (int i = 0; i < 8; i++) {
+            int des = (result + i) % 8 + 1;
+            if (seatNos.contains(des)) {
+                return des;
             }
         }
+        return -1;
     }
 
     private List<Card> initializeDeck() {
@@ -368,72 +362,78 @@ public class HoldemGameProcessor implements IGameProcessor {
      * 1. 如果只有一个人，就结束游戏，等待结算
      * 2. 当所有未fold和未掉线的人下注一样，就翻转到下一个阶段
      */
-    public HoldemGameStageVO advanceGameStage(PlayerDO playerDO, GameDO gameDO, HoldemGameBO gameBO) {
-        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.listPlayerResByGameId(gameDO.getId());
+    public HoldemGameStageVO advanceGameStage(Long gameId, GamePlayerRelationDO relationDO, HoldemGameBO gameBO) {
+        List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.listPlayerResByGameId(gameId);
         //活跃用户为：未进行FOLD & 未ALL-IN
         List<HoldemPlayerResVO> activePlayers = playerResVOS.stream()
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
                 .collect(Collectors.toList());
         HoldemGameStageVO wssMsgVO = new HoldemGameStageVO();
+
+        HoldemPlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+
+        Boolean needToNextStage = this.needToNextStage(gameId, gameBO, activePlayers);
+
         //关闭游戏 & 结算 & 保险 & WSS 消息通知
-        if (this.needClose(gameDO, gameBO, activePlayers)) {
-            log.info("游戏已经达到关闭的条件，gameId={}", gameDO.getId());
-            //座位号更新为 -1 ，代表没有下一个
-            gameBO.setCurSeatNo(-1);
+        if (this.needClose(gameId, gameBO, playerBO, activePlayers) || (needToNextStage && HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage()))) {
+            log.info("游戏已经达到关闭的条件，gameId={}", gameId);
             //保险条件判断
-            if (this.toIncr(gameDO, gameBO, wssMsgVO, playerResVOS)) {
+            if (this.toIncr(gameId, gameBO, wssMsgVO, playerResVOS)) {
                 return wssMsgVO;
             }
             //没有到达河牌阶段，直接无脑翻转
             while (!HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage())) {
-                this.toNextStage(gameDO, gameBO, wssMsgVO);
-                log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}", gameDO.getId(), gameBO.getCurrentStage());
+                this.toNextStage(gameBO, wssMsgVO);
+                log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}", gameId, gameBO.getCurrentStage());
             }
-            log.info("游戏已经到达河牌阶段，进行结算，gameId={}", gameDO.getId());
-            this.doSettlement(gameDO, wssMsgVO, playerResVOS);
-            return wssMsgVO;
+            log.info("游戏已经到达河牌阶段，进行结算，gameId={}", gameId);
+            List<GamePlayerRelationDO> relationDOList = gamePlayerRelationRepository.listByGameId(gameId);
+            relationDOList = relationDOList.stream().filter(rela -> !rela.getPlayerId().equals(relationDO.getPlayerId()))
+                    .collect(Collectors.toList());
+            //加入当前用户最新的relation
+            relationDOList.add(relationDO);
+            this.doSettlement(gameId, relationDO.getRoomType(), gameBO, wssMsgVO, playerResVOS, relationDOList);
         } else {
             //下一个用户行为计算
-            Integer nextSeatNo = this.nextActPlayerSeatNo(activePlayers, playerDO.getSeatNo());
-            log.info("游戏动作位置流转到下一个位置, gameId={}, nextSeatNo={}", gameDO.getId(), nextSeatNo);
+            Integer nextSeatNo = this.nextActPlayerSeatNo(activePlayers, playerBO.getSeatNo());
+            log.info("游戏动作位置流转到下一个位置, gameId={}, nextSeatNo={}", gameId, nextSeatNo);
             //更新下一个位置
             gameBO.setCurSeatNo(nextSeatNo);
             HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(gameBO, activePlayers, nextSeatNo);
             wssMsgVO.setNextAct(nextActionVO);
-        }
 
-        if (this.needToNextStage(gameDO.getId(), gameBO, activePlayers)) {
-            log.info("游戏进入下一个阶段，进行结算，gameId={}", gameDO.getId());
-            this.toNextStage(gameDO, gameBO, wssMsgVO);
+            if (needToNextStage) {
+                log.info("游戏进入下一个阶段，进行结算，gameId={}", gameId);
+                this.toNextStage(gameBO, wssMsgVO);
+            }
         }
         return wssMsgVO;
+
     }
 
-    private boolean toIncr(GameDO gameDO, HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO, List<HoldemPlayerResVO> playerResVOS) {
+    private boolean toIncr(Long gameId, HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO, List<HoldemPlayerResVO> playerResVOS) {
         IncrStatus incrStatus = this.needIncr(gameBO, playerResVOS);
         gameBO.setIncrStatus(incrStatus.getCode());
         if (incrStatus.equals(IncrStatus.BUYING)) {
-            log.info("游戏已经达购买保险的条件，gameId={}", gameDO.getId());
+            log.info("游戏已经达购买保险的条件，gameId={}", gameId);
             HoldemIncrActionVO incrActionVO = this.buildHoldemIncrActionVO(gameBO, playerResVOS);
             wssMsgVO.setIncrAct(incrActionVO);
             //更新gameBO
             gameBO.setIncrOdds(incrActionVO.getOdds());
             gameBO.setIncrPlayerId(incrActionVO.getPlayerId());
             gameBO.setIncrAmount(incrActionVO.getIncrAmount());
-            gameDO.setBizValue(JSON.toJSONString(gameBO));
             return true;
         }
-        gameDO.setBizValue(JSON.toJSONString(gameBO));
         return false;
     }
 
     /**
      * 更改游戏状态为 CLOSE, 返回计算结果
      */
-    private void doSettlement(GameDO gameDO, HoldemGameStageVO wssMsgVO, List<HoldemPlayerResVO> playerResVOS) {
-        gameDO.setStatus(GameStatus.CLOSE.getCode());
-        GameSettlementBO settlementBO = gameHelper.doSettlement(gameDO);
+    private void doSettlement(Long gameId, Integer roomType, HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO,
+                              List<HoldemPlayerResVO> playerResVOS, List<GamePlayerRelationDO> relationDOList) {
+        GameSettlementBO settlementBO = gameHelper.doSettlement(gameId, roomType, gameBO, relationDOList);
         Map<Long, HoldemPlayerResVO> playerMap = playerResVOS.stream().collect(Collectors.toMap(HoldemPlayerResVO::getId, player -> player));
         HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
         List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
@@ -565,14 +565,21 @@ public class HoldemGameProcessor implements IGameProcessor {
         BigDecimal chipAmount = nextPlayer.getChipAmount();
         //需要补充的注额
         BigDecimal needBet = gameBO.getCurrentBetAmount().subtract(nextPlayer.getCurrentBet());
+
         List<Integer> acts = new ArrayList<>();
         acts.add(HoldemPlayerAction.FOLD.getCode());
-        if (chipAmount.compareTo(needBet) <= 0) {
-            acts.add(HoldemPlayerAction.ALL_IN.getCode());
-        } else {
-            acts.add(HoldemPlayerAction.RAISE.getCode());
-            acts.add(HoldemPlayerAction.CALL.getCode());
+
+        if (needBet.compareTo(BigDecimal.ZERO) <= 0) { //玩家当前注额足够
             acts.add(HoldemPlayerAction.CHECK.getCode());
+            acts.add(HoldemPlayerAction.RAISE.getCode());
+        } else {
+            BigDecimal needRaise = gameBO.getCurrentRaise().multiply(BigDecimal.valueOf(2)); //用户加注必须是前一用户加注金额的两倍
+            if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(needRaise) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
+                acts.add(HoldemPlayerAction.ALL_IN.getCode());
+            } else { //否则可以进行 跟注、加注
+                acts.add(HoldemPlayerAction.CALL.getCode());
+                acts.add(HoldemPlayerAction.RAISE.getCode());
+            }
         }
         nextActionVO.setActs(acts);
         return nextActionVO;
@@ -600,7 +607,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
     }
 
-    private void toNextStage(GameDO gameDO, HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO) {
+    private void toNextStage(HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO) {
         // 开始翻转至下一阶段
         HoldemGameStage gameStage = HoldemGameStage.byCode(gameBO.getCurrentStage());
         HoldemGameStage nextStage = gameStage.nextStage();
@@ -619,20 +626,15 @@ public class HoldemGameProcessor implements IGameProcessor {
                 gameBO.getCommunityCards().add(gameBO.getDeck().remove(0));
                 break;
         }
-
+        //每个回合：加注金额清零
+        gameBO.setCurrentRaise(BigDecimal.ZERO);
         HoldemWssStageMsgVO msgVO = new HoldemWssStageMsgVO();
         msgVO.setStage(nextStage.getCode());
         msgVO.setCommunityCards(gameBO.getCommunityCards());
         wssMsgVO.setStageAct(msgVO);
-        gameDO.setBizValue(JSON.toJSONString(gameBO));
     }
 
     private boolean needToNextStage(Long gameId, HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers) {
-
-        if (HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage())) {
-            log.info("轮次翻转 -> 当前游戏已经到达河牌阶段，无需进行翻转, gameId={}", gameId);
-            return false;
-        }
 
         // 如果当前有人注额不一样，则不进行翻转
         for (HoldemPlayerResVO playerResVO : activePlayers) {
@@ -646,6 +648,7 @@ public class HoldemGameProcessor implements IGameProcessor {
             log.info("轮次翻转 -> 玩家注额相同，但是还没有完成一圈,不进行翻转， gameId={}", gameId);
             return false;
         }
+
         if (activePlayers.size() == 1) { //仅剩余一个玩家
             HoldemPlayerResVO activePlayer = activePlayers.get(0);
             if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
@@ -670,8 +673,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
     }
 
-    private boolean needClose(GameDO gameDO, HoldemGameBO gameBO, List<HoldemPlayerResVO> activePlayers) {
-        Long gameId = gameDO.getId();
+    private boolean needClose(Long gameId, HoldemGameBO gameBO, HoldemPlayerBO playerBO, List<HoldemPlayerResVO> activePlayers) {
         if (gameBO.getCurSeatNo().equals(-1)) { //-1 代表已经没有下一个玩家了，应该结束游戏
             log.info("轮次翻转 -> 当前没有下一个玩家，结束游戏, gameId={}", gameId);
             return true;
@@ -680,11 +682,24 @@ public class HoldemGameProcessor implements IGameProcessor {
             log.info("轮次翻转 -> 当前没有活跃玩家，结束游戏, gameId={}", gameId);
             return true;
         }
+
         if (activePlayers.size() == 1) { //仅剩余一个玩家
             HoldemPlayerResVO activePlayer = activePlayers.get(0);
             log.info("轮次翻转 -> 当前仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", gameId, activePlayer.getId());
             if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
                 log.info("轮次翻转 -> 当前仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", gameId, activePlayer.getId());
+                return true;
+            }
+        }
+
+        //剔除当前动作玩家
+        List<HoldemPlayerResVO> otherPlayers = activePlayers.stream().filter(ply -> !ply.getSeatNo().equals(playerBO.getSeatNo()))
+                .collect(Collectors.toList());
+        if (otherPlayers.size() == 1) { //仅剩余一个玩家
+            HoldemPlayerResVO activePlayer = activePlayers.get(0);
+            log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", gameId, activePlayer.getId());
+            if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
+                log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", gameId, activePlayer.getId());
                 return true;
             }
         }
@@ -703,8 +718,8 @@ public class HoldemGameProcessor implements IGameProcessor {
         List<HoldemPlayerResVO> allinPlayers = unFoldPlayers.stream()
                 .filter(playerRes -> BooleanUtils.toBoolean(playerRes.getHasAllIn()))
                 .collect(Collectors.toList());
-        // 仅剩下两人 && 两人都 ALL_IN
-        boolean p1 = allinPlayers.size() == 2 && unFoldPlayers.size() == 2;
+        // 仅剩下两人 && 至少一人ALL_IN
+        boolean p1 = allinPlayers.size() >= 1 && unFoldPlayers.size() == 2;
         // 公牌必须已经展示3张或者4张
         boolean p2 = gameBO.getCommunityCards().size() < 5 && gameBO.getCommunityCards().size() >= 3;
 
@@ -714,4 +729,5 @@ public class HoldemGameProcessor implements IGameProcessor {
             return IncrStatus.NON;
         }
     }
+
 }

@@ -4,6 +4,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -15,8 +16,8 @@ public class HoldemTableInfoResVO extends TableInfoResVO {
     private Integer smallBlindPosition;
     @ApiModelProperty("大盲位置")
     private Integer bigBlindPosition;
-    @ApiModelProperty("房间玩家")
-    private List<HoldemPlayerResVO> players;
+    @ApiModelProperty("桌子上的玩家")
+    private List<HoldemPlayerResVO> players = new ArrayList<>();
     @ApiModelProperty("观战玩家")
     private List<HoldemPlayerResVO> viewPlayers;
     @ApiModelProperty("当前游戏实体")

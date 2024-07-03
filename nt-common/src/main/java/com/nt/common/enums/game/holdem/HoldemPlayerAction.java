@@ -39,4 +39,9 @@ public enum HoldemPlayerAction {
     public static List<HoldemPlayerAction> realBetList() {
         return Arrays.asList(ANTE, BET, BET_SMALL_BLIND, BET_BIG_BLIND, CALL, RAISE, ALL_IN);
     }
+
+    public Boolean isPreAct(){
+        return HoldemPlayerAction.ANTE.equals(this) || HoldemPlayerAction.BET_SMALL_BLIND.equals(this)
+                || HoldemPlayerAction.BET_BIG_BLIND.equals(this);
+    }
 }

@@ -18,10 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -54,7 +51,7 @@ public class DividendFacade {
 
         List<AppUserDividendConfDO> dividendConfDOList = userDividendConfService.getByUserIds(referUserIds);
         // userId -> AppUserDividendConfDO
-        Map<Long, AppUserDividendConfDO> dividendConfDOMap = dividendConfDOList.stream()
+        Map<Long, AppUserDividendConfDO> dividendConfDOMap = CollectionUtils.isEmpty(dividendConfDOList) ? new HashMap<>() : dividendConfDOList.stream()
                 .collect(Collectors.toMap(AppUserDividendConfDO::getUserId, conf -> conf));
 
         //顺序颠倒，从第一级用户开始往上推
@@ -66,6 +63,9 @@ public class DividendFacade {
 
         for (Long referUserId : referUserIds) {
             AppUserDividendConfDO tmpConf = dividendConfDOMap.get(referUserId);
+            if (null == tmpConf) {
+                continue;
+            }
             if (null == directConf) {
                 directConf = tmpConf;
             }

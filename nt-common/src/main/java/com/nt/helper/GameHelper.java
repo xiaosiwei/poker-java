@@ -4,14 +4,14 @@ import com.google.common.collect.Maps;
 import com.nt.common.enums.game.RoomType;
 import com.nt.helper.processor.HoldemGameProcessor;
 import com.nt.helper.processor.IGameProcessor;
+import com.nt.model.bo.game.AbstractGameBO;
 import com.nt.model.bo.game.GameSettlementBO;
-import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.GamePlayerRelationDO;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -19,17 +19,14 @@ public class GameHelper {
     private static final Map<RoomType, IGameProcessor> gameProcessorMap = Maps.newHashMap();
     @Resource
     private HoldemGameProcessor holdemGameProcessor;
-    @Resource
-    private TableRepository tableRepository;
 
     @PostConstruct
     public void initProcessorMap() {
         gameProcessorMap.put(RoomType.HOLDEM, holdemGameProcessor);
     }
 
-    public GameSettlementBO doSettlement(GameDO gameDO) {
-        TableDO tableDO = tableRepository.getById(gameDO.getTableId());
-        IGameProcessor gameProcessor = gameProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
-        return gameProcessor.doSettlement(gameDO);
+    public GameSettlementBO doSettlement(Long gameId, Integer roomType, AbstractGameBO gameBO, List<GamePlayerRelationDO> relationDOList) {
+        IGameProcessor gameProcessor = gameProcessorMap.get(RoomType.byCode(roomType));
+        return gameProcessor.doSettlement(gameId, gameBO, relationDOList);
     }
 }
