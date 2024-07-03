@@ -44,4 +44,8 @@ public enum HoldemPlayerAction {
         return HoldemPlayerAction.ANTE.equals(this) || HoldemPlayerAction.BET_SMALL_BLIND.equals(this)
                 || HoldemPlayerAction.BET_BIG_BLIND.equals(this);
     }
+
+    public Boolean isFinalAct(){
+        return HoldemPlayerAction.ALL_IN.equals(this) || HoldemPlayerAction.FOLD.equals(this);
+    }
 }

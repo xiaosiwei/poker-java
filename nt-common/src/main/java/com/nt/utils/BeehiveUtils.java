@@ -18,8 +18,8 @@ public class BeehiveUtils {
 
 
     public static void sendMsg(SendMessageReqVO reqVO) {
-        String url = BASE_URL.concat("/msg/send");
-        HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
+//        String url = BASE_URL.concat("/msg/send");
+//        HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
     }
 
     public static void closeChannel(CloseChannelReqVO reqVO) {
@@ -28,13 +28,14 @@ public class BeehiveUtils {
     }
 
     public static Long getTableSerialNo(TableSerialNoReqVO reqVO) {
-        String url = BASE_URL.concat("/table/serialNo");
-        String res = HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
-        if (StringUtils.isNotBlank(res)) {
-            JSONObject resJSON = JSON.parseObject(res);
-            return resJSON.getLong("data");
-        }
-        throw new RuntimeException("invoke beehive error!!!");
+//        String url = BASE_URL.concat("/table/serialNo");
+//        String res = HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
+//        if (StringUtils.isNotBlank(res)) {
+//            JSONObject resJSON = JSON.parseObject(res);
+//            return resJSON.getLong("data");
+//        }
+//        throw new RuntimeException("invoke beehive error!!!");
+        return 0L;
     }
 
     public static Boolean isLive(Long userId) {

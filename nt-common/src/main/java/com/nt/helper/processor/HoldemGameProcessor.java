@@ -245,13 +245,13 @@ public class HoldemGameProcessor implements IGameProcessor {
     }
 
     private HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
-        log.info("Game Close -> 比赛结果计, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+        log.info("Game Close -> 比赛结果计算, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
         //只处理金额大于0的数据
         if (playerResList.isEmpty()) { //已经处理完成
             return null;
         }
         //金额从小到大排序
-        playerResList.sort(Comparator.comparing(bo -> bo.getAmount()));
+        playerResList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
         BigDecimal avgAmount = playerResList.get(0).getAmount();
         for (HoldemGamePlayerResBO playerRes : playerResList) {
             if (!playerRes.getIsFold()) { //玩家没有弃牌
@@ -260,13 +260,14 @@ public class HoldemGameProcessor implements IGameProcessor {
             //更新奖池金额
             poolBO.setAmount(poolBO.getAmount().add(avgAmount));
             //更新奖池中投注金额
-            BigDecimal chipAmount = poolBO.getAmountMap().get(playerRes.getPlayerId());
-            chipAmount = chipAmount == null ? BigDecimal.ZERO : chipAmount;
-            poolBO.getAmountMap().put(playerRes.getPlayerId(), chipAmount.add(avgAmount));
+            poolBO.getAmountMap().put(playerRes.getPlayerId(), avgAmount);
             //更近原始统计数据金额
             playerRes.setAmount(playerRes.getAmount().subtract(avgAmount));
         }
 
+        //剔除所有余额为0的
+        playerResList.removeAll(playerResList.stream().filter(playerRes -> BigDecimal.ZERO.compareTo(playerRes.getAmount()) >=0 )
+                .collect(Collectors.toList()));
         // 没有参与比拼，则继续合并到下面的奖池
         while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
             log.info("Game Close -> 当前轮次没有找到参与者,继续计算 playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
@@ -362,7 +363,7 @@ public class HoldemGameProcessor implements IGameProcessor {
      * 1. 如果只有一个人，就结束游戏，等待结算
      * 2. 当所有未fold和未掉线的人下注一样，就翻转到下一个阶段
      */
-    public HoldemGameStageVO advanceGameStage(Long gameId, GamePlayerRelationDO relationDO, HoldemGameBO gameBO) {
+    public HoldemGameStageVO advanceGameStage(Long gameId, GamePlayerRelationDO relationDO, HoldemGameBO gameBO, HoldemPlayerAction playerAction) {
         List<HoldemPlayerResVO> playerResVOS = holdemPlayerProcessor.listPlayerResByGameId(gameId);
         //活跃用户为：未进行FOLD & 未ALL-IN
         List<HoldemPlayerResVO> activePlayers = playerResVOS.stream()
@@ -373,10 +374,11 @@ public class HoldemGameProcessor implements IGameProcessor {
 
         HoldemPlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
 
-        Boolean needToNextStage = this.needToNextStage(gameId, gameBO, activePlayers);
+        boolean needToNextStage = this.needToNextStage(gameId, gameBO, activePlayers);
 
         //关闭游戏 & 结算 & 保险 & WSS 消息通知
-        if (this.needClose(gameId, gameBO, playerBO, activePlayers) || (needToNextStage && HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage()))) {
+        if (this.needClose(gameId, gameBO, playerBO, activePlayers, playerAction)
+                || (needToNextStage && HoldemGameStage.RIVER.equalByCode(gameBO.getCurrentStage()))) {
             log.info("游戏已经达到关闭的条件，gameId={}", gameId);
             //保险条件判断
             if (this.toIncr(gameId, gameBO, wssMsgVO, playerResVOS)) {
@@ -588,8 +590,6 @@ public class HoldemGameProcessor implements IGameProcessor {
     /**
      * 下一个行动玩家座位号
      * 先去掉 fold，all in 玩家
-     *
-     * @return
      */
     private Integer nextActPlayerSeatNo(List<HoldemPlayerResVO> activePlayers, Integer curSeatNo) {
         List<Integer> actSeatNos = activePlayers.stream().map(HoldemPlayerResVO::getSeatNo).collect(Collectors.toList());
@@ -597,14 +597,11 @@ public class HoldemGameProcessor implements IGameProcessor {
         if (CollectionUtils.isEmpty(actSeatNos)) {
             return -1;
         }
-        int nextSeatNo = curSeatNo;
-        while (true) {
-            nextSeatNo = nextSeatNo % 8 + 1;
-            log.info("下一个行动用户, 尝试选中座位号:{}", nextSeatNo);
-            if (actSeatNos.contains(nextSeatNo)) {
-                return nextSeatNo;
-            }
+        Integer next = this.nextAvailableSeatNo(actSeatNos, curSeatNo);
+        if (Objects.equals(next, curSeatNo)) { //找到自己，则直接返回
+            return -1;
         }
+        return next;
     }
 
     private void toNextStage(HoldemGameBO gameBO, HoldemGameStageVO wssMsgVO) {
@@ -643,8 +640,13 @@ public class HoldemGameProcessor implements IGameProcessor {
                 return false;
             }
         }
-        Integer nextStageStartSeatNo = this.getNextStageStartSeatNo(activePlayers, gameBO.getNextRoundStartSeatNo());
-        if (!nextStageStartSeatNo.equals(gameBO.getCurSeatNo())) { //下注人为下轮开始点，则需要进行翻转
+
+        //获取下一个动作座位号
+        Integer nextStageStartSeatNo = this.nextAvailableSeatNo(
+                activePlayers.stream().map(HoldemPlayerResVO::getSeatNo).collect(Collectors.toList()),
+                gameBO.getCurSeatNo());
+
+        if (!nextStageStartSeatNo.equals(gameBO.getNextRoundStartSeatNo())) { //下一个位置为下一轮开始的用户
             log.info("轮次翻转 -> 玩家注额相同，但是还没有完成一圈,不进行翻转， gameId={}", gameId);
             return false;
         }
@@ -659,21 +661,8 @@ public class HoldemGameProcessor implements IGameProcessor {
         return true;
     }
 
-    private Integer getNextStageStartSeatNo(List<HoldemPlayerResVO> activePlayers, Integer nextRoundStartSeatNo) {
-        List<Integer> activeSeatNos = activePlayers.stream().map(HoldemPlayerResVO::getSeatNo).collect(Collectors.toList());
-        int nexStartSeatNo = nextRoundStartSeatNo;
-        while (true) {
-            nexStartSeatNo = nexStartSeatNo + 1;
-            if (nexStartSeatNo > 8) {
-                nexStartSeatNo = 1;
-            }
-            if (activeSeatNos.contains(nexStartSeatNo)) {
-                return nexStartSeatNo;
-            }
-        }
-    }
-
-    private boolean needClose(Long gameId, HoldemGameBO gameBO, HoldemPlayerBO playerBO, List<HoldemPlayerResVO> activePlayers) {
+    private boolean needClose(Long gameId, HoldemGameBO gameBO, HoldemPlayerBO playerBO,
+                              List<HoldemPlayerResVO> activePlayers, HoldemPlayerAction playerAction) {
         if (gameBO.getCurSeatNo().equals(-1)) { //-1 代表已经没有下一个玩家了，应该结束游戏
             log.info("轮次翻转 -> 当前没有下一个玩家，结束游戏, gameId={}", gameId);
             return true;
@@ -692,15 +681,18 @@ public class HoldemGameProcessor implements IGameProcessor {
             }
         }
 
-        //剔除当前动作玩家
-        List<HoldemPlayerResVO> otherPlayers = activePlayers.stream().filter(ply -> !ply.getSeatNo().equals(playerBO.getSeatNo()))
-                .collect(Collectors.toList());
-        if (otherPlayers.size() == 1) { //仅剩余一个玩家
-            HoldemPlayerResVO activePlayer = activePlayers.get(0);
-            log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", gameId, activePlayer.getId());
-            if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
-                log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", gameId, activePlayer.getId());
-                return true;
+
+        if (playerAction.isFinalAct()) { // all in 或者 fold 如果还剩下一个玩家则需要判断是否需要结束游戏
+            //剔除当前动作玩家
+            List<HoldemPlayerResVO> otherPlayers = activePlayers.stream().filter(ply -> !ply.getSeatNo().equals(playerBO.getSeatNo()))
+                    .collect(Collectors.toList());
+            if (otherPlayers.size() == 1) { //仅剩余一个玩家
+                HoldemPlayerResVO activePlayer = activePlayers.get(0);
+                log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", gameId, activePlayer.getId());
+                if (activePlayer.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
+                    log.info("轮次翻转 -> 除当前用户外，仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", gameId, activePlayer.getId());
+                    return true;
+                }
             }
         }
         return false;

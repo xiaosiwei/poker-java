@@ -174,7 +174,7 @@ public class HoldemPlayerProcessor {
         if (playerBO.getCurrentBet().compareTo(gameBO.getCurrentBetAmount()) < 0) {
             return null;
         }
-        return this.toNextStageAndUpdateDB(tableDO, gameDO, gameBO, null, playerDO, null, HoldemPlayerAction.CHECK);
+        return this.toNextStageAndUpdateDB(tableDO, gameDO, gameBO, relationDO, playerDO, null, HoldemPlayerAction.CHECK);
     }
 
     /**
@@ -256,7 +256,7 @@ public class HoldemPlayerProcessor {
                                                     PlayerDO playerDO, BigDecimal amount, HoldemPlayerAction playerAction) {
 
         HoldemGameStageVO wssMsgVO = null != playerAction && playerAction.isPreAct()
-                ? new HoldemGameStageVO() : holdemGameProcessor.advanceGameStage(gameDO.getId(), relationDO, gameBO);
+                ? new HoldemGameStageVO() : holdemGameProcessor.advanceGameStage(gameDO.getId(), relationDO, gameBO, playerAction);
         //将BO写回到DO
         gameDO.setBizValue(JSON.toJSONString(gameBO));
         //本次action所产生的消息内容
