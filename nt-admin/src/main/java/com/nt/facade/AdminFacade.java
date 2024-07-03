@@ -125,6 +125,20 @@ public class AdminFacade {
         return  adminSubUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
     }
 
+    public boolean updateOperatorPassword(AdminUserUpdatePasswordRequestVO request,UserTypeEnum userType){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notBlank(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "NewPassword mustn't be blank!");
+        String salt=PasswordEncryptor.generateSalt();
+
+        AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+        queryParam.setId(request.getId());
+        queryParam.setSalt(salt);
+        queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        queryParam.setUserType(userType.getCode());
+
+        return  adminSubUserRepository.updateAdminSubUserPassword(queryParam);
+    }
+
     public boolean updateAdminUserPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request){
         AssertUtils.notNull(request.getOldPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notNull(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);

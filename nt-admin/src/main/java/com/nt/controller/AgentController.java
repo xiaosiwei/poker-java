@@ -62,6 +62,13 @@ public class AgentController {
         return adminFacade.updateOperatorStatus(request);
     }
 
+    @PostMapping("/updateOperatorPassword")
+    @ApiOperation(value = "修改运营密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateOperatorPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return adminFacade.updateOperatorPassword(request,UserTypeEnum.AGENT_OPERATOR);
+    }
+
     @PostMapping("/updateAdminUserPassword")
     @ApiOperation(value = "修改代理后台个人密码")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
