@@ -49,7 +49,7 @@ public class AdminController {
     @ApiOperation(value = "运营账号列表")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
     public PageResponseVO<AdminUserListResVO> operatorList(@RequestBody PageRequestVO<AdminUserListRequestVO> request) {
-        return adminFacade.getOperatorList(request);
+        return adminFacade.getOperatorList(request,UserTypeEnum.MANAGER_OPERATOR);
     }
 
 
@@ -68,7 +68,7 @@ public class AdminController {
     }
 
     @PostMapping("/updateAdminUserPassword")
-    @ApiOperation(value = "修改管理员、运营密码")
+    @ApiOperation(value = "修改个人密码")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public Boolean updateAdminUserPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
         return adminFacade.updateAdminUserPassword(AdminServletUtils.getUserLogin(), request);

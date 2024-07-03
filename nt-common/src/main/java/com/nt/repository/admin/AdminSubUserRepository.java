@@ -15,5 +15,7 @@ public interface AdminSubUserRepository extends IService<AdminSubUserDO> {
 
     boolean updateAdminSubUserPassword(Long id,String salt,String password);
 
+    boolean  updateOperator(Long id,String name);
+
     IPage<AdminSubUserDO> pageByParam(AdminSubUserQueryParam queryParam, Integer page, Integer pageSize);
 }

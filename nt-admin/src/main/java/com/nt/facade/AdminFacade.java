@@ -81,11 +81,11 @@ public class AdminFacade {
                 request.getTgbotUserName(), request.getTgbotToken());
         return botDO != null;
     }
-    public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request){
+    public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request,UserTypeEnum userType){
         pageParamValidate(request);
         AdminUserListRequestVO param = request.getParam();
         AdminSubUserQueryParam queryParam = new AdminSubUserQueryParam();
-        queryParam.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
+        queryParam.setUserType(userType.getCode());
         queryParam.setUserName(param.getUserName());
         queryParam.setName(null);
         queryParam.setStatus(param.getStatus());
@@ -111,7 +111,7 @@ public class AdminFacade {
     public Boolean updateOperator(AdminUserUpdateRequestVO request){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
-        return adminUserRepository.updateOperator(request.getId(),request.getName());
+        return adminSubUserRepository.updateOperator(request.getId(),request.getName());
     }
 
     public boolean updateOperatorStatus(AdminUserUpdateRequestVO request){
