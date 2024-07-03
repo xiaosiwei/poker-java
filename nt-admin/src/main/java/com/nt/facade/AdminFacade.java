@@ -8,6 +8,7 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.AdminSubUserQueryParam;
+import com.nt.model.query.AdminUserQueryParam;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
@@ -81,11 +82,11 @@ public class AdminFacade {
                 request.getTgbotUserName(), request.getTgbotToken());
         return botDO != null;
     }
-    public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request){
+    public PageResponseVO<AdminUserListResVO> getOperatorList(PageRequestVO<AdminUserListRequestVO> request,UserTypeEnum userType){
         pageParamValidate(request);
         AdminUserListRequestVO param = request.getParam();
         AdminSubUserQueryParam queryParam = new AdminSubUserQueryParam();
-        queryParam.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
+        queryParam.setUserType(userType.getCode());
         queryParam.setUserName(param.getUserName());
         queryParam.setName(null);
         queryParam.setStatus(param.getStatus());
@@ -108,15 +109,34 @@ public class AdminFacade {
         return result;
     }
 
-    public Boolean updateOperator(AdminUserUpdateRequestVO request){
+    public Boolean updateOperator(AdminUserUpdateRequestVO request,UserTypeEnum userType){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
-        return adminUserRepository.updateOperator(request.getId(),request.getName());
+        AdminSubUserQueryParam queryParam = new AdminSubUserQueryParam();
+        queryParam.setId(request.getId());
+        queryParam.setName(request.getName());
+        queryParam.setUserType(userType.getCode());
+
+        return adminSubUserRepository.updateOperator(queryParam);
     }
 
     public boolean updateOperatorStatus(AdminUserUpdateRequestVO request){
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         return  adminSubUserRepository.updateStatus(request.getId(),request.getStatus()==0?1:0,request.getStatus());
+    }
+
+    public boolean updateOperatorPassword(AdminUserUpdatePasswordRequestVO request,UserTypeEnum userType){
+        AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notBlank(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "NewPassword mustn't be blank!");
+        String salt=PasswordEncryptor.generateSalt();
+
+        AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+        queryParam.setId(request.getId());
+        queryParam.setSalt(salt);
+        queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        queryParam.setUserType(userType.getCode());
+
+        return  adminSubUserRepository.updateAdminSubUserPassword(queryParam);
     }
 
     public boolean updateAdminUserPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request){
@@ -132,7 +152,14 @@ public class AdminFacade {
 
             //覆盖旧盐值，修改密码
             String salt=PasswordEncryptor.generateSalt();
-            return adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+
+            AdminUserQueryParam queryParam=new AdminUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.MANAGER.getCode());
+
+            return adminUserRepository.updateAdminUserPassword(queryParam);
         } else if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.MANAGER_OPERATOR.getCode())) {
             AdminSubUserDO adminSubUserDO=adminSubUserRepository.getByUserName(tokenDTO.getUserName());
             AssertUtils.notNull(adminSubUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
@@ -142,7 +169,12 @@ public class AdminFacade {
 
             //覆盖旧盐值，修改密码
             String salt=PasswordEncryptor.generateSalt();
-            return adminSubUserRepository.updateAdminSubUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
+            return adminSubUserRepository.updateAdminSubUserPassword(queryParam);
         }
        else return false;
     }

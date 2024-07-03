@@ -180,7 +180,13 @@ public class AdminCommonFacade {
     public PageResponseVO<AdminAgentListResVO> getAgentList(PageRequestVO<AdminAgentListRequestVO> request){
         pageParamValidate(request);
         AdminAgentListRequestVO param = request.getParam();
-        IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(UserTypeEnum.AGENT,param.getUserName(), param.getName(),
+
+        AdminUserQueryParam queryParam=new AdminUserQueryParam();
+        queryParam.setUserType(UserTypeEnum.AGENT.getCode());
+        queryParam.setUserName(param.getUserName());
+        queryParam.setName(param.getName());
+
+        IPage<AdminUserDO> agentPage = adminUserRepository.pageByParam(queryParam,
                 request.getPage(), request.getPageSize());
 
         List<AdminUserDO> agentDOList = agentPage.getRecords();
@@ -252,7 +258,14 @@ public class AdminCommonFacade {
         AssertUtils.notNull(request.getId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notBlank(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "NewPassword mustn't be blank!");
         String salt=PasswordEncryptor.generateSalt();
-        return  adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+
+        AdminUserQueryParam queryParam=new AdminUserQueryParam();
+        queryParam.setId(request.getId());
+        queryParam.setSalt(salt);
+        queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+        queryParam.setUserType(UserTypeEnum.AGENT.getCode());
+
+        return  adminUserRepository.updateAdminUserPassword(queryParam);
     }
 
 

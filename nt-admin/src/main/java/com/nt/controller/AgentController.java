@@ -3,6 +3,7 @@ package com.nt.controller;
 import com.nt.common.enums.OrderChainType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.facade.AdminCommonFacade;
+import com.nt.facade.AdminFacade;
 import com.nt.facade.AgentFacade;
 import com.nt.facade.SummaryFacade;
 import com.nt.filter.AdminAuthRequired;
@@ -31,6 +32,10 @@ import java.util.List;
 public class AgentController {
     @Resource
     private AgentFacade agentFacade;
+
+    @Resource
+    private AdminFacade adminFacade;
+
     @Resource
     private SummaryFacade summaryFacade;
     @Resource
@@ -38,9 +43,44 @@ public class AgentController {
 
     @PostMapping("/createOperator")
     @ApiOperation(value = "创建运营")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public Boolean createOperator(@RequestBody CreateSubAdminRequestVO request) {
         return agentFacade.createOperator(request);
+    }
+
+    @PostMapping("/operatorList")
+    @ApiOperation(value = "运营账号列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public PageResponseVO<AdminUserListResVO> operatorList(@RequestBody PageRequestVO<AdminUserListRequestVO> request) {
+        return adminFacade.getOperatorList(request,UserTypeEnum.AGENT_OPERATOR);
+    }
+
+    @PostMapping("/updateOperatorStatus")
+    @ApiOperation(value = "修改运营状态")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateOperatorStatus(@RequestBody AdminUserUpdateRequestVO request) {
+        return adminFacade.updateOperatorStatus(request);
+    }
+
+    @PostMapping("/updateOperatorPassword")
+    @ApiOperation(value = "修改运营密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateOperatorPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return adminFacade.updateOperatorPassword(request,UserTypeEnum.AGENT_OPERATOR);
+    }
+
+    @PostMapping("/updateAdminUserPassword")
+    @ApiOperation(value = "修改代理后台个人密码")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean updateAdminUserPassword(@RequestBody AdminUserUpdatePasswordRequestVO request) {
+        return agentFacade.updateAgentPassword(AdminServletUtils.getUserLogin(), request);
+    }
+
+    @PostMapping("/updateOperator")
+    @ApiOperation(value = "运营账号编辑")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
+    public Boolean updateOperator(@RequestBody AdminUserUpdateRequestVO request) {
+        return adminFacade.updateOperator(request,UserTypeEnum.AGENT_OPERATOR);
     }
 
     @PostMapping("/summary")

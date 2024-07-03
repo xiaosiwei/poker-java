@@ -9,12 +9,15 @@ import com.nt.helper.TableHelper;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
+import com.nt.model.query.AdminSubUserQueryParam;
+import com.nt.model.query.AdminUserQueryParam;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
 import com.nt.model.res.admin.AdminGatherConfigResVO;
 import com.nt.model.res.admin.AdminWithdrawConfigResVO;
 import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminSubUserRepository;
+import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.AdminWithdrawConfigRepository;
 import com.nt.repository.admin.domain.*;
 import com.nt.repository.chain.ChainGatherWalletRepository;
@@ -49,6 +52,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class AgentFacade {
+    @Resource
+    private AdminUserRepository adminUserRepository;
     @Resource
     private AdminSubUserRepository adminSubUserRepository;
     @Resource
@@ -89,6 +94,47 @@ public class AgentFacade {
         adminSubUserDO.setUserType(UserTypeEnum.AGENT_OPERATOR.getCode());
 
         return adminSubUserRepository.save(adminSubUserDO);
+    }
+
+
+    public boolean updateAgentPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request){
+        AssertUtils.notNull(request.getOldPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+        if(Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT.getCode())){
+            AdminUserDO adminUserDO=adminUserRepository.getByUserName(tokenDTO.getUserName());
+            AssertUtils.notNull(adminUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminUserDO.getSalt());
+            AssertUtils.equal(oldPassword,adminUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+
+            //覆盖旧盐值，修改密码
+            String salt=PasswordEncryptor.generateSalt();
+
+            AdminUserQueryParam queryParam=new AdminUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.AGENT.getCode());
+
+            return adminUserRepository.updateAdminUserPassword(queryParam);
+        } else if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT_OPERATOR.getCode())) {
+            AdminSubUserDO adminSubUserDO=adminSubUserRepository.getByUserName(tokenDTO.getUserName());
+            AssertUtils.notNull(adminSubUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+
+            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminSubUserDO.getSalt());
+            AssertUtils.equal(oldPassword,adminSubUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+
+            //覆盖旧盐值，修改密码
+            String salt=PasswordEncryptor.generateSalt();
+            AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.AGENT_OPERATOR.getCode());
+            return adminSubUserRepository.updateAdminSubUserPassword(queryParam);
+        }
+        else return false;
     }
 
 

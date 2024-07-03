@@ -3,6 +3,7 @@ package com.nt.repository.admin;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.common.enums.UserTypeEnum;
+import com.nt.model.query.AdminUserQueryParam;
 import com.nt.repository.admin.domain.AdminUserDO;
 
 
@@ -22,11 +23,9 @@ public interface AdminUserRepository extends IService<AdminUserDO> {
 
     boolean updateStatus(Long id,Integer oldStatus,Integer newStatus);
 
-    boolean updateAdminUserPassword(Long id,String salt,String password);
+    boolean updateAdminUserPassword(AdminUserQueryParam param);
 
     boolean updateAgent(Long id, String name, Long telegramUserId,BigDecimal dividendRate);
 
-    Boolean updateOperator(Long id,String name);
-
-    IPage<AdminUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize);
+    IPage<AdminUserDO> pageByParam(AdminUserQueryParam param, Integer page, Integer pageSize);
 }

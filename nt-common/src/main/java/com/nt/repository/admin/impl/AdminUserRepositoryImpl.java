@@ -6,12 +6,15 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.UserTypeEnum;
+import com.nt.model.query.AdminUserQueryParam;
 import com.nt.repository.admin.AdminUserRepository;
+import com.nt.repository.admin.domain.AdminSubUserDO;
 import com.nt.repository.admin.domain.AdminUserDO;
 
 import com.nt.repository.admin.mapper.AdminUserMapper;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -55,17 +58,13 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
     }
 
     @Override
-    public IPage<AdminUserDO> pageByParam(UserTypeEnum userType, String userName, String name, Integer page, Integer pageSize){
+    public IPage<AdminUserDO> pageByParam(AdminUserQueryParam queryParam, Integer page, Integer pageSize){
         LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
 
-        if (Objects.nonNull(userName)) {
-            wrapper.eq(AdminUserDO::getUserName, userName);
-        }
-        if (Objects.nonNull(name)) {
-            wrapper.like(AdminUserDO::getName, name);
-        }
-
-        wrapper.eq(AdminUserDO::getUserType,userType.getCode());
+        wrapper.eq(StringUtils.isNotBlank(queryParam.getUserName()), AdminUserDO::getUserName, queryParam.getUserName());
+        wrapper.like(StringUtils.isNotBlank(queryParam.getName()), AdminUserDO::getUserName, queryParam.getName());
+        wrapper.eq(Objects.nonNull(queryParam.getStatus()), AdminUserDO::getStatus, queryParam.getStatus());
+        wrapper.eq(Objects.nonNull(queryParam.getUserType()), AdminUserDO::getUserType, queryParam.getUserType());
 
         IPage<AdminUserDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
@@ -81,11 +80,12 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         return update(wrapper);
     }
     @Override
-    public  boolean updateAdminUserPassword(Long id,String salt,String password){
+    public  boolean updateAdminUserPassword(AdminUserQueryParam param){
         LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(AdminUserDO::getId, id)
-                .set(AdminUserDO::getSalt,salt )
-                .set(AdminUserDO::getLoginPassword, password)
+        wrapper.eq(AdminUserDO::getId, param.getId())
+                .eq(AdminUserDO::getUserType, param.getUserType())
+                .set(AdminUserDO::getSalt,param.getSalt())
+                .set(AdminUserDO::getLoginPassword, param.getLoginPassword())
                 .set(AdminUserDO::getUpdateTime, LocalDateTime.now());
         return update(wrapper);
 
@@ -102,12 +102,5 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         return update(wrapper);
     }
 
-    @Override
-    public Boolean updateOperator(Long id,String name){
-        LambdaUpdateWrapper<AdminUserDO> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(AdminUserDO::getId, id)
-                .set(AdminUserDO::getName,name)
-                .set(AdminUserDO::getUpdateTime, LocalDateTime.now());
-        return update(wrapper);
-    }
+
 }
