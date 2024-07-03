@@ -35,7 +35,7 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
     public IPage<AdminSubUserDO> pageByParam(AdminSubUserQueryParam queryParam, Integer page, Integer pageSize){
         LambdaQueryWrapper<AdminSubUserDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.isNotBlank(queryParam.getUserName()), AdminSubUserDO::getUserName, queryParam.getUserName());
-        wrapper.eq(StringUtils.isNotBlank(queryParam.getName()), AdminSubUserDO::getName, queryParam.getName());
+        wrapper.like(StringUtils.isNotBlank(queryParam.getName()), AdminSubUserDO::getName, queryParam.getName());
         wrapper.eq(Objects.nonNull(queryParam.getStatus()), AdminSubUserDO::getStatus, queryParam.getStatus());
         wrapper.eq(Objects.nonNull(queryParam.getUserType()), AdminSubUserDO::getUserType, queryParam.getUserType());
         IPage<AdminSubUserDO> paramPage = new Page<>(page, pageSize);
@@ -43,11 +43,12 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
     }
 
     @Override
-    public  boolean updateAdminSubUserPassword(Long id,String salt,String password){
+    public  boolean updateAdminSubUserPassword(AdminSubUserQueryParam queryParam){
         LambdaUpdateWrapper<AdminSubUserDO> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(AdminSubUserDO::getId, id)
-                .set(AdminSubUserDO::getSalt,salt )
-                .set(AdminSubUserDO::getLoginPassword, password)
+        wrapper.eq(AdminSubUserDO::getId, queryParam.getId())
+                .eq(AdminSubUserDO::getUserType, queryParam.getUserType())
+                .set(AdminSubUserDO::getSalt,queryParam.getSalt() )
+                .set(AdminSubUserDO::getLoginPassword, queryParam.getLoginPassword())
                 .set(AdminSubUserDO::getUpdateTime, LocalDateTime.now());
         return update(wrapper);
 
@@ -64,10 +65,11 @@ public class AdminSubUserRepositoryImpl extends ServiceImpl<AdminSubUserMapper, 
     }
 
     @Override
-    public boolean updateOperator(Long id,String name){
+    public boolean updateOperator(AdminSubUserQueryParam queryParam){
         LambdaUpdateWrapper<AdminSubUserDO> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(AdminSubUserDO::getId, id)
-                .set(AdminSubUserDO::getName,name)
+        wrapper.eq(AdminSubUserDO::getId, queryParam.getId())
+                .eq(AdminSubUserDO::getUserType, queryParam.getUserType())
+                .set(AdminSubUserDO::getName,queryParam.getName())
                 .set(AdminSubUserDO::getUpdateTime, LocalDateTime.now());
         return update(wrapper);
     }

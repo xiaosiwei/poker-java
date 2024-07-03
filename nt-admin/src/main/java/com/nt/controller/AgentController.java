@@ -73,7 +73,7 @@ public class AgentController {
     @ApiOperation(value = "运营账号编辑")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public Boolean updateOperator(@RequestBody AdminUserUpdateRequestVO request) {
-        return adminFacade.updateOperator(request);
+        return adminFacade.updateOperator(request,UserTypeEnum.AGENT_OPERATOR);
     }
 
     @PostMapping("/summary")

@@ -9,6 +9,8 @@ import com.nt.helper.TableHelper;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
+import com.nt.model.query.AdminSubUserQueryParam;
+import com.nt.model.query.AdminUserQueryParam;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
 import com.nt.model.res.admin.AdminGatherConfigResVO;
@@ -108,7 +110,14 @@ public class AgentFacade {
 
             //覆盖旧盐值，修改密码
             String salt=PasswordEncryptor.generateSalt();
-            return adminUserRepository.updateAdminUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+
+            AdminUserQueryParam queryParam=new AdminUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.AGENT.getCode());
+
+            return adminUserRepository.updateAdminUserPassword(queryParam);
         } else if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT_OPERATOR.getCode())) {
             AdminSubUserDO adminSubUserDO=adminSubUserRepository.getByUserName(tokenDTO.getUserName());
             AssertUtils.notNull(adminSubUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
@@ -118,7 +127,12 @@ public class AgentFacade {
 
             //覆盖旧盐值，修改密码
             String salt=PasswordEncryptor.generateSalt();
-            return adminSubUserRepository.updateAdminSubUserPassword(request.getId(),salt,PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+            queryParam.setId(request.getId());
+            queryParam.setSalt(salt);
+            queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
+            queryParam.setUserType(UserTypeEnum.AGENT_OPERATOR.getCode());
+            return adminSubUserRepository.updateAdminSubUserPassword(queryParam);
         }
         else return false;
     }
