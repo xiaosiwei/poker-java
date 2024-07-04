@@ -275,6 +275,9 @@ public class HoldemPlayerProcessor {
             updatePlayer.setChipAmount(playerDO.getChipAmount());
             playerRepository.updateById(updatePlayer);
             // 更新game
+            if (null != wssMsgVO.getSettlementBO()) { //游戏结束
+                gameDO.setStatus(GameStatus.CLOSE.getCode());
+            }
             gameRepository.updateById(gameDO);
             if (null != relationDO) {
                 //更新relation
