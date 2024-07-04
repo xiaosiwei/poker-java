@@ -62,7 +62,7 @@ public class AdminUserRepositoryImpl extends ServiceImpl<AdminUserMapper, AdminU
         LambdaQueryWrapper<AdminUserDO> wrapper = new LambdaQueryWrapper<>();
 
         wrapper.eq(StringUtils.isNotBlank(queryParam.getUserName()), AdminUserDO::getUserName, queryParam.getUserName());
-        wrapper.like(StringUtils.isNotBlank(queryParam.getName()), AdminUserDO::getUserName, queryParam.getName());
+        wrapper.like(StringUtils.isNotBlank(queryParam.getName()), AdminUserDO::getName, queryParam.getName());
         wrapper.eq(Objects.nonNull(queryParam.getStatus()), AdminUserDO::getStatus, queryParam.getStatus());
         wrapper.eq(Objects.nonNull(queryParam.getUserType()), AdminUserDO::getUserType, queryParam.getUserType());
 
