@@ -20,9 +20,11 @@ public class BeehiveUtils {
 
 
     public static void sendMsg(SendMessageReqVO reqVO) {
-        log.info("Bee -> 发送消息:{}", JSON.toJSONString(reqVO));
-        String url = BASE_URL.concat("/msg/send");
-        HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
+        AsyncUtils.execute(() -> {
+            log.info("Bee -> 发送消息:{}", JSON.toJSONString(reqVO));
+            String url = BASE_URL.concat("/msg/send");
+            HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
+        });
     }
 
     public static void closeChannel(CloseChannelReqVO reqVO) {
