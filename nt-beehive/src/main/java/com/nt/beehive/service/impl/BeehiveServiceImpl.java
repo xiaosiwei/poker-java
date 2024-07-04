@@ -96,13 +96,17 @@ public class BeehiveServiceImpl implements BeehiveService {
     }
 
     private void sendMessage(SendMessageReqVO reqVO, Long userId) {
-        Channel channel = NtSocketContext.getChannel(userId);
-        if (null == channel) {
-            log.warn("WS -> 消息发送，当前用户不在线，无法进行消息发送, userId={}, message={}", userId, JSON.toJSONString(reqVO));
-            return;
+        try {
+            Channel channel = NtSocketContext.getChannel(userId);
+            if (null == channel) {
+                log.warn("WS -> 消息发送，当前用户不在线，无法进行消息发送, userId={}, message={}", userId, JSON.toJSONString(reqVO));
+                return;
+            }
+            channel.writeAndFlush(new TextWebSocketFrame(JSON.toJSONString(reqVO)));
+            log.warn("WS -> 消息发送，消息发送成功, userId={}, message={}", userId, JSON.toJSONString(reqVO));
+        } catch (Throwable t) {
+            log.error("WS -> 消息发送异常", t);
         }
-        channel.writeAndFlush(new TextWebSocketFrame(JSON.toJSONString(reqVO)));
-        log.warn("WS -> 消息发送，消息发送成功, userId={}, message={}", userId, JSON.toJSONString(reqVO));
     }
 
     private void closeChannel(Long userId) {
