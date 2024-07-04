@@ -102,6 +102,15 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 GameDO gameDO = gameRepository.getById(request.getGameId());
+
+                if (!GameStatus.RUNNING.equalByCode(gameDO.getStatus())) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.GAME_NOT_RUNNING);
+                }
+                HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+                if (!gameBO.getCurSeatNo().equals(playerDO.getSeatNo())) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.NOT_YOUR_ROUND);
+                }
+
                 GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByPlayerIdAndGameId(playerDO.getId(), gameDO.getId());
                 HoldemPlayerAction playerAction = HoldemPlayerAction.byCode(request.getPlayerAction());
                 HoldemGameStageVO msgVO = null;
@@ -136,6 +145,9 @@ public class HoldemPlayerFacade {
                 return msgVO;
             }
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
@@ -198,6 +210,9 @@ public class HoldemPlayerFacade {
             }
             return resVO;
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
@@ -233,6 +248,9 @@ public class HoldemPlayerFacade {
                 }
             }
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
@@ -295,6 +313,9 @@ public class HoldemPlayerFacade {
                 return new JoinResVO(true, null);
             }
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
@@ -328,6 +349,9 @@ public class HoldemPlayerFacade {
                 return new JoinResVO(true, null);
             }
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
@@ -387,6 +411,9 @@ public class HoldemPlayerFacade {
                 actionExpireCache.remove(PlayerExpireAction.NO_INCR, gameDO.getId(), playerDO.getId());
             }
         } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
             log.error("未知异常", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }

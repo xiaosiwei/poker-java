@@ -115,6 +115,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         PLAYING_GAME(5020, "op fail,you are gaming"),
 
+        GAME_NOT_RUNNING(5021, "The game has already been closed"),
+
+        NOT_YOUR_ROUND(5022, "not your round"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 
