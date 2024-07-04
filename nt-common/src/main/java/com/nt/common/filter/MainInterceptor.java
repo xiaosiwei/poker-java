@@ -1,0 +1,35 @@
+package com.nt.common.filter;
+
+
+import com.nt.utils.RequestContext;
+import com.nt.utils.StringBizUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.logging.log4j.ThreadContext;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+@Slf4j
+@Component
+public class MainInterceptor implements HandlerInterceptor {
+
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        //写入日志ID
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
+        RequestContext.set(System.currentTimeMillis());
+        return true;
+    }
+
+
+
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
+        log.info("[接口耗时统计] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
+                System.currentTimeMillis() - RequestContext.get());
+        RequestContext.remove();
+    }
+}
