@@ -37,7 +37,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
     private static final Map<String, Integer> homeMsgIdMap = new ConcurrentHashMap<>();
 
-    private static final String APP_URL = "https://www.swordsartist001.digital/game/holdem/182545983471641";
+    private static final String APP_URL = "https://www.swordsartist001.digital/app/index.html";
 
     @Resource
     private AppTelegramService telegramService;
