@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Data
-public class HoldemPlayerBO extends AbstractPlayerBO {
+public class HoldemGamePlayerBO extends AbstractPlayerBO {
 
     @ApiModelProperty("座位号")
     private Integer seatNo;

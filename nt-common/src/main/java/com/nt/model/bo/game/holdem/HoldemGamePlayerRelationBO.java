@@ -10,6 +10,6 @@ import lombok.Data;
 @Data
 public class HoldemGamePlayerRelationBO extends GamePlayerRelationDO {
 
-    private HoldemPlayerBO playerBO;
+    private HoldemGamePlayerBO playerBO;
 
 }

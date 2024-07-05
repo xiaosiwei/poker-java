@@ -3,7 +3,7 @@ package com.nt.model.res.Holdem;
 import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.Card;
-import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.JacksonUtils;
@@ -83,7 +83,7 @@ public class HoldemPlayerResVO {
         this.setHasAllIn(0);
         this.setFolded(0);
         if (null != relationDO) {
-            HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+            HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
             this.setFolded(playerBO.getFolded());
             this.setHasAllIn(playerBO.getHasAllIn());
             this.setHoldCards(playerBO.getHoldCards());

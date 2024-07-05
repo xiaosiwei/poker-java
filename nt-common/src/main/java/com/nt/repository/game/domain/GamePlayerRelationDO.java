@@ -3,9 +3,8 @@ package com.nt.repository.game.domain;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.common.enums.game.BizPlayerStatus;
-import com.nt.common.enums.game.PlayerStatus;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -57,7 +56,7 @@ public class GamePlayerRelationDO extends BaseDO {
         this.walletType = gameDO.getWalletType();
         this.gameStatus = gameDO.getStatus();
         this.bizPlayerStatus = BizPlayerStatus.GAMING.getCode();
-        HoldemPlayerBO playerBO = new HoldemPlayerBO();
+        HoldemGamePlayerBO playerBO = new HoldemGamePlayerBO();
         playerBO.setSeatNo(playerDO.getSeatNo());
         //获取手牌
         playerBO.getHoldCards().add(gameBO.getDeck().remove(0));

@@ -30,4 +30,8 @@ public enum BizPlayerStatus {
                 .findFirst().orElse(null);
     }
 
+    public static boolean isFinalByCode(Integer code) {
+        return BizPlayerStatus.FOLD.equalByCode(code) || BizPlayerStatus.ALL_IN.equalByCode(code);
+    }
+
 }

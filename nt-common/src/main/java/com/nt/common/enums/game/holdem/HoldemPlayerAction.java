@@ -40,12 +40,25 @@ public enum HoldemPlayerAction {
         return Arrays.asList(ANTE, BET, BET_SMALL_BLIND, BET_BIG_BLIND, CALL, RAISE, ALL_IN);
     }
 
+    /**
+     * 前置行为
+     */
     public Boolean isPreAct(){
         return HoldemPlayerAction.ANTE.equals(this) || HoldemPlayerAction.BET_SMALL_BLIND.equals(this)
                 || HoldemPlayerAction.BET_BIG_BLIND.equals(this);
     }
 
+    /**
+     * 最终行为，操作后无法参与剩余轮次
+     */
     public Boolean isFinalAct(){
         return HoldemPlayerAction.ALL_IN.equals(this) || HoldemPlayerAction.FOLD.equals(this);
+    }
+
+    /**
+     * 自定义投注金额
+     */
+    public Boolean isSelfDefAmtAct(){
+        return HoldemPlayerAction.RAISE.equals(this);
     }
 }

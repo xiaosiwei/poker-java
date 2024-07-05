@@ -16,7 +16,8 @@ import com.nt.facade.DividendFacade;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemPlayerBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
@@ -92,10 +93,24 @@ public class HoldemPlayerProcessor {
             return new ArrayList<>();
         }
         List<PlayerDO> playerDOS = playerRepository.listByIds(relationList.stream().map(GamePlayerRelationDO::getPlayerId).collect(Collectors.toList()));
-        return this.buildHoldemPlayerResVO(playerDOS, relationList);
+        return buildHoldemPlayerResVO(playerDOS, relationList);
     }
 
-    private List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
+    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
+
+        Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
+
+        List<HoldemPlayerResVO> result = Lists.newArrayList();
+
+        for (GamePlayerRelationDO relationDO : relationList) {
+            PlayerDO playerDO = playerMap.get(relationDO.getPlayerId());
+            HoldemPlayerResVO resVO = new HoldemPlayerResVO(playerDO, relationDO);
+            result.add(resVO);
+        }
+        return result;
+    }
+
+    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<HoldemGamePlayerRelationBO> relationList) {
 
         Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
 
@@ -161,7 +176,7 @@ public class HoldemPlayerProcessor {
      * CHECK操作
      */
     public HoldemGameStageVO check(PlayerDO playerDO, GameDO gameDO, GamePlayerRelationDO relationDO) {
-        HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+        HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
 
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
@@ -181,7 +196,7 @@ public class HoldemPlayerProcessor {
      * fold操作
      */
     public HoldemGameStageVO fold(PlayerDO playerDO, GameDO gameDO, GamePlayerRelationDO relationDO) {
-        HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+        HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
         TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         if (!betCheck(playerDO, relationDO, gameDO, tableRuleDO, null, HoldemPlayerAction.FOLD)) {
@@ -198,7 +213,7 @@ public class HoldemPlayerProcessor {
 
     @Transactional(rollbackFor = Throwable.class)
     public HoldemGameStageVO bet(PlayerDO playerDO, GamePlayerRelationDO relationDO, GameDO gameDO, BigDecimal amount, HoldemPlayerAction playerAction) {
-        HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+        HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
         TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
@@ -383,7 +398,7 @@ public class HoldemPlayerProcessor {
      * @return
      */
     private Boolean betCheck(PlayerDO playerDO, GamePlayerRelationDO relationDO, GameDO gameDO, TableRuleDO tableRuleDO, BigDecimal amount, HoldemPlayerAction playerAction) {
-        HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+        HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
 

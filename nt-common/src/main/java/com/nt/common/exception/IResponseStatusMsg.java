@@ -119,6 +119,12 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         NOT_YOUR_ROUND(5022, "not your round"),
 
+        TABLE_NOT_RUNNING(5023, "The table has already been closed"),
+
+        INVALID_ACTION(5024, "invalid action"),
+
+        ERROR_BET_AMOUNT(5025, "invalid bet amount"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

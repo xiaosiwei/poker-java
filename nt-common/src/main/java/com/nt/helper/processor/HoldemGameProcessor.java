@@ -11,7 +11,6 @@ import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.GameHelper;
-import com.nt.model.bo.PlayerActionBO;
 import com.nt.model.bo.game.AbstractGameBO;
 import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.GameSettlementBO;
@@ -108,7 +107,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         List<HoldemGamePlayerRelationBO> boList = relationList.stream().map(relationDO -> {
             HoldemGamePlayerRelationBO bo = new HoldemGamePlayerRelationBO();
             BeanUtils.copyProperties(relationDO, bo);
-            bo.setPlayerBO(JSON.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class));
+            bo.setPlayerBO(JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class));
             return bo;
         }).collect(Collectors.toList());
 
@@ -223,12 +222,12 @@ public class HoldemGameProcessor implements IGameProcessor {
                 rewardPoolBO.setWinnerPlayerIds(rewardPoolBO.getPlayerIds());
             } else {
                 Set<Long> winners = new HashSet<>();
-                HoldemPlayerBO playerBO = JacksonUtils.parseObject(relationDOMap.get(rewardPoolBO.getPlayerIds().get(0)).getBizValue(), HoldemPlayerBO.class);
+                HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDOMap.get(rewardPoolBO.getPlayerIds().get(0)).getBizValue(), HoldemGamePlayerBO.class);
                 PokerHand maxHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
                 winners.add(rewardPoolBO.getPlayerIds().get(0));
                 for (int i = 1; i < rewardPoolBO.getPlayerIds().size(); i++) {
                     GamePlayerRelationDO relationDO = relationDOMap.get(rewardPoolBO.getPlayerIds().get(i));
-                    playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+                    playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
                     PokerHand curHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
                     int res = maxHand.compareTo(curHand);
                     if (res == 0) {
@@ -372,7 +371,7 @@ public class HoldemGameProcessor implements IGameProcessor {
                 .collect(Collectors.toList());
         HoldemGameStageVO wssMsgVO = new HoldemGameStageVO();
 
-        HoldemPlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemPlayerBO.class);
+        HoldemGamePlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
 
         boolean needToNextStage = this.needToNextStage(gameId, gameBO, activePlayers);
 
@@ -661,7 +660,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         return true;
     }
 
-    private boolean needClose(Long gameId, HoldemGameBO gameBO, HoldemPlayerBO playerBO,
+    private boolean needClose(Long gameId, HoldemGameBO gameBO, HoldemGamePlayerBO playerBO,
                               List<HoldemPlayerResVO> activePlayers, HoldemPlayerAction playerAction) {
         if (gameBO.getCurSeatNo().equals(-1)) { //-1 代表已经没有下一个玩家了，应该结束游戏
             log.info("轮次翻转 -> 当前没有下一个玩家，结束游戏, gameId={}", gameId);

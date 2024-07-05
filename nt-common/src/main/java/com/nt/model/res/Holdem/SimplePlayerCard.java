@@ -1,6 +1,8 @@
 package com.nt.model.res.Holdem;
 
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.repository.game.domain.PlayerDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -32,5 +34,12 @@ public class SimplePlayerCard {
         this.playerId = playerResVO.getId();
         this.name = playerResVO.getName();
         this.seatNo = playerResVO.getSeatNo();
+    }
+
+    public SimplePlayerCard(PlayerDO playerDO, HoldemGamePlayerBO playerBO) {
+        this.holdCards = playerBO.getHoldCards();
+        this.playerId = playerDO.getId();
+        this.name = playerDO.getName();
+        this.seatNo = playerDO.getSeatNo();
     }
 }

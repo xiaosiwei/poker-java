@@ -1,0 +1,174 @@
+package com.nt.components.game.handler.impl;
+
+import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.components.game.handler.ActionHandler;
+import com.nt.helper.processor.HoldemPlayerProcessor;
+import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.HoldemActionHandlerBO;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
+import com.nt.model.res.Holdem.HoldemIncrActionVO;
+import com.nt.model.res.Holdem.HoldemPlayerResVO;
+import com.nt.model.res.Holdem.SimplePlayerCard;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.PokerHand;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.BooleanUtils;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Component
+@Slf4j
+public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
+
+
+    @Override
+    public boolean preHandler(HoldemActionHandlerBO handlerBO) {
+
+        if (!handlerBO.isCloseGame()) { //只有游戏要结束的时候才能触发保险
+            return false;
+        }
+
+        return IncrStatus.INIT.equalByCode(handlerBO.getGameBO().getIncrStatus());
+    }
+
+    @Override
+    public void handleAction(HoldemActionHandlerBO handlerBO) {
+        //未进行FOLD
+        List<HoldemGamePlayerRelationBO> unFoldPlayers = handlerBO.getRelationList().stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getPlayerBO().getFolded()))
+                .collect(Collectors.toList());
+        //所有ALL-IN用户
+        List<HoldemGamePlayerRelationBO> allinPlayers = handlerBO.getRelationList().stream()
+                .filter(playerRes -> BooleanUtils.toBoolean(playerRes.getPlayerBO().getHasAllIn()))
+                .collect(Collectors.toList());
+        // 仅剩下两人 && 至少一人ALL_IN
+        boolean p1 = allinPlayers.size() >= 1 && unFoldPlayers.size() == 2;
+        // 公牌必须已经展示3张或者4张
+        boolean p2 = handlerBO.getGameBO().getCommunityCards().size() < 5 && handlerBO.getGameBO().getCommunityCards().size() >= 3;
+
+        handlerBO.getGameBO().setIncrStatus(p1 && p2 ? IncrStatus.BUYING.getCode() : IncrStatus.NON.getCode());
+        if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
+            log.info("游戏已经达购买保险的条件，gameId={}", handlerBO.getGameDO().getId());
+            List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
+            HoldemIncrActionVO incrActionVO = this.buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
+            handlerBO.getWssVO().setIncrAct(incrActionVO);
+            //更新gameBO
+            handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
+            handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
+            handlerBO.getGameBO().setIncrAmount(incrActionVO.getIncrAmount());
+        }
+    }
+
+    @Override
+    public void afterHandler(HoldemActionHandlerBO handlerBO) {
+
+    }
+
+    public HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
+        List<HoldemPlayerResVO> unFoldPlayers = playerList.stream()
+                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
+                .collect(Collectors.toList());
+
+        HoldemIncrActionVO actionVO = new HoldemIncrActionVO();
+        //获取胜利者
+        HoldemPlayerResVO curWinner = this.selectWinner(unFoldPlayers, gameBO);
+        actionVO.setPlayerId(curWinner.getId());
+        actionVO.setSeatNo(curWinner.getSeatNo());
+        actionVO.setIncrStatus(IncrStatus.BUYING.getCode());
+        //所有未fold玩家持卡情况
+        List<SimplePlayerCard> playerCards = unFoldPlayers.stream().map(SimplePlayerCard::new).collect(Collectors.toList());
+        actionVO.setHandCards(playerCards);
+        actionVO.setCommCards(gameBO.getCommunityCards());
+
+        int slotsNum = 5 - gameBO.getCommunityCards().size();
+        //outs
+        Set<Card> outsSet = this.calculateOuts(gameBO, curWinner, slotsNum);
+        //倒序
+        List<Card> outs = new ArrayList<>(outsSet);
+        outs.sort(Comparator.reverseOrder());
+        actionVO.setOuts(outs);
+
+        List<HoldemPlayerResVO> otherPlayer = new ArrayList<>(playerList);
+        otherPlayer.removeAll(unFoldPlayers);
+
+        List<Card> otherCards4Out = new ArrayList<>();
+        List<Card> otherCards = new ArrayList<>();
+        for (HoldemPlayerResVO other : otherPlayer) {
+            for (Card holdCard : other.getHoldCards()) {
+                if (outs.contains(holdCard)) {
+                    otherCards4Out.add(holdCard);
+                } else {
+                    otherCards.add(holdCard);
+                }
+            }
+        }
+        otherCards4Out.sort(Comparator.reverseOrder());
+        otherCards.sort(Comparator.reverseOrder());
+        actionVO.setOtherCards(otherCards);
+        actionVO.setOtherCards4Out(otherCards4Out);
+        //设置赔率
+        actionVO.setOdds(BigDecimal.valueOf(gameBO.getDeck().size())
+                .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
+                .multiply(BigDecimal.valueOf(0.95))
+                .subtract(BigDecimal.ONE));
+        //整数返回，向上取整
+        actionVO.setIncrAmount(curWinner.getCurrentBet().divide(actionVO.getOdds(), 0, RoundingMode.UP));
+        return actionVO;
+    }
+
+    private Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, int cardNum) {
+        HandEvaluator evaluator = new HandEvaluator();
+        //当前最大的手牌
+        PokerHand curHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
+
+        Set<Card> outs = new HashSet<>();
+
+        if (cardNum == 1) {
+            for (int i = 0; i < gameBO.getDeck().size(); i++) {
+                List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+                tmpCards.add(gameBO.getDeck().get(i));
+                PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
+                if (tmpHand.compareTo(curHand) > 0) {
+                    outs.add(gameBO.getDeck().get(i));
+                }
+            }
+        }
+
+        if (cardNum == 2) {
+            for (int i = 0; i < gameBO.getDeck().size() - 1; i++) {
+                for (int j = i + 1; j < gameBO.getDeck().size(); j++) {
+                    List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+                    tmpCards.add(gameBO.getDeck().get(i));
+                    tmpCards.add(gameBO.getDeck().get(j));
+                    PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
+                    if (tmpHand.compareTo(curHand) > 0) {
+                        outs.add(gameBO.getDeck().get(i));
+                        outs.add(gameBO.getDeck().get(j));
+                    }
+                }
+            }
+        }
+        return outs;
+    }
+
+    private HoldemPlayerResVO selectWinner(List<HoldemPlayerResVO> players, HoldemGameBO gameBO) {
+        HandEvaluator evaluator = new HandEvaluator();
+        PokerHand maxHand = evaluator.evaluateHand(players.get(0).getHoldCards(), gameBO.getCommunityCards());
+        HoldemPlayerResVO winner = players.get(0);
+        for (HoldemPlayerResVO player : players) {
+            PokerHand curHand = evaluator.evaluateHand(player.getHoldCards(), gameBO.getCommunityCards());
+            if (maxHand.compareTo(curHand) < 0) {
+                maxHand = curHand;
+                winner = player;
+            }
+        }
+        return winner;
+    }
+
+
+}
