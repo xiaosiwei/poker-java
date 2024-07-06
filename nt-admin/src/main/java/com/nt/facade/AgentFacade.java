@@ -181,6 +181,10 @@ public class AgentFacade {
 
     public AdminWithdrawConfigResVO getWithdrawConfigDetail(Long adminUserId) {
         AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(adminUserId);
+        if (Objects.isNull(configDO)) {
+            return new AdminWithdrawConfigResVO();
+        }
+
         AdminWithdrawConfigResVO result = new AdminWithdrawConfigResVO();
         BeanUtils.copyProperties(configDO, result);
         return result;
@@ -209,6 +213,9 @@ public class AgentFacade {
 
     public AdminChargeConfigResVO getChargeConfigDetail(Long adminUserId) {
         AdminChargeConfigDO configDO = adminChargeConfigRepository.getOneByAdminUserId(adminUserId);
+        if (Objects.isNull(configDO)) {
+            return new AdminChargeConfigResVO();
+        }
         AdminChargeConfigResVO result = new AdminChargeConfigResVO();
         BeanUtils.copyProperties(configDO, result);
         return result;
