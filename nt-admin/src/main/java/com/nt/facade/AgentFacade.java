@@ -97,21 +97,21 @@ public class AgentFacade {
     }
 
 
-    public boolean updateAgentPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request){
+    public boolean updateAgentPassword(AdminTokenDTO tokenDTO, AdminUserUpdatePasswordRequestVO request) {
         AssertUtils.notNull(request.getOldPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notNull(request.getNewPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
-        if(Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT.getCode())){
-            AdminUserDO adminUserDO=adminUserRepository.getByUserName(tokenDTO.getUserName());
+        if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT.getCode())) {
+            AdminUserDO adminUserDO = adminUserRepository.getByUserName(tokenDTO.getUserName());
             AssertUtils.notNull(adminUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
-            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminUserDO.getSalt());
-            AssertUtils.equal(oldPassword,adminUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+            String oldPassword = PasswordEncryptor.hashPassword(request.getOldPassword(), adminUserDO.getSalt());
+            AssertUtils.equal(oldPassword, adminUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
 
             //覆盖旧盐值，修改密码
-            String salt=PasswordEncryptor.generateSalt();
+            String salt = PasswordEncryptor.generateSalt();
 
-            AdminUserQueryParam queryParam=new AdminUserQueryParam();
+            AdminUserQueryParam queryParam = new AdminUserQueryParam();
             queryParam.setId(request.getId());
             queryParam.setSalt(salt);
             queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
@@ -119,27 +119,27 @@ public class AgentFacade {
 
             return adminUserRepository.updateAdminUserPassword(queryParam);
         } else if (Objects.equals(tokenDTO.getUserType(), UserTypeEnum.AGENT_OPERATOR.getCode())) {
-            AdminSubUserDO adminSubUserDO=adminSubUserRepository.getByUserName(tokenDTO.getUserName());
+            AdminSubUserDO adminSubUserDO = adminSubUserRepository.getByUserName(tokenDTO.getUserName());
             AssertUtils.notNull(adminSubUserDO, IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
-            String oldPassword=PasswordEncryptor.hashPassword(request.getOldPassword(), adminSubUserDO.getSalt());
-            AssertUtils.equal(oldPassword,adminSubUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
+            String oldPassword = PasswordEncryptor.hashPassword(request.getOldPassword(), adminSubUserDO.getSalt());
+            AssertUtils.equal(oldPassword, adminSubUserDO.getLoginPassword(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Password error!");
 
             //覆盖旧盐值，修改密码
-            String salt=PasswordEncryptor.generateSalt();
-            AdminSubUserQueryParam queryParam=new AdminSubUserQueryParam();
+            String salt = PasswordEncryptor.generateSalt();
+            AdminSubUserQueryParam queryParam = new AdminSubUserQueryParam();
             queryParam.setId(request.getId());
             queryParam.setSalt(salt);
             queryParam.setLoginPassword(PasswordEncryptor.hashPassword(request.getNewPassword(), salt));
             queryParam.setUserType(UserTypeEnum.AGENT_OPERATOR.getCode());
             return adminSubUserRepository.updateAdminSubUserPassword(queryParam);
-        }
-        else return false;
+        } else return false;
     }
 
 
     /**
      * 更新或者插入
+     *
      * @param request
      * @return
      */
@@ -154,27 +154,29 @@ public class AgentFacade {
 
         AdminWithdrawConfigDO updateDO = new AdminWithdrawConfigDO();
         BeanUtils.copyProperties(request, updateDO);
+        updateDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
         updateDO.setVerifyUserName(AdminServletUtils.getUserLogin().getUserName());
 
-        AdminWithdrawConfigDO oldConfigDO = adminWithdrawConfigRepository.getOneByAdminUserId(request.getAdminUserId());
+        AdminWithdrawConfigDO oldConfigDO = adminWithdrawConfigRepository.getOneByAdminUserId(updateDO.getAdminUserId());
         if (Objects.nonNull(oldConfigDO)) {
             updateDO.setId(oldConfigDO.getId());
-        } else {
-            // 如果是插入，则要校验更多参数
-            if (BooleanUtils.toBoolean(request.getTrcEnable())) {
-                AssertUtils.notBlank(request.getTrcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            }
-            if (BooleanUtils.toBoolean(request.getErcEnable())) {
-                AssertUtils.notBlank(request.getErcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            }
-            AssertUtils.isTrue(Objects.nonNull(minAmountLimit) && Objects.nonNull(maxAmountLimit)
-                    && minAmountLimit.compareTo(maxAmountLimit) < 0, IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            AssertUtils.notNull(request.getDayTimesLimit(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            AssertUtils.notNull(request.getNoAuditAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            AssertUtils.notNull(request.getFeeTypeChangeThreshold(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            AssertUtils.notNull(request.getFeeFix(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
-            AssertUtils.notNull(request.getFeeRelative(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+            return adminWithdrawConfigRepository.updateById(updateDO);
         }
+
+        // 如果是插入，则要校验更多参数
+        if (BooleanUtils.toBoolean(request.getTrcEnable())) {
+            AssertUtils.notBlank(request.getTrcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        }
+        if (BooleanUtils.toBoolean(request.getErcEnable())) {
+            AssertUtils.notBlank(request.getErcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        }
+        AssertUtils.isTrue(Objects.nonNull(minAmountLimit) && Objects.nonNull(maxAmountLimit)
+                && minAmountLimit.compareTo(maxAmountLimit) < 0, IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getDayTimesLimit(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getNoAuditAmount(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getFeeTypeChangeThreshold(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getFeeFix(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        AssertUtils.notNull(request.getFeeRelative(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
 
         return adminWithdrawConfigRepository.saveOrUpdate(updateDO);
     }
@@ -191,6 +193,7 @@ public class AgentFacade {
     }
 
     public Boolean updateChargeConfig(AdminChargeConfigRequestVO request) {
+        Long adminUserId = AdminServletUtils.getUserLogin().getAdminUserId();
         // 最小最大金额校验
         BigDecimal minAmountLimit = request.getMinAmountLimit();
         BigDecimal maxAmountLimit = request.getMaxAmountLimit();
@@ -201,14 +204,16 @@ public class AgentFacade {
 
         AdminChargeConfigDO updateDO = new AdminChargeConfigDO();
         BeanUtils.copyProperties(request, updateDO);
+        updateDO.setAdminUserId(adminUserId);
         updateDO.setVerifyUserName(AdminServletUtils.getUserLogin().getUserName());
 
-        AdminChargeConfigDO oldConfigDO = adminChargeConfigRepository.getOneByAdminUserId(request.getAdminUserId());
+        AdminChargeConfigDO oldConfigDO = adminChargeConfigRepository.getOneByAdminUserId(adminUserId);
         if (Objects.nonNull(oldConfigDO)) {
             updateDO.setId(oldConfigDO.getId());
+            return adminChargeConfigRepository.updateById(updateDO);
         }
 
-        return adminChargeConfigRepository.saveOrUpdate(updateDO);
+        return adminChargeConfigRepository.save(updateDO);
     }
 
     public AdminChargeConfigResVO getChargeConfigDetail(Long adminUserId) {
@@ -353,6 +358,7 @@ public class AgentFacade {
 
     /**
      * 没有就保存，有就更新
+     *
      * @param userLogin
      * @param request
      * @return
