@@ -4,12 +4,9 @@ import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
-import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
-import com.nt.components.game.handler.ActionHandlerFactory;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.ActionHandlerBO;
-import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
@@ -31,7 +28,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -58,9 +54,6 @@ public class HoldemTableProcessor implements ITableProcessor {
 
     @Resource
     private HoldemPlayerReadyCache playerReadyCache;
-
-    @Resource
-    private ActionHandlerFactory actionHandlerFactory;
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
@@ -89,6 +82,8 @@ public class HoldemTableProcessor implements ITableProcessor {
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
         wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
+
+
     }
 
 

@@ -1,5 +1,6 @@
-package com.nt.components.game.handler.impl.action;
+package com.nt.components.game.handler.impl.pre;
 
+import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ public class HoldemPreActionHandler extends HoldemActionHandler {
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
-        super.bet(handlerBO);
+        super.handleAction(handlerBO);
     }
 
     @Override

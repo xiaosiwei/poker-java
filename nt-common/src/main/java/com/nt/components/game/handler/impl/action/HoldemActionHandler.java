@@ -11,6 +11,7 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.facade.DividendFacade;
 import com.nt.facade.WssFacade;
+import com.nt.helper.PlayerActionHelper;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.model.bo.game.GameSettlementBO;
@@ -72,6 +73,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Resource
     private DividendFacade dividendFacade;
+
+    @Resource
+    private PlayerActionHelper playerActionHelper;
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
@@ -162,16 +166,22 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //更新下一个位置
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
 
+        HoldemPlayerAction curAction = handlerBO.getRunningData().getPlayerAction();
         //当前动作消息
-        if (null != handlerBO.getRunningData().getPlayerAction()) {
+        if (null != curAction && !curAction.isPreAct()) {
             handlerBO.getRunningData().getWssVO().setGameAct(this.buildHoldemWssGameActionMsgVO(handlerBO));
         }
         //下个动作消息
         if (nextSeatNo != -1) {
-            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
-            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
-            nextActionVO.setExpireMills(expireMills);
-            handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
+            if (null != curAction && (!curAction.isPreAct() || HoldemPlayerAction.BET_BIG_BLIND.equals(curAction))) {
+                HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
+                long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
+                nextActionVO.setExpireMills(expireMills);
+                handlerBO.setNextAct(nextActionVO);
+                if (!HoldemPlayerAction.BET_BIG_BLIND.equals(curAction)) {
+                    handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
+                }
+            }
         }
         //删除超时缓存
         actionExpireCache.remove(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId());
@@ -226,6 +236,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     private void fold(HoldemActionHandlerBO handlerBO) {
         handlerBO.getPlayerBO().setFolded(1);
         handlerBO.getRelationBO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
+        //创建action
+        handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
+                handlerBO.getTableDO(), BigDecimal.ZERO, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }
 
     protected void bet(HoldemActionHandlerBO handlerBO) {
@@ -240,7 +253,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //加注需要更新当前加注的金额
         if (HoldemPlayerAction.RAISE.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getGameBO().setCurrentRaise(amount);
-
         }
         //玩家当前注额
         handlerBO.getPlayerBO().setCurrentBet(handlerBO.getPlayerBO().getCurrentBet().add(amount));
@@ -255,6 +267,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             //已经更改过下一轮座位，
             handlerBO.getRunningData().setChangeNextRoundStart(true);
         }
+        //创建action
+        handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
+                handlerBO.getTableDO(), amount, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }
 
     private BigDecimal calAmount(HoldemActionHandlerBO handlerBO) {

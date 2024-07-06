@@ -41,7 +41,7 @@ public class PlayerActionHelper {
     }
 
     public PlayerActionDO buildAction(GameDO gameDO, PlayerDO playerDO, TableDO tableDO, BigDecimal opAmount,
-                            TableAction tableAction, Integer playerAction){
+                                      TableAction tableAction, Integer playerAction) {
         // 新增相应action
         PlayerActionDO playerActionDO = new PlayerActionDO();
         playerActionDO.setAdminUserId(playerDO.getAdminUserId());
