@@ -158,7 +158,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
         gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
         gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
-        gameBO.setCurSeatNo(gameBO.getSmallBlindPosition());
+        gameBO.setCurSeatNo(gameBO.getGunPosition());
         gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位置
         return gameBO;
     }
