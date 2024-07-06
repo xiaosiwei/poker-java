@@ -46,15 +46,13 @@ public class GamePlayerRelationDO extends BaseDO {
     @ApiModelProperty("房间类型")
     private Integer roomType;
 
-    public GamePlayerRelationDO(TableDO tableDO, PlayerDO playerDO, GameDO gameDO, HoldemGameBO gameBO) {
+    public GamePlayerRelationDO(TableDO tableDO, PlayerDO playerDO, HoldemGameBO gameBO) {
         this.setAdminUserId(playerDO.getAdminUserId());
         this.playerId = playerDO.getId();
         this.roomType = tableDO.getRoomType();
         this.userId = playerDO.getUserId();
-        this.tableId = gameDO.getTableId();
-        this.gameId = gameDO.getId();
-        this.walletType = gameDO.getWalletType();
-        this.gameStatus = gameDO.getStatus();
+        this.tableId = tableDO.getId();
+        this.walletType = tableDO.getWalletType();
         this.bizPlayerStatus = BizPlayerStatus.GAMING.getCode();
         HoldemGamePlayerBO playerBO = new HoldemGamePlayerBO();
         playerBO.setSeatNo(playerDO.getSeatNo());

@@ -1,9 +1,10 @@
-package com.nt.components.game.handler.impl;
+package com.nt.components.game.handler.impl.action;
 
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
@@ -16,7 +17,6 @@ import java.util.List;
 @Slf4j
 public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO> {
 
-
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
 
@@ -27,7 +27,7 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
 
         List<HoldemGamePlayerRelationBO> activeList = handlerBO.activityRelationList();
 
-        if (handlerBO.getPlayerAction().isFinalAct()) {
+        if (handlerBO.getRunningData().getPlayerAction().isFinalAct()) {
             // all in 或者 fold 如果还剩下一个玩家则需要判断是否需要结束游戏
             if (activeList.size() == 1) { //仅剩余一个玩家
                 HoldemGamePlayerRelationBO activePlayer = activeList.get(0);
@@ -53,7 +53,7 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
         }
 
         //没有加注 && 已经达到翻转条件 && 已经处于河牌阶段
-        if (!handlerBO.getChangeNextRoundStart()
+        if (!handlerBO.getRunningData().getChangeNextRoundStart()
                 && handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getGameBO().getNextRoundStartSeatNo())
                 && HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             log.info("结束游戏 -> 河牌阶段完成一轮，结束游戏, gameId={}", handlerBO.getGameDO().getId());
@@ -67,20 +67,22 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
     public void handleAction(HoldemActionHandlerBO handlerBO) {
         log.info("游戏已经达到关闭的条件，gameId={}", handlerBO.getGameDO().getId());
         //告诉后续连续，需要关闭游戏
-        handlerBO.setCloseGame(true);
+        handlerBO.getRunningData().setCloseGame(true);
     }
 
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
-        while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
-            HoldemNextStageHandler.toNextStage(handlerBO);
-            log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}",
-                    handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
+        if (!IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) { //如果正在购买保险，不能结束游戏
+            while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
+                HoldemNextStageHandler.toNextStage(handlerBO);
+                log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}",
+                        handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
+            }
+            handlerBO.getGameDO().setStatus(GameStatus.CLOSE.getCode());
+            handlerBO.getTableDO().setStatus(TableStatus.OPEN.getCode());
+            handlerBO.getPlayerList().forEach(player -> player.setStatus(PlayerStatus.SIT_DOWN.getCode()));
+            handlerBO.getRelationList().forEach(relation -> relation.setGameStatus(GameStatus.CLOSE.getCode()));
         }
-        handlerBO.getGameDO().setStatus(GameStatus.CLOSE.getCode());
-        handlerBO.getTableDO().setStatus(TableStatus.OPEN.getCode());
-        handlerBO.getPlayerList().forEach(player -> player.setStatus(PlayerStatus.SIT_DOWN.getCode()));
-        handlerBO.getRelationList().forEach(relation -> relation.setGameStatus(GameStatus.CLOSE.getCode()));
     }
 
 }

@@ -1,6 +1,8 @@
-package com.nt.components.game.handler.impl;
+package com.nt.components.game.handler.impl.action;
 
+import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.Card;
@@ -12,10 +14,12 @@ import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.PokerHand;
+import com.nt.utils.SpringContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -25,14 +29,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
+    @Resource
+    private ActionExpireCache actionExpireCache;
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
-
-        if (!handlerBO.isCloseGame()) { //只有游戏要结束的时候才能触发保险
-            return false;
-        }
-
+        SpringContext.getBean(HoldemCloseGameHandler.class).preHandler(handlerBO);
         return IncrStatus.INIT.equalByCode(handlerBO.getGameBO().getIncrStatus());
     }
 
@@ -56,7 +58,10 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             log.info("游戏已经达购买保险的条件，gameId={}", handlerBO.getGameDO().getId());
             List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
             HoldemIncrActionVO incrActionVO = this.buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
-            handlerBO.getWssVO().setIncrAct(incrActionVO);
+            //设置超时时间
+            long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());
+            incrActionVO.setExpireMills(expireMills);
+            handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
             //更新gameBO
             handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
             handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());

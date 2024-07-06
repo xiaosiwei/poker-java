@@ -1,13 +1,15 @@
 package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
-import com.nt.common.enums.game.holdem.PlayerExpireAction;
+import com.nt.components.game.handler.ActionHandlerFactory;
 import com.nt.facade.WssFacade;
+import com.nt.model.bo.game.ActionHandlerBO;
+import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
@@ -19,17 +21,17 @@ import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
+import com.nt.service.GamingDataService;
 import com.nt.utils.BeehiveUtils;
 import com.nt.utils.JacksonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,8 +47,9 @@ public class HoldemTableProcessor implements ITableProcessor {
     private HoldemTableRuleProcessor tableRuleProcessor;
     @Resource
     private HoldemGameProcessor gameProcessor;
+
     @Resource
-    private HoldemPlayerProcessor playerProcessor;
+    private GamingDataService gamingDataService;
     @Resource
     private WssFacade wssFacade;
     @Resource
@@ -56,10 +59,9 @@ public class HoldemTableProcessor implements ITableProcessor {
     private HoldemPlayerReadyCache playerReadyCache;
 
     @Resource
-    private ActionExpireCache actionExpireCache;
+    private ActionHandlerFactory actionHandlerFactory;
 
     @Override
-    @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
         // 判断桌上有两人以上处理准备状态
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
@@ -78,16 +80,50 @@ public class HoldemTableProcessor implements ITableProcessor {
             log.warn("Game Start -> 当前桌子玩家不足，无法开局:{}", JSON.toJSONString(tableDO));
             return;
         }
-        HoldemWssMsgVO msgVO = gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
+        GameDO gameDO = gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
+
+        ActionHandlerBO actionHandlerBO = gamingDataService.getByGameId(gameDO.getId());
+
+        // 前注
+        if (BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
+            for (PlayerDO playerDO : actionHandlerBO.getPlayerList()) {
+                HoldemActionHandlerBO holdemActionHandlerBO = gamingDataService.getHoldemByGameId(gameDO.getId(), playerDO.getId());
+                holdemActionHandlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.ANTE);
+                actionHandlerFactory.getHoldemActionHandler().doHandler(holdemActionHandlerBO);
+            }
+        }
+
+        HoldemGameBO gameBO = JSON.parseObject(actionHandlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
+
+        for (PlayerDO playerDO : actionHandlerBO.getPlayerList()) {
+            if (gameBO.getSmallBlindPosition().equals(playerDO.getSeatNo())) {
+                HoldemActionHandlerBO holdemActionHandlerBO = gamingDataService.getHoldemByGameId(gameDO.getId(), playerDO.getId());
+                holdemActionHandlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.BET_SMALL_BLIND);
+                actionHandlerFactory.getHoldemActionHandler().doHandler(holdemActionHandlerBO);
+                break;
+            }
+        }
+
+        for (PlayerDO playerDO : actionHandlerBO.getPlayerList()) {
+            if (gameBO.getBigBlindPosition().equals(playerDO.getSeatNo())) {
+                HoldemActionHandlerBO holdemActionHandlerBO = gamingDataService.getHoldemByGameId(gameDO.getId(), playerDO.getId());
+                holdemActionHandlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.BET_SMALL_BLIND);
+                actionHandlerFactory.getHoldemActionHandler().doHandler(holdemActionHandlerBO);
+                break;
+            }
+        }
         //删除就绪缓存
         playerReadyCache.remove(tableDO.getId().toString());
-        if (null != msgVO) {
-            wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
-        }
+        //发送游戏开始消息
+        HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
+        msgVO.setStartGame(true);
+        wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
     }
+
 
     public HoldemTableInfoResVO buildTableRes(Long tableId) {
         HoldemTableInfoResVO result = new HoldemTableInfoResVO();
+
         TableDO tableDO = tableRepository.getById(tableId);
         BeanUtils.copyProperties(tableDO, result);
         //设置消息序列号
@@ -100,54 +136,36 @@ public class HoldemTableProcessor implements ITableProcessor {
 
         result.setTableRuleResVO(tableRuleProcessor.buildTableRuleRes(tableDO));
 
-        GameDO gameDO = gameRepository.getById(tableDO.getGameId());
+        GameDO gameDO = gameRepository.getLastByTableId(tableDO.getId());
 
-        List<Long> gamePlayerIds = new ArrayList<>();
+        if (GameStatus.RUNNING.equalByCode(gameDO.getStatus())) {
 
-        if (GameStatus.RUNNING.equalByCode(gameDO.getStatus())) { //游戏中才会返回游戏数据
-            result.setGameResVO(gameProcessor.buildGameRes(gameDO));
-            HoldemGameBO gameBO = JSON.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+            ActionHandlerBO handlerBO = gamingDataService.getByGameId(gameDO.getId());
 
-            List<HoldemPlayerResVO> allPlayerResList = playerProcessor.listPlayerResByGameId(gameDO.getId());
-            //活跃用户为：未进行FOLD & 未ALL-IN
-            List<HoldemPlayerResVO> activePlayers = allPlayerResList.stream()
-                    .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
-                    .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getHasAllIn()))
-                    .collect(Collectors.toList());
-            if (null != gameBO.getCurSeatNo() && !gameBO.getCurSeatNo().equals(-1)) {
-                HoldemNextActionVO curActionVO = gameProcessor.buildHoldemNextActionVO(gameBO, activePlayers, gameBO.getCurSeatNo());
-                curActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.FOLD, gameDO.getId(), gameBO.getIncrPlayerId()));
-                result.setCurAction(curActionVO);
-            }
-            if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
-                HoldemIncrActionVO incrActionVO = gameProcessor.buildHoldemIncrActionVO(gameBO, allPlayerResList);
-                incrActionVO.setExpireMills(actionExpireCache.getExpireMills(PlayerExpireAction.NO_INCR, gameDO.getId(), gameBO.getIncrPlayerId()));
-                result.setIncrAction(incrActionVO);
+            result.setGameResVO(gameProcessor.buildGameRes(handlerBO.getGameDO()));
+
+            List<PlayerDO> noGamingList = playerRepository.listByTableIdAndStatusList(tableId,
+                    Arrays.asList(PlayerStatus.VIEW.getCode(), PlayerStatus.SIT_DOWN.getCode()));
+
+            if (CollectionUtils.isNotEmpty(noGamingList)) {
+                List<HoldemPlayerResVO> otherPlayers = HoldemPlayerProcessor.buildHoldemPlayerResVO(noGamingList);
+                //观战玩家
+                result.setViewPlayers(otherPlayers.stream().filter(
+                        o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
+                //添加坐下玩家
+                result.getPlayers().addAll(otherPlayers.stream().filter(
+                        o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus())).collect(Collectors.toList()));
             }
 
-            result.setPlayers(allPlayerResList);
-            gamePlayerIds.addAll(allPlayerResList.stream().map(HoldemPlayerResVO::getId).collect(Collectors.toList()));
-        }
+            if (null != handlerBO.getNextAct()) {
+                HoldemGameBO gameBO = JSON.parseObject(handlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
+                if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
+                    result.setIncrAction((HoldemIncrActionVO) handlerBO.getNextAct());
+                } else {
+                    result.setCurAction((HoldemNextActionVO) handlerBO.getNextAct());
+                }
+            }
 
-
-        List<PlayerDO> allPlayerList = playerRepository.listAllByTableId(tableId);
-
-        if (CollectionUtils.isNotEmpty(allPlayerList)) {
-            allPlayerList = allPlayerList.stream().filter(ply -> !gamePlayerIds.contains(ply.getId())).collect(Collectors.toList());
-        }
-
-        List<PlayerDO> noGamePlayerList = allPlayerList;
-
-        if (CollectionUtils.isNotEmpty(noGamePlayerList)) {
-            //观战玩家
-            result.setViewPlayers(noGamePlayerList.stream().filter(
-                            o -> PlayerStatus.VIEW.equalByCode(o.getStatus()))
-                    .map(play -> new HoldemPlayerResVO(play, null)).collect(Collectors.toList()));
-            //添加坐下玩家
-            result.getPlayers().addAll(noGamePlayerList.stream().filter(
-                            o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus()))
-                    .map(play -> new HoldemPlayerResVO(play, null))
-                    .collect(Collectors.toList()));
         }
         return result;
     }

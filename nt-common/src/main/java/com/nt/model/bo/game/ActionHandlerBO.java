@@ -1,14 +1,11 @@
 package com.nt.model.bo.game;
 
-import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
 import com.nt.model.res.BaseActionVO;
-import com.nt.model.res.Holdem.HoldemGameStageVO;
-import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.repository.game.domain.*;
 import lombok.Data;
 
-import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,5 +24,12 @@ public class ActionHandlerBO {
     private List<HoldemGamePlayerRelationBO> relationList;
 
     private List<PlayerDO> playerList;
+
+
+    // ------ 这两个待写入数据
+
+    private BaseActionVO nextAct;
+
+    private List<PlayerActionDO> actionList = new ArrayList<>();
 
 }

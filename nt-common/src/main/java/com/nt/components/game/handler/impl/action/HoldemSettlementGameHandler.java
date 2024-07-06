@@ -1,9 +1,8 @@
-package com.nt.components.game.handler.impl;
+package com.nt.components.game.handler.impl.action;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.BizPlayerStatus;
-import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
@@ -33,7 +32,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
-        return handlerBO.isCloseGame();
+        return handlerBO.getRunningData().isCloseGame();
     }
 
     @Override
@@ -41,7 +40,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         log.info("游戏结算, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
-        handlerBO.getWssVO().setSettlementBO(settlementBO);
+        handlerBO.getRunningData().getWssVO().setSettlementBO(settlementBO);
 
         Map<Long, PlayerDO> playerMap = handlerBO.getPlayerList().stream()
                 .collect(Collectors.toMap(PlayerDO::getId, player -> player));
@@ -69,7 +68,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
             msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, relation.getPlayerBO()));
         });
 
-        handlerBO.getWssVO().setWinAct(msgVO);
+        handlerBO.getRunningData().getWssVO().setWinAct(msgVO);
     }
 
     @Override

@@ -22,6 +22,11 @@ public interface PlayerRepository extends IService<PlayerDO> {
 
     List<PlayerDO> listAllByTableId(Long tableId);
 
+    List<PlayerDO> listByTableIdAndStatus(Long tableId, Integer status);
+
+    List<PlayerDO> listByTableIdAndStatusList(Long tableId, List<Integer> status);
+
+
     long countByStatus(Long tableId, Integer status);
 
     void updateStatus(List<Long> ids, Integer status);

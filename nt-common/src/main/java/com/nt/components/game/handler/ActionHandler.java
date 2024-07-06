@@ -1,9 +1,11 @@
 package com.nt.components.game.handler;
 
 import com.nt.model.bo.game.ActionHandlerBO;
+import com.nt.service.GamingDataService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 
+import javax.annotation.Resource;
 import java.util.List;
 
 /**
@@ -13,19 +15,25 @@ import java.util.List;
 @Slf4j
 public abstract class ActionHandler<T extends ActionHandlerBO> {
 
+    @Resource
+    protected GamingDataService gamingDataService;
+
     private ActionHandler<T> nextHandler;
 
-    public ActionHandler<T> setNext(ActionHandler<T> nextHandler) {
+    public ActionHandler<T> nextHandler(ActionHandler<T> nextHandler) {
         this.nextHandler = nextHandler;
         return nextHandler;
     }
 
     public void doHandler(T handlerBO){
-
+        long start = System.currentTimeMillis();
         boolean ht = this.preHandler(handlerBO);
+        log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "preHandler", System.currentTimeMillis() - start);
 
         if (ht) {
+            long begin = System.currentTimeMillis();
             this.handleAction(handlerBO);
+            log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "handleAction", System.currentTimeMillis() - begin);
         }
 
         if (this.nextHandler != null) {
@@ -33,7 +41,9 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
         }
 
         if (ht) {
+            long begin = System.currentTimeMillis();
             this.afterHandler(handlerBO);
+            log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "afterHandler", System.currentTimeMillis() - begin);
         }
 
     }

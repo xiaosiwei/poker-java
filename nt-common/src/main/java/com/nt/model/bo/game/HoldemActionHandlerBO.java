@@ -37,23 +37,18 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
     //需要从 relationBO 里面序列化出来
     private HoldemGamePlayerBO playerBO;
 
-    private HoldemPlayerAction playerAction;
+    //运行时产生的数据，无需进行存储
+    private  HoldemActionRuntimeBO runningData;
 
-    private BigDecimal amount;
-
-    private BaseActionVO nextActionVO;
-
-    //初始化为新对象
-    private HoldemGameStageVO wssVO;
-
-    //是否修改座位号
-    private Boolean changeNextRoundStart;
-
-    //是否结束游戏
-    private boolean closeGame;
-
-    //是否需要购买保险
-    private boolean needIncr;
+    public void clearBiz(){
+        this.tableBO = null;
+        this.tableRuleBO = null;
+        this.gameBO = null;
+        this.playerDO = null;
+        this.relationBO = null;
+        this.playerBO = null;
+        this.runningData = null;
+    }
 
 
     public List<HoldemGamePlayerRelationBO> activityRelationList(){

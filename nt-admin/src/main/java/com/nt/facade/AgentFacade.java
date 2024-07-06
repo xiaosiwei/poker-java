@@ -289,7 +289,6 @@ public class AgentFacade {
 
         // 默认为0，后面代码自增
         tableDO.setGameRound(0);
-        tableDO.setGameId(null);
         tableDO.setIsSelfDefinition(0);
         tableDO.setPassword(null);
         tableDO.setOwnerUserId(null);

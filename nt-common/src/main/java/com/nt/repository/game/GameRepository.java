@@ -17,4 +17,7 @@ public interface GameRepository extends IService<GameDO> {
     Long countByTime(Long adminUserId, WalletTypeEnum walletType, LocalDateTime start, LocalDateTime end);
 
     IPage<GameDO> pageByParam(GameQueryParam param, Integer page, Integer pageSize);
+
+    GameDO getLastByTableId(Long tableId);
+
 }

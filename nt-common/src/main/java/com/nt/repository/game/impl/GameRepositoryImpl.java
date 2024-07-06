@@ -51,6 +51,15 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
         return page(pageParam, wrapper);
     }
 
+    @Override
+    public GameDO getLastByTableId(Long tableId) {
+        LambdaQueryWrapper<GameDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(GameDO::getTableId, tableId);
+        wrapper.orderByDesc(GameDO::getId);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
     private LambdaQueryWrapper<GameDO> buildWrapperByParam(GameQueryParam param) {
         LambdaQueryWrapper<GameDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Objects.nonNull(param.getStatus()), GameDO::getStatus, param.getStatus());

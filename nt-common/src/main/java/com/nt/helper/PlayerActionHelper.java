@@ -37,6 +37,11 @@ public class PlayerActionHelper {
     @Transactional(rollbackFor = Throwable.class)
     public void createPlayerAction(GameDO gameDO, PlayerDO playerDO, TableDO tableDO, BigDecimal opAmount,
                                    TableAction tableAction, Integer playerAction) {
+        playerActionRepository.save(buildAction(gameDO, playerDO, tableDO, opAmount, tableAction, playerAction));
+    }
+
+    public PlayerActionDO buildAction(GameDO gameDO, PlayerDO playerDO, TableDO tableDO, BigDecimal opAmount,
+                            TableAction tableAction, Integer playerAction){
         // 新增相应action
         PlayerActionDO playerActionDO = new PlayerActionDO();
         playerActionDO.setAdminUserId(playerDO.getAdminUserId());
@@ -67,6 +72,6 @@ public class PlayerActionHelper {
             }
             playerActionDO.setBizValue(processor.createPlayerActionBO(playerDO, gameDO, playerAction, opAmount));
         }
-        playerActionRepository.save(playerActionDO);
+        return playerActionDO;
     }
 }
