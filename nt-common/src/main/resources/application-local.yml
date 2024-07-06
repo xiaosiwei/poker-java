@@ -11,7 +11,7 @@ spring:
     validation-query: select 1
   redis:
     open: true
-    database: 2
+    database: 1
     host: 156.236.74.64
     port: 6666
     password: Woshini@88

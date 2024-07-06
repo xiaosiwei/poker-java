@@ -67,7 +67,6 @@ public class TableHelper {
 //        tableProcessor.notifyTableAll(tableDO);
 //    }
 
-    @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
         tableProcessor.startGame(tableDO, readyDTO);

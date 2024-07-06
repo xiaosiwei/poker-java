@@ -6,9 +6,13 @@ import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.components.game.handler.impl.action.HoldemPreActionHandler;
+import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.res.Holdem.HoldemGameResVO;
 import com.nt.model.res.Holdem.HoldemTableRuleResVO;
@@ -26,7 +30,6 @@ import com.nt.utils.JacksonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -48,10 +51,10 @@ public class HoldemGameProcessor implements IGameProcessor {
     private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     @Resource
-    private TransactionTemplate transactionTemplate;
+    private GamingDataService gamingDataService;
 
     @Resource
-    private GamingDataService gamingDataService;
+    private HoldemPreActionHandler holdemPreActionHandler;
 
 
     private HoldemGameResVO getLastGameResVO(Long tableId) {
@@ -69,46 +72,69 @@ public class HoldemGameProcessor implements IGameProcessor {
     }
 
     @Override
-    public GameDO startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
-
-
+    public void startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
         HoldemGameResVO lastGame = getLastGameResVO(tableDO.getId());// 上一场游戏信息
         HoldemGameBO gameBO = initGameBO(lastGame, playerList);
+        //更新桌子状态
+        TableDO update = new TableDO();
+        update.setId(tableDO.getId());
+        update.setStatus(TableStatus.RUNNING.getCode());
+        update.setGameRound(tableDO.getGameRound() + 1);
+        tableRepository.updateById(update);
+        //创建游戏
+        GameDO newGame = new GameDO();
+        newGame.setAdminUserId(tableDO.getAdminUserId());
+        newGame.setTableId(tableDO.getId());
+        newGame.setWalletType(tableDO.getWalletType());
+        newGame.setStatus(GameStatus.RUNNING.getCode());
+        newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
+        //更新玩家都为游戏中
+        //所有玩家状态更新为游戏中
+        playerRepository.updateStatus(playerList.stream().map(PlayerDO::getId).collect(Collectors.toList()), PlayerStatus.ONLINE.getCode());
+        //创建游戏-玩家关系(这里会弹出gameBO的牌)
+        List<GamePlayerRelationDO> relationList = playerList.stream()
+                .map(player -> new GamePlayerRelationDO(tableDO, player, gameBO))
+                .collect(Collectors.toList());
+        newGame.setBizValue(JSON.toJSONString(gameBO));
+        gameRepository.save(newGame);
 
-        GameDO gameDO = transactionTemplate.execute(status -> {
-            //更新桌子状态
-            TableDO update = new TableDO();
-            update.setId(tableDO.getId());
-            update.setStatus(TableStatus.RUNNING.getCode());
-            update.setGameRound(tableDO.getGameRound() + 1);
-            tableRepository.updateById(update);
-            //创建游戏
-            GameDO newGame = new GameDO();
-            newGame.setAdminUserId(tableDO.getAdminUserId());
-            newGame.setTableId(tableDO.getId());
-            newGame.setWalletType(tableDO.getWalletType());
-            newGame.setStatus(GameStatus.RUNNING.getCode());
-            newGame.setBizValue(JacksonUtils.toJsonString(gameBO));
-            //更新玩家都为游戏中
-            //所有玩家状态更新为游戏中
-            playerRepository.updateStatus(playerList.stream().map(PlayerDO::getId).collect(Collectors.toList()), PlayerStatus.ONLINE.getCode());
-            //创建游戏-玩家关系(这里会弹出gameBO的牌)
-            List<GamePlayerRelationDO> relationList = playerList.stream()
-                    .map(player -> new GamePlayerRelationDO(tableDO, player, gameBO))
-                    .collect(Collectors.toList());
-            newGame.setBizValue(JSON.toJSONString(gameBO));
-            gameRepository.save(newGame);
-
-            for (GamePlayerRelationDO relationDO : relationList) {
-                relationDO.setGameId(newGame.getId());
-                relationDO.setGameStatus(newGame.getStatus());
+        for (GamePlayerRelationDO relationDO : relationList) {
+            relationDO.setGameId(newGame.getId());
+            relationDO.setGameStatus(newGame.getStatus());
+        }
+        //更新玩家-游戏关系
+        gamePlayerRelationRepository.saveBatch(relationList);
+        //前注、小盲，大盲
+        HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(newGame.getId(), null);
+        // 前注
+        if (null != tableRuleResVO.getAnte() && BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
+            for (PlayerDO playerDO : handlerBO.getPlayerList()) {
+                //初始化当前会员数据
+                handlerBO.initCurPlayData(playerDO.getId());
+                handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.ANTE);
+                holdemPreActionHandler.doHandler(handlerBO);
             }
-            //更新玩家-游戏关系
-            gamePlayerRelationRepository.saveBatch(relationList);
-            return newGame;
-        });
-        gamingDataService.initCache(gameDO.getId());
-        return gameDO;
+        }
+        // 小盲
+        for (PlayerDO playerDO : handlerBO.getPlayerList()) {
+            if (gameBO.getSmallBlindPosition().equals(playerDO.getSeatNo())) {
+                //初始化当前会员数据
+                handlerBO.initCurPlayData(playerDO.getId());
+                handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.BET_SMALL_BLIND);
+                holdemPreActionHandler.doHandler(handlerBO);
+                break;
+            }
+        }
+        // 大盲
+        for (PlayerDO playerDO : handlerBO.getPlayerList()) {
+            if (gameBO.getBigBlindPosition().equals(playerDO.getSeatNo())) {
+                //初始化当前会员数据
+                handlerBO.initCurPlayData(playerDO.getId());
+                handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.BET_BIG_BLIND);
+                holdemPreActionHandler.doHandler(handlerBO);
+                break;
+            }
+        }
     }
 
     /**
@@ -128,7 +154,6 @@ public class HoldemGameProcessor implements IGameProcessor {
         if (null != lastGame) {
             gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, lastGame.getDealerPosition()));
         }
-
         // 如果上一场游戏不为空，则重新调整庄家位置
         gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
         gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));

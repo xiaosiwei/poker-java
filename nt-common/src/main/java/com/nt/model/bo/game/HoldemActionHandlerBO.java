@@ -1,5 +1,6 @@
 package com.nt.model.bo.game;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.model.bo.game.holdem.*;
@@ -55,6 +56,16 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
         return this.getRelationList().stream()
                 .filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
                 .collect(Collectors.toList());
+    }
+
+    public void initCurPlayData(Long playerId){
+        this.playerDO = this.getPlayerList().stream().filter(play -> play.getId().equals(playerId))
+                .findFirst().orElse(null);
+        this.relationBO = this.getRelationList().stream().filter(rela -> rela.getPlayerId().equals(playerId))
+                .findFirst().orElse(null);
+        if (null != relationBO) {
+            this.playerBO = JSON.parseObject(this.relationBO.getBizValue(), HoldemGamePlayerBO.class);
+        }
     }
 
 }

@@ -143,6 +143,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             case FOLD:
                 this.fold(handlerBO);
                 break;
+            case ANTE:
+            case BET_BIG_BLIND:
+            case BET_SMALL_BLIND:
             case CALL:
             case RAISE:
             case ALL_IN:
@@ -225,7 +228,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         handlerBO.getRelationBO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
     }
 
-    private void bet(HoldemActionHandlerBO handlerBO) {
+    protected void bet(HoldemActionHandlerBO handlerBO) {
 
         BigDecimal amount = this.calAmount(handlerBO);
 
