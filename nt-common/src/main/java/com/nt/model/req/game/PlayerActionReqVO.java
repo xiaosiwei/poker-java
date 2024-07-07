@@ -14,9 +14,6 @@ import java.math.BigDecimal;
 @ApiModel(value = "PlayerActionReqVO", description = "用户行为请求实体")
 public class PlayerActionReqVO {
 
-    @ApiModelProperty("桌子ID")
-    private Long tableId;
-
     @ApiModelProperty("游戏ID")
     private Long gameId;
 
