@@ -40,7 +40,7 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
                         handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
             }
             handlerBO.getGameDO().setStatus(GameStatus.CLOSE.getCode());
-            handlerBO.getTableDO().setStatus(TableStatus.CLOSE.getCode());
+            handlerBO.getTableDO().setStatus(TableStatus.OPEN.getCode());
             handlerBO.getPlayerList().forEach(player -> player.setStatus(PlayerStatus.SIT_DOWN.getCode()));
             handlerBO.getRelationList().forEach(relation -> relation.setGameStatus(GameStatus.CLOSE.getCode()));
         }
@@ -58,10 +58,11 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
             // all in 或者 fold 如果还剩下一个玩家则需要判断是否需要结束游戏
             if (activeList.size() == 1) { //仅剩余一个玩家
                 GamePlayerRelationDO activePlayer = activeList.get(0);
-                log.info("结束游戏 -> 除当前用户外，仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", handlerBO.getGameDO().getId(), activePlayer.getId());
                 HoldemGamePlayerBO playerBO = JSON.parseObject(activePlayer.getBizValue(), HoldemGamePlayerBO.class);
+                log.info("结束游戏 -> final action, 除当前用户外，仅剩一个玩家，gameId={}, playerId={}, playAmt={}, gameAmt={}",
+                        handlerBO.getGameDO().getId(), activePlayer.getId(), playerBO.getCurrentBet(), handlerBO.getGameBO().getCurrentBetAmount());
                 if (playerBO.getCurrentBet().compareTo(handlerBO.getGameBO().getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
-                    log.info("结束游戏 -> 除当前用户外，仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", handlerBO.getGameDO().getId(), activePlayer.getId());
+                    log.info("结束游戏 -> final action, 除当前用户外，仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", handlerBO.getGameDO().getId(), activePlayer.getId());
                     return true;
                 }
             }
@@ -73,7 +74,8 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
             if (activeList.size() == 1) { //仅剩余一个玩家
                 GamePlayerRelationDO activePlayer = activeList.get(0);
                 HoldemGamePlayerBO playerBO = JSON.parseObject(activePlayer.getBizValue(), HoldemGamePlayerBO.class);
-                log.info("结束游戏 -> 当前仅剩一个活跃玩家，判断注额, gameId={}, playerId={}", handlerBO.getGameDO().getId(), activePlayer.getId());
+                log.info("结束游戏 -> final action, 除当前用户外，，gameId={}, playerId={}, playAmt={}, gameAmt={}",
+                        handlerBO.getGameDO().getId(), activePlayer.getId(), playerBO.getCurrentBet(), handlerBO.getGameBO().getCurrentBetAmount());
                 if (playerBO.getCurrentBet().compareTo(handlerBO.getGameBO().getCurrentBetAmount()) >= 0) { //仅剩余的玩家注额没有达到最大，需要继续操作
                     log.info("结束游戏 -> 当前仅剩一个活跃玩家，且已经完成下注，结束游戏, gameId={}, playerId={}", handlerBO.getGameDO().getId(), activePlayer.getId());
                     return true;
