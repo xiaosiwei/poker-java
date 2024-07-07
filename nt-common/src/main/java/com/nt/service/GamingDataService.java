@@ -13,10 +13,16 @@ public interface GamingDataService {
 
     ActionHandlerBO getByGameId(Long gameId);
 
-    void initCache(Long gameId);
+    ActionHandlerBO getFromDB(Long gameId);
 
-    void refreshCache(ActionHandlerBO handlerBO);
+    Boolean isUseCache();
 
-    void refreshCache(HoldemActionHandlerBO handlerBO);
+    void refresh(ActionHandlerBO handlerBO);
+
+    void refresh(HoldemActionHandlerBO handlerBO);
+
+    void refresh(ActionHandlerBO handlerBO, Boolean dbRefresh);
+
+    void refresh(HoldemActionHandlerBO handlerBO, Boolean dbRefresh);
 
 }

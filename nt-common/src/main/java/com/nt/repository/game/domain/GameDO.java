@@ -2,6 +2,7 @@ package com.nt.repository.game.domain;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.nt.repository.base.BaseDO;
+import com.nt.utils.HexUtils;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,4 +27,15 @@ public class GameDO extends BaseDO {
     private Integer status;
     @ApiModelProperty("业务数据")
     private String bizValue;
+
+    public String toSimpleString() {
+        return "GameDO{" +
+                ", status=" + status +
+                ", bizValue='" + bizValue + '\'' +
+                '}';
+    }
+
+    public boolean hasChanged() {
+        return !HexUtils.md5Hex(this.toSimpleString()).equals(getDataMd5());
+    }
 }

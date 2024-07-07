@@ -1,6 +1,5 @@
 package com.nt.model.res.Holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.repository.game.domain.PlayerActionDO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -13,9 +12,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @ApiModel(value = "HoldemPlayerResVO", description = "返回玩家信息实体")
 public class HoldemPlayerActionResVO extends PlayerActionDO {
-    /**
-     * @see HoldemGameStageV1
-     */
+
     @ApiModelProperty("游戏轮次")
     private Integer gameStage;
     /**

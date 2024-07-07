@@ -108,6 +108,8 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
+                handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.byCode(request.getPlayerAction()));
+                handlerBO.getRunningData().setAmount(request.getAmount());
                 //执行链路
                 actionHandlerFactory.getHoldemActionHandler().doHandler(handlerBO);
                 return handlerBO.getRunningData().getWssVO();
@@ -348,6 +350,7 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
+                handlerBO.getRunningData().setIncrStatus(request.getIncrStatus());
                 actionHandlerFactory.getHoldemBuyIncrHandler().doHandler(handlerBO);
             }
         } catch (Throwable t) {

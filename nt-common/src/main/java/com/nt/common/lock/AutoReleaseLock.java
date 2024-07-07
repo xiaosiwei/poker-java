@@ -3,7 +3,6 @@ package com.nt.common.lock;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
 
 /**
  * @Author peng.tu
@@ -15,23 +14,20 @@ public class AutoReleaseLock implements AutoCloseable {
 
     private RLock lock;
 
-    private RedissonClient redissonClient;
-
     private Boolean success;
 
     private long beginMills;
 
     public static AutoReleaseLock fail(RLock lock) {
-        return new AutoReleaseLock(lock, null, false);
+        return new AutoReleaseLock(lock, false);
     }
 
-    public static AutoReleaseLock success(RLock key, RedissonClient redissonClient) {
-        return new AutoReleaseLock(key, redissonClient, true);
+    public static AutoReleaseLock success(RLock key) {
+        return new AutoReleaseLock(key, true);
     }
 
-    public AutoReleaseLock(RLock lock, RedissonClient redissonClient, Boolean success) {
+    public AutoReleaseLock(RLock lock, Boolean success) {
         this.lock = lock;
-        this.redissonClient = redissonClient;
         this.success = success;
         this.beginMills = System.currentTimeMillis();
     }

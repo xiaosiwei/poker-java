@@ -1,6 +1,7 @@
 package com.nt.components.game.handler.impl.action;
 
 import com.nt.common.cache.ActionExpireCache;
+import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.components.game.handler.ActionHandler;
@@ -8,13 +9,12 @@ import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
 import com.nt.model.res.Holdem.HoldemIncrActionVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
+import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.PokerHand;
-import com.nt.utils.SpringContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Component;
@@ -34,19 +34,19 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
-        SpringContext.getBean(HoldemCloseGameHandler.class).preHandler(handlerBO);
-        return IncrStatus.INIT.equalByCode(handlerBO.getGameBO().getIncrStatus());
+        boolean needClose = HoldemCloseGameHandler.needCloseGame(handlerBO);
+        return needClose && IncrStatus.INIT.equalByCode(handlerBO.getGameBO().getIncrStatus());
     }
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
         //未进行FOLD
-        List<HoldemGamePlayerRelationBO> unFoldPlayers = handlerBO.getRelationList().stream()
-                .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getPlayerBO().getFolded()))
+        List<GamePlayerRelationDO> unFoldPlayers = handlerBO.getRelationList().stream()
+                .filter(playerRes -> !BizPlayerStatus.FOLD.equalByCode(playerRes.getBizPlayerStatus()))
                 .collect(Collectors.toList());
         //所有ALL-IN用户
-        List<HoldemGamePlayerRelationBO> allinPlayers = handlerBO.getRelationList().stream()
-                .filter(playerRes -> BooleanUtils.toBoolean(playerRes.getPlayerBO().getHasAllIn()))
+        List<GamePlayerRelationDO> allinPlayers = handlerBO.getRelationList().stream()
+                .filter(playerRes -> BizPlayerStatus.ALL_IN.equalByCode(playerRes.getBizPlayerStatus()))
                 .collect(Collectors.toList());
         // 仅剩下两人 && 至少一人ALL_IN
         boolean p1 = allinPlayers.size() >= 1 && unFoldPlayers.size() == 2;
@@ -57,7 +57,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
             log.info("游戏已经达购买保险的条件，gameId={}", handlerBO.getGameDO().getId());
             List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
-            HoldemIncrActionVO incrActionVO = this.buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
+            HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
             //设置超时时间
             long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());
             incrActionVO.setExpireMills(expireMills);
@@ -74,14 +74,14 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     }
 
-    public HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
+    public static HoldemIncrActionVO buildHoldemIncrActionVO(HoldemGameBO gameBO, List<HoldemPlayerResVO> playerList) {
         List<HoldemPlayerResVO> unFoldPlayers = playerList.stream()
                 .filter(playerRes -> !BooleanUtils.toBoolean(playerRes.getFolded()))
                 .collect(Collectors.toList());
 
         HoldemIncrActionVO actionVO = new HoldemIncrActionVO();
         //获取胜利者
-        HoldemPlayerResVO curWinner = this.selectWinner(unFoldPlayers, gameBO);
+        HoldemPlayerResVO curWinner = selectWinner(unFoldPlayers, gameBO);
         actionVO.setPlayerId(curWinner.getId());
         actionVO.setSeatNo(curWinner.getSeatNo());
         actionVO.setIncrStatus(IncrStatus.BUYING.getCode());
@@ -92,7 +92,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         int slotsNum = 5 - gameBO.getCommunityCards().size();
         //outs
-        Set<Card> outsSet = this.calculateOuts(gameBO, curWinner, slotsNum);
+        Set<Card> outsSet = calculateOuts(gameBO, curWinner, slotsNum);
         //倒序
         List<Card> outs = new ArrayList<>(outsSet);
         outs.sort(Comparator.reverseOrder());
@@ -126,7 +126,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         return actionVO;
     }
 
-    private Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, int cardNum) {
+    private static Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, int cardNum) {
         HandEvaluator evaluator = new HandEvaluator();
         //当前最大的手牌
         PokerHand curHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
@@ -161,7 +161,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         return outs;
     }
 
-    private HoldemPlayerResVO selectWinner(List<HoldemPlayerResVO> players, HoldemGameBO gameBO) {
+    private static HoldemPlayerResVO selectWinner(List<HoldemPlayerResVO> players, HoldemGameBO gameBO) {
         HandEvaluator evaluator = new HandEvaluator();
         PokerHand maxHand = evaluator.evaluateHand(players.get(0).getHoldCards(), gameBO.getCommunityCards());
         HoldemPlayerResVO winner = players.get(0);

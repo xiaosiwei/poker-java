@@ -32,4 +32,8 @@ public class BaseDO {
     @ApiModelProperty(hidden = true)
     private Integer deleted;
 
+    @ApiModelProperty("数据md5")
+    @TableField(exist = false)
+    private String dataMd5;
+
 }

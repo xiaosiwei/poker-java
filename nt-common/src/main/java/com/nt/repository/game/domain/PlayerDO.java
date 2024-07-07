@@ -3,6 +3,7 @@ package com.nt.repository.game.domain;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.repository.base.BaseDO;
+import com.nt.utils.HexUtils;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -72,4 +73,19 @@ public class PlayerDO extends BaseDO {
         return tableId;
     }
 
+    public String toSimpleString() {
+        return "PlayerDO{" +
+                ", chipAmount=" + chipAmount +
+                ", totalChipAmount=" + totalChipAmount +
+                ", roomType=" + roomType +
+                ", tableId=" + tableId +
+                ", seatNo=" + seatNo +
+                ", status=" + status +
+                ", markStatus=" + markStatus +
+                '}';
+    }
+
+    public boolean hasChanged() {
+        return !HexUtils.md5Hex(this.toSimpleString()).equals(getDataMd5());
+    }
 }

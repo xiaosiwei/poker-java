@@ -2,26 +2,32 @@ package com.nt.service.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.GamingDataCache;
+import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.common.lock.AutoReleaseLock;
+import com.nt.common.lock.RedisLock;
 import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
+import com.nt.model.bo.game.HoldemActionRuntimeBO;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
-import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.service.GamingDataService;
+import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * @Author tutu
- * @Date 2024/7/6
- **/
 @Service
 @Slf4j
 public class GamingDataServiceImpl implements GamingDataService {
@@ -47,51 +53,89 @@ public class GamingDataServiceImpl implements GamingDataService {
     @Resource
     private PlayerActionRepository playerActionRepository;
 
+    @Resource
+    private RedisLock redisLock;
+
+    @Value("${gaming.cache.switch:false}")
+    private Boolean useCache;
+
     @Override
     public HoldemActionHandlerBO getHoldemByGameId(Long gameId, Long playerId) {
-        HoldemActionHandlerBO handlerBO = gamingDataCache.getHoldemActionHandlerBO(gameId, playerId);
-        if (null == handlerBO) {
-            this.initCache(gameId);
-        }
-        return gamingDataCache.getHoldemActionHandlerBO(gameId, playerId);
+        long begin = System.currentTimeMillis();
+        ActionHandlerBO handlerBO = this.getByGameId(gameId);
+        HoldemActionHandlerBO resultBO = null == handlerBO ? null : toHoldem(handlerBO, playerId);
+        log.info("[查询基础数据] -> 耗时:{}", System.currentTimeMillis() - begin);
+        return resultBO;
     }
 
     @Override
     public ActionHandlerBO getByGameId(Long gameId) {
-        return gamingDataCache.get(gameId.toString());
+        return useCache ? getFromCache(gameId) : getFromDB(gameId);
     }
 
     @Override
-    public void initCache(Long gameId) {
+    public ActionHandlerBO getFromDB(Long gameId) {
         GameDO gameDO = gameRepository.getById(gameId);
         if (null == gameDO) {
-            return;
+            return null;
         }
+        gameDO.setDataMd5(HexUtils.md5Hex(gameDO.toSimpleString()));
+
         TableDO tableDO = tableRepository.getById(gameDO.getTableId());
+        tableDO.setDataMd5(HexUtils.md5Hex(tableDO.toSimpleString()));
+
         TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
         List<PlayerDO> playerList = playerRepository.listByTableIdAndStatus(tableDO.getId(), PlayerStatus.ONLINE.getCode());
+        for (PlayerDO playerDO : playerList) {
+            playerDO.setDataMd5(HexUtils.md5Hex(playerDO.toSimpleString()));
+        }
+
         List<GamePlayerRelationDO> relationDOList = gamePlayerRelationRepository.listByGameId(gameId);
-        List<PlayerActionDO> actionDOList = playerActionRepository.listByGameId(gameId);
-        ActionHandlerBO actionHandlerBO = this.buildCacheData(tableDO, tableRuleDO, gameDO, relationDOList, playerList, actionDOList);
-        gamingDataCache.put(gameDO.getId().toString(), actionHandlerBO);
+        for (GamePlayerRelationDO relationDO : relationDOList) {
+            relationDO.setDataMd5(HexUtils.md5Hex(relationDO.toSimpleString()));
+        }
+//        List<PlayerActionDO> actionDOList = playerActionRepository.listByGameId(gameId);
+        List<PlayerActionDO> actionDOList = new ArrayList<>();
+        return this.buildCacheData(tableDO, tableRuleDO, gameDO, relationDOList, playerList, actionDOList);
     }
 
     @Override
-    public void refreshCache(ActionHandlerBO handlerBO) {
-        gamingDataCache.put(handlerBO.getGameDO().getId().toString(), handlerBO);
+    public Boolean isUseCache() {
+        return useCache;
     }
 
     @Override
-    public void refreshCache(HoldemActionHandlerBO handlerBO) {
+    public void refresh(ActionHandlerBO handlerBO) {
+        this.refresh(handlerBO, false);
+    }
+
+    @Override
+    public void refresh(HoldemActionHandlerBO handlerBO) {
+        this.refresh(handlerBO, false);
+    }
+
+    @Override
+    public void refresh(ActionHandlerBO handlerBO, Boolean dbRefresh) {
+        if (useCache) {
+            gamingDataCache.put(handlerBO.getGameDO().getId().toString(), handlerBO);
+            if (dbRefresh) {
+                this.refreshToDB(handlerBO);
+            }
+        } else {
+            this.refreshToDB(handlerBO);
+        }
+    }
+
+    @Override
+    public void refresh(HoldemActionHandlerBO handlerBO, Boolean dbRefresh) {
         long begin = System.currentTimeMillis();
         handlerBO.getTableDO().setBizValue(JSON.toJSONString(handlerBO.getTableBO()));
         handlerBO.getGameDO().setBizValue(JSON.toJSONString(handlerBO.getGameBO()));
-        handlerBO.getRelationBO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
+        handlerBO.getRelationDO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
         ActionHandlerBO resultBO = new ActionHandlerBO();
         BeanUtils.copyProperties(handlerBO, resultBO);
-        log.info("写入游戏缓存，数据组装，耗时:{}", System.currentTimeMillis() - begin);
-        this.refreshCache(resultBO);
-        log.info("写入游戏缓存，数据组装&&写入缓存，耗时:{}", System.currentTimeMillis() - begin);
+        this.refresh(resultBO, dbRefresh);
+        log.info("[存储基础数据] -> 耗时:{}", System.currentTimeMillis() - begin);
     }
 
     private ActionHandlerBO buildCacheData(TableDO tableDO, TableRuleDO tableRuleDO, GameDO gameDO,
@@ -101,14 +145,89 @@ public class GamingDataServiceImpl implements GamingDataService {
         handlerBO.setTableDO(tableDO);
         handlerBO.setTableRuleDO(tableRuleDO);
         handlerBO.setGameDO(gameDO);
-        handlerBO.setRelationList(relationDOList.stream().map(rela -> {
-            HoldemGamePlayerRelationBO relationBO = new HoldemGamePlayerRelationBO();
-            BeanUtils.copyProperties(rela, relationBO);
-            relationBO.setPlayerBO(JSON.parseObject(rela.getBizValue(), HoldemGamePlayerBO.class));
-            return relationBO;
-        }).collect(Collectors.toList()));
+        handlerBO.setRelationList(relationDOList);
         handlerBO.setPlayerList(playerList);
         handlerBO.setActionList(actionDOList);
         return handlerBO;
+    }
+
+    /**
+     * @param handlerBO 内存数据
+     */
+    private void refreshToDB(ActionHandlerBO handlerBO) {
+        //更新游戏
+        if (handlerBO.getGameDO().hasChanged()) {
+            gameRepository.updateById(handlerBO.getGameDO());
+            handlerBO.getGameDO().setDataMd5(HexUtils.md5Hex(handlerBO.getGameDO().toSimpleString()));
+        }
+        //更新table
+        if (handlerBO.getTableDO().hasChanged()) {
+            tableRepository.updateById(handlerBO.getTableDO());
+            handlerBO.getTableDO().setDataMd5(HexUtils.md5Hex(handlerBO.getTableDO().toSimpleString()));
+        }
+        //更新会员
+        List<PlayerDO> updateList = handlerBO.getPlayerList().stream()
+                .filter(PlayerDO::hasChanged).collect(Collectors.toList());
+        if (CollectionUtils.isNotEmpty(updateList)) {
+            playerRepository.updateBatchById(updateList);
+            for (PlayerDO playerDO : updateList) {
+                playerDO.setDataMd5(HexUtils.md5Hex(playerDO.toSimpleString()));
+            }
+        }
+        //更新relation
+        List<GamePlayerRelationDO> updateRelationList = handlerBO.getRelationList().stream()
+                .filter(GamePlayerRelationDO::hasChanged).collect(Collectors.toList());
+        if (CollectionUtils.isNotEmpty(updateRelationList)) {
+            gamePlayerRelationRepository.updateBatchById(updateRelationList);
+            for (GamePlayerRelationDO relationDO : updateRelationList) {
+                relationDO.setDataMd5(HexUtils.md5Hex(relationDO.toSimpleString()));
+            }
+        }
+        //创建动作
+        if (CollectionUtils.isNotEmpty(handlerBO.getActionList())) {
+            playerActionRepository.saveBatch(handlerBO.getActionList());
+            handlerBO.getActionList().clear();
+        }
+    }
+
+    private ActionHandlerBO getFromCache(Long gameId) {
+        ActionHandlerBO handlerBO = gamingDataCache.get(gameId.toString());
+        if (null == handlerBO) {
+            try (AutoReleaseLock releaseLock = redisLock.tryLockAndWait(RedisLockTypeEnum.GAME_CACHE, gameId)) {
+                if (releaseLock.getSuccess()) {
+                    handlerBO = gamingDataCache.get(gameId.toString());
+                    if (null == handlerBO) {
+                        handlerBO = this.getFromDB(gameId);
+                        if (null != handlerBO) {
+                            gamingDataCache.put(gameId.toString(), handlerBO);
+                        }
+                        return handlerBO;
+                    } else {
+                        return null;
+                    }
+                }
+            } catch (Throwable t) {
+                log.error("加锁失败");
+            }
+            handlerBO = gamingDataCache.get(gameId.toString());
+        }
+        return handlerBO;
+    }
+
+    private HoldemActionHandlerBO toHoldem(ActionHandlerBO handlerBO, Long playerId) {
+        HoldemActionHandlerBO resultBO = new HoldemActionHandlerBO();
+        BeanUtils.copyProperties(handlerBO, resultBO);
+        resultBO.setTableBO(JSON.parseObject(resultBO.getTableDO().getBizValue(), HoldemTableBO.class));
+        resultBO.setTableRuleBO(JSON.parseObject(resultBO.getTableRuleDO().getBizValue(), HoldemTableRuleBO.class));
+        resultBO.setGameBO(JSON.parseObject(resultBO.getGameDO().getBizValue(), HoldemGameBO.class));
+        if (null != playerId) {
+            resultBO.setPlayerDO(resultBO.getPlayerList().stream().filter(play -> play.getId().equals(playerId)).findFirst().orElse(null));
+            resultBO.setRelationDO(resultBO.getRelationList().stream().filter(relation -> relation.getPlayerId().equals(playerId)).findFirst().orElse(null));
+            if (null != resultBO.getRelationDO()) {
+                resultBO.setPlayerBO(JSON.parseObject(resultBO.getRelationDO().getBizValue(), HoldemGamePlayerBO.class));
+            }
+        }
+        resultBO.setRunningData(new HoldemActionRuntimeBO());
+        return resultBO;
     }
 }

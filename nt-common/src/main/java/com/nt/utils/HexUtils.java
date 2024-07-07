@@ -7,6 +7,8 @@ import org.apache.commons.lang3.StringUtils;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +18,23 @@ import java.util.stream.Collectors;
 
 @Slf4j
 public class HexUtils {
+
+    public static String md5Hex(String input) {
+        try {
+            // 获取一个MessageDigest实例，指定算法为MD5
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            // 将输入字符串转换为字节数组并进行哈希计算
+            byte[] hashInBytes = md.digest(input.getBytes());
+            // 将字节数组转换为十六进制格式的字符串
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hashInBytes) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("MD5 algorithm not found", e);
+        }
+    }
 
     public static Long trans16To10(String hexStr) {
         return hexStr.startsWith("0x")

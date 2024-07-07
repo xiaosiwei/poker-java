@@ -3,6 +3,7 @@ package com.nt.components.game.handler;
 import com.nt.components.game.handler.impl.action.*;
 import com.nt.components.game.handler.impl.incr.HoldemBuyIncrHandler;
 import com.nt.components.game.handler.impl.incr.HoldemCloseGame4IncrHandler;
+import com.nt.components.game.handler.impl.incr.HoldemSettlementGameIncrHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,9 @@ public class ActionHandlerFactory implements InitializingBean {
     @Resource
     private HoldemCloseGame4IncrHandler holdemCloseGame4IncrHandler;
 
+    @Resource
+    private HoldemSettlementGameIncrHandler holdemSettlementGameIncrHandler;
+
 
     public HoldemActionHandler getHoldemActionHandler() {
         return holdemActionHandler;
@@ -46,6 +50,7 @@ public class ActionHandlerFactory implements InitializingBean {
                 .nextHandler(holdemNextStageHandler)
                 .nextHandler(holdemSettlementGameHandler);
         //购买保险Action
-        holdemBuyIncrHandler.nextHandler(holdemCloseGame4IncrHandler);
+        holdemBuyIncrHandler.nextHandler(holdemCloseGame4IncrHandler)
+                .nextHandler(holdemSettlementGameIncrHandler);
     }
 }

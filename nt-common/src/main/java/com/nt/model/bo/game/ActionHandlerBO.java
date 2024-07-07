@@ -1,7 +1,5 @@
 package com.nt.model.bo.game;
 
-import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
-import com.nt.model.res.BaseActionVO;
 import com.nt.repository.game.domain.*;
 import lombok.Data;
 
@@ -21,17 +19,10 @@ public class ActionHandlerBO {
 
     private GameDO gameDO;
 
-    private List<HoldemGamePlayerRelationBO> relationList;
+    private List<GamePlayerRelationDO> relationList;
 
     private List<PlayerDO> playerList;
 
-
-    // ------ 这两个待写入数据
-
-    private BaseActionVO nextAct;
-
     private List<PlayerActionDO> actionList = new ArrayList<>();
-
-
 
 }

@@ -6,6 +6,8 @@ public enum RedisLockTypeEnum {
     TABLE_ID(1, "nt:table:id:%s", "桌子维度-锁"),
 
     USER_ID(2, "nt:user:id:%s", "用户维度-锁"),
+
+    GAME_CACHE(3, "nt:user:game:cache:%s", "游戏缓存初始化锁"),
     ;
 
     private final Integer code;

@@ -8,10 +8,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import javax.annotation.Resource;
 import java.util.List;
 
-/**
- * @Author tutu
- * @Date 2024/7/5
- **/
 @Slf4j
 public abstract class ActionHandler<T extends ActionHandlerBO> {
 

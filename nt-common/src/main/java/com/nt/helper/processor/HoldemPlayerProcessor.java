@@ -8,7 +8,6 @@ import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.TableAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
-import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
@@ -39,8 +38,6 @@ public class HoldemPlayerProcessor {
     private AppUserWalletService walletService;
     @Resource
     private HoldemPlayerReadyCache playerReadyCache;
-    @Resource
-    private GamePlayerRelationRepository gamePlayerRelationRepository;
 
     public void maskPlayerCards(List<HoldemPlayerResVO> players, Long userId) {
         if (CollectionUtils.isEmpty(players)) {
@@ -53,15 +50,6 @@ public class HoldemPlayerProcessor {
         }
     }
 
-    public List<HoldemPlayerResVO> listPlayerResByGameId(Long gameId) {
-        List<GamePlayerRelationDO> relationList = gamePlayerRelationRepository.listByGameId(gameId);
-        if (CollectionUtils.isEmpty(relationList)) {
-            return new ArrayList<>();
-        }
-        List<PlayerDO> playerDOS = playerRepository.listByIds(relationList.stream().map(GamePlayerRelationDO::getPlayerId).collect(Collectors.toList()));
-        return buildHoldemPlayerResVO4DO(playerDOS, relationList);
-    }
-
     public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS) {
         List<HoldemPlayerResVO> result = Lists.newArrayList();
         for (PlayerDO playerDO : playerDOS) {
@@ -71,22 +59,7 @@ public class HoldemPlayerProcessor {
         return result;
     }
 
-
-    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO4DO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
-
-        Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
-
-        List<HoldemPlayerResVO> result = Lists.newArrayList();
-
-        for (GamePlayerRelationDO relationDO : relationList) {
-            PlayerDO playerDO = playerMap.get(relationDO.getPlayerId());
-            HoldemPlayerResVO resVO = new HoldemPlayerResVO(playerDO, relationDO);
-            result.add(resVO);
-        }
-        return result;
-    }
-
-    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<HoldemGamePlayerRelationBO> relationList) {
+    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
         Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
         List<HoldemPlayerResVO> result = Lists.newArrayList();
         for (GamePlayerRelationDO relationDO : relationList) {

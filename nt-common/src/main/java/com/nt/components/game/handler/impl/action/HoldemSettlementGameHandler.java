@@ -3,10 +3,15 @@ package com.nt.components.game.handler.impl.action;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.BizPlayerStatus;
+import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
-import com.nt.model.bo.game.holdem.*;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerResBO;
+import com.nt.model.bo.game.holdem.HoldemGameRewardPoolBO;
 import com.nt.model.res.Holdem.HoldemWssWinnerMsgVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
@@ -32,11 +37,20 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
-        return handlerBO.getRunningData().isCloseGame();
+        return handlerBO.getRunningData().isCloseGame()
+                && !IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus());
     }
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
+
+        //如果还没有到达河牌阶段，要先翻转才能进行结算
+        while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
+            HoldemNextStageHandler.toNextStage(handlerBO);
+            log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}",
+                    handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
+        }
+
         log.info("游戏结算, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
@@ -45,8 +59,8 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         Map<Long, PlayerDO> playerMap = handlerBO.getPlayerList().stream()
                 .collect(Collectors.toMap(PlayerDO::getId, player -> player));
 
-        Map<Long, HoldemGamePlayerRelationBO> relationBOMap = handlerBO.getRelationList()
-                .stream().collect(Collectors.toMap(HoldemGamePlayerRelationBO::getPlayerId, ply -> ply));
+        Map<Long, GamePlayerRelationDO> relationBOMap = handlerBO.getRelationList()
+                .stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, ply -> ply));
 
         HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
         List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
@@ -65,7 +79,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
 
         relationBOMap.forEach((playerId, relation) -> {
             PlayerDO playerDO = playerMap.get(playerId);
-            msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, relation.getPlayerBO()));
+            msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, JSON.parseObject(relation.getBizValue(), HoldemGamePlayerBO.class)));
         });
 
         handlerBO.getRunningData().getWssVO().setWinAct(msgVO);
@@ -159,12 +173,13 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         return resList;
     }
 
-    private List<HoldemGamePlayerResBO> calculate(List<HoldemGamePlayerRelationBO> boList) {
+    private List<HoldemGamePlayerResBO> calculate(List<GamePlayerRelationDO> boList) {
         if (CollectionUtils.isNotEmpty(boList)) {
             return boList.stream().map(relationBO -> {
+                HoldemGamePlayerBO playerBO = JSON.parseObject(relationBO.getBizValue(), HoldemGamePlayerBO.class);
                 HoldemGamePlayerResBO resBO = new HoldemGamePlayerResBO();
                 resBO.setPlayerId(relationBO.getPlayerId());
-                resBO.setAmount(relationBO.getPlayerBO().getCurrentBet());
+                resBO.setAmount(playerBO.getCurrentBet());
                 resBO.setIsFold(BizPlayerStatus.FOLD.equalByCode(relationBO.getBizPlayerStatus()));
                 return resBO;
             }).collect(Collectors.toList());
@@ -204,12 +219,12 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         return poolBO;
     }
 
-    private void calculateWinner(HoldemGameBO gameBO, List<HoldemGamePlayerRelationBO> relationDOList, List<HoldemGameRewardPoolBO> resList) {
+    private void calculateWinner(HoldemGameBO gameBO, List<GamePlayerRelationDO> relationDOList, List<HoldemGameRewardPoolBO> resList) {
         //没弃牌的玩家
         relationDOList = relationDOList.stream()
                 .filter(rela -> !rela.getBizPlayerStatus().equals(BizPlayerStatus.FOLD.getCode()))
                 .collect(Collectors.toList());
-        Map<Long, HoldemGamePlayerRelationBO> relationDOMap = relationDOList.stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, play -> play));
+        Map<Long, GamePlayerRelationDO> relationDOMap = relationDOList.stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, play -> play));
 
         HandEvaluator evaluator = new HandEvaluator();
 
@@ -218,7 +233,8 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                 rewardPoolBO.setWinnerPlayerIds(rewardPoolBO.getPlayerIds());
             } else {
                 Set<Long> winners = new HashSet<>();
-                HoldemGamePlayerBO playerBO = relationDOMap.get(rewardPoolBO.getPlayerIds().get(0)).getPlayerBO();
+                GamePlayerRelationDO first = relationDOMap.get(rewardPoolBO.getPlayerIds().get(0));
+                HoldemGamePlayerBO playerBO = JSON.parseObject(first.getBizValue(), HoldemGamePlayerBO.class);
                 PokerHand maxHand = evaluator.evaluateHand(playerBO.getHoldCards(), gameBO.getCommunityCards());
                 winners.add(rewardPoolBO.getPlayerIds().get(0));
                 for (int i = 1; i < rewardPoolBO.getPlayerIds().size(); i++) {

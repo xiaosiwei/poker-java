@@ -1,5 +1,6 @@
 package com.nt.components.game.handler.impl.action;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.*;
@@ -13,20 +14,17 @@ import com.nt.facade.DividendFacade;
 import com.nt.facade.WssFacade;
 import com.nt.helper.PlayerActionHelper;
 import com.nt.helper.processor.HoldemPlayerProcessor;
-import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
-import com.nt.model.bo.game.holdem.HoldemGamePlayerRelationBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
-import com.nt.repository.game.*;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -46,21 +44,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Resource
     private TransactionTemplate transactionTemplate;
-
-    @Resource
-    private TableRepository tableRepository;
-
-    @Resource
-    private GameRepository gameRepository;
-
-    @Resource
-    private PlayerRepository playerRepository;
-
-    @Resource
-    private GamePlayerRelationRepository gamePlayerRelationRepository;
-
-    @Resource
-    private PlayerActionRepository playerActionRepository;
 
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
@@ -84,8 +67,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             return true;
         }
 
-        HoldemNextActionVO nextActionVO = (HoldemNextActionVO) handlerBO.getNextAct();
-        if (null != nextActionVO && !nextActionVO.getActs().contains(handlerBO.getRunningData().getPlayerAction().getCode())) {
+        List<Integer> acts = handlerBO.getGameBO().getCurActs();
+        if (CollectionUtils.isNotEmpty(acts) && !acts.contains(handlerBO.getRunningData().getPlayerAction().getCode())) {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
         }
 
@@ -156,28 +139,28 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 this.bet(handlerBO);
         }
 
-        List<HoldemGamePlayerRelationBO> activePlayers = handlerBO.getRelationList().stream().filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
-                .collect(Collectors.toList());
-
-        //下一个用户行为计算
-        Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(rela -> rela.getPlayerBO().getSeatNo()).collect(Collectors.toList()),
-                handlerBO.getGameBO().getCurSeatNo());
-        log.info("游戏动作位置流转到下一个位置, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
-        //更新下一个位置
-        handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
-
         HoldemPlayerAction curAction = handlerBO.getRunningData().getPlayerAction();
         //当前动作消息
         if (null != curAction && !curAction.isPreAct()) {
             handlerBO.getRunningData().getWssVO().setGameAct(this.buildHoldemWssGameActionMsgVO(handlerBO));
         }
+
+        List<GamePlayerRelationDO> activePlayers = handlerBO.getRelationList().stream().filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
+                .collect(Collectors.toList());
+        //下一个用户座位号计算
+        Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(GamePlayerRelationDO::getSeatNo).collect(Collectors.toList()),
+                handlerBO.getGameBO().getCurSeatNo());
+        log.info("游戏动作位置流转到下一个位置, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
+        //更新下一个位置
+        handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
         //下个动作消息
         if (nextSeatNo != -1) {
             if (null != curAction && (!curAction.isPreAct() || HoldemPlayerAction.BET_BIG_BLIND.equals(curAction))) {
                 HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
                 long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
                 nextActionVO.setExpireMills(expireMills);
-                handlerBO.setNextAct(nextActionVO);
+                handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
+                handlerBO.getGameBO().setCurActExpireMills(expireMills);
                 if (!HoldemPlayerAction.BET_BIG_BLIND.equals(curAction)) {
                     handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
                 }
@@ -190,10 +173,10 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
-            this.update2DB(handlerBO);
+            this.doSettlement(handlerBO);
         } else {
             //游戏未结束之前数据不入库
-            gamingDataService.refreshCache(handlerBO);
+            gamingDataService.refresh(handlerBO);
         }
         //WSS消息处理
         if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
@@ -208,7 +191,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         }
     }
 
-    private void update2DB(HoldemActionHandlerBO handlerBO) {
+    protected void doSettlement(HoldemActionHandlerBO handlerBO) {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             // 游戏结束 && 结算
             GameSettlementBO settlementBO = handlerBO.getRunningData().getWssVO().getSettlementBO();
@@ -224,18 +207,15 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             this.clearLeavePlayer(handlerBO);
             //分成逻辑处理
             this.doDividend(handlerBO.getRunningData());
-            //刷基础数据到DB
-            this.refreshData2DB(handlerBO.getGameDO().getId());
             //重置游戏等待时间
             playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
-            //刷新缓存
-            gamingDataService.refreshCache(handlerBO);
+            //刷新数据到存储(因为是结算，所以即使开启缓存也要强刷数据库)
+            gamingDataService.refresh(handlerBO, true);
         });
     }
 
     private void fold(HoldemActionHandlerBO handlerBO) {
-        handlerBO.getPlayerBO().setFolded(1);
-        handlerBO.getRelationBO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
+        handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
         //创建action
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), BigDecimal.ZERO, null, handlerBO.getRunningData().getPlayerAction().getCode()));
@@ -246,8 +226,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         BigDecimal amount = this.calAmount(handlerBO);
 
         if (HoldemPlayerAction.ALL_IN.equals(handlerBO.getRunningData().getPlayerAction())) {
-            handlerBO.getRelationBO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
-            handlerBO.getPlayerBO().setHasAllIn(1);
+            handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
         }
 
         //加注需要更新当前加注的金额
@@ -263,7 +242,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //当前奖池最大注额
         if (handlerBO.getGameBO().getCurrentBetAmount().compareTo(handlerBO.getPlayerBO().getCurrentBet()) < 0) {
             handlerBO.getGameBO().setCurrentBetAmount(handlerBO.getPlayerBO().getCurrentBet()); //更新当前最大注额
-            handlerBO.getGameBO().setNextRoundStartSeatNo(handlerBO.getPlayerBO().getSeatNo());
+            handlerBO.getGameBO().setNextRoundStartSeatNo(handlerBO.getRelationDO().getSeatNo());
             //已经更改过下一轮座位，
             handlerBO.getRunningData().setChangeNextRoundStart(true);
         }
@@ -296,9 +275,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     public HoldemNextActionVO buildHoldemNextActionVO(HoldemActionHandlerBO handlerBO, Integer nextSeatNo) {
 
-        List<HoldemGamePlayerRelationBO> activePlayers = handlerBO.activityRelationList();
+        List<GamePlayerRelationDO> activePlayers = handlerBO.activityRelationList();
 
-        HoldemGamePlayerRelationBO nextPlayerRelation = activePlayers.stream().filter(player -> player.getPlayerBO().getSeatNo().equals(nextSeatNo))
+        GamePlayerRelationDO nextPlayerRelation = activePlayers.stream().filter(player -> player.getSeatNo().equals(nextSeatNo))
                 .findFirst().orElse(null);
 
         if (null == nextPlayerRelation) {
@@ -316,7 +295,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         nextActionVO.setSeatNo(nextPlayer.getSeatNo());
         BigDecimal chipAmount = nextPlayer.getChipAmount();
         //需要补充的注额
-        BigDecimal needBet = handlerBO.getGameBO().getCurrentBetAmount().subtract(nextPlayerRelation.getPlayerBO().getCurrentBet());
+        HoldemGamePlayerBO playerBO = JSON.parseObject(nextPlayerRelation.getBizValue(), HoldemGamePlayerBO.class);
+        BigDecimal needBet = handlerBO.getGameBO().getCurrentBetAmount().subtract(playerBO.getCurrentBet());
 
         List<Integer> acts = new ArrayList<>();
         acts.add(HoldemPlayerAction.FOLD.getCode());
@@ -344,27 +324,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         gameAct.setAmt(handlerBO.getRunningData().getAmount());
         gameAct.setAfterAmt(handlerBO.getPlayerDO().getChipAmount());
         return gameAct;
-    }
-
-    private void refreshData2DB(Long gameId) {
-        ActionHandlerBO handlerBO = gamingDataService.getByGameId(gameId);
-        //更新table
-        tableRepository.updateById(handlerBO.getTableDO());
-        //更新游戏
-        gameRepository.updateById(handlerBO.getGameDO());
-        //更新会员
-        playerRepository.updateBatchById(handlerBO.getPlayerList());
-        //更新relation
-        List<GamePlayerRelationDO> relationDOList = handlerBO.getRelationList().stream().map(relaBO -> {
-            GamePlayerRelationDO relationDO = new GamePlayerRelationDO();
-            BeanUtils.copyProperties(relaBO, relationDO);
-            return relationDO;
-        }).collect(Collectors.toList());
-        gamePlayerRelationRepository.updateBatchById(relationDOList);
-        //创建动作
-        if (CollectionUtils.isNotEmpty(handlerBO.getActionList())) {
-            playerActionRepository.saveBatch(handlerBO.getActionList());
-        }
     }
 
     private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap,

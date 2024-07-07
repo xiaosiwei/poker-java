@@ -65,7 +65,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         HoldemGameResVO result = new HoldemGameResVO();
         HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
         BeanUtils.copyProperties(gameBO, result);
-        result.setTableId(gameDO.getTableId());
+        result.setId(gameDO.getId());
         result.setStatus(gameDO.getStatus());
         return result;
     }

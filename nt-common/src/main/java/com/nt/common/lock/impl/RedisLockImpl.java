@@ -26,7 +26,7 @@ public class RedisLockImpl implements RedisLock {
         try {
             if (lock.tryLock(waitSeconds, expireSeconds, TimeUnit.SECONDS)) {
                 log.info("[抢占锁]，加锁成功， type={}, key={}", lockType, key);
-                return AutoReleaseLock.success(lock, redissonClient);
+                return AutoReleaseLock.success(lock);
             } else {
                 log.info("[抢占锁]，加锁失败， type={}, key={}", lockType, key);
                 return AutoReleaseLock.fail(lock);

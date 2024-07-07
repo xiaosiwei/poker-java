@@ -5,6 +5,7 @@ import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.components.game.handler.impl.action.HoldemIncrHandler;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
@@ -110,12 +111,22 @@ public class HoldemTableProcessor implements ITableProcessor {
 
             result.setGameResVO(gameProcessor.buildGameRes(handlerBO.getGameDO()));
 
-            if (null != handlerBO.getNextAct()) {
-                HoldemGameBO gameBO = JSON.parseObject(handlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
-                if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
-                    result.setIncrAction((HoldemIncrActionVO) handlerBO.getNextAct());
-                } else {
-                    result.setCurAction((HoldemNextActionVO) handlerBO.getNextAct());
+            result.setPlayers(HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList()));
+
+            HoldemGameBO gameBO = JSON.parseObject(handlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
+            if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
+                List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
+                HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(gameBO, playerResVOS);
+                result.setIncrAction(incrActionVO);
+            } else {
+                if (gameBO.getCurSeatNo() != -1 && CollectionUtils.isNotEmpty(gameBO.getCurActs())) {
+                    HoldemNextActionVO nextActionVO = new HoldemNextActionVO();
+                    nextActionVO.setSeatNo(gameBO.getCurSeatNo());
+                    nextActionVO.setActs(gameBO.getCurActs());
+                    nextActionVO.setPlayerId(handlerBO.getPlayerList().stream().filter(play ->
+                            play.getSeatNo().equals(gameBO.getCurSeatNo())).findFirst().get().getId());
+                    nextActionVO.setExpireMills(gameBO.getCurActExpireMills());
+                    result.setCurAction(nextActionVO);
                 }
             }
         }

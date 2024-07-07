@@ -82,11 +82,13 @@ public class HoldemPlayerResVO {
         this.setStatus(playerDO.getStatus());
         this.setHasAllIn(0);
         this.setFolded(0);
+        this.setHoldCardNum(0);
         if (null != relationDO) {
             HoldemGamePlayerBO playerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
-            this.setFolded(playerBO.getFolded());
-            this.setHasAllIn(playerBO.getHasAllIn());
+            this.setFolded(BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus()) ? 1 : 0);
+            this.setHasAllIn(BizPlayerStatus.ALL_IN.equalByCode(relationDO.getBizPlayerStatus()) ? 1 : 0);
             this.setHoldCards(playerBO.getHoldCards());
+            this.setHoldCardNum(playerBO.getHoldCards() == null ? 0 : playerBO.getHoldCards().size());
             this.setCurrentBet(playerBO.getCurrentBet());
             this.setGameId(relationDO.getGameId());
             this.setFolded(BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus()) ? 1 : 0);

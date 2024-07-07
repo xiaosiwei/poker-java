@@ -6,6 +6,7 @@ import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.repository.base.BaseDO;
+import com.nt.utils.HexUtils;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,6 +28,9 @@ public class GamePlayerRelationDO extends BaseDO {
 
     @ApiModelProperty("playerId")
     private Long playerId;
+
+    @ApiModelProperty("座位号")
+    private Integer seatNo;
 
     @ApiModelProperty("用户ID")
     private Long userId;
@@ -54,11 +58,23 @@ public class GamePlayerRelationDO extends BaseDO {
         this.tableId = tableDO.getId();
         this.walletType = tableDO.getWalletType();
         this.bizPlayerStatus = BizPlayerStatus.GAMING.getCode();
+        this.seatNo = playerDO.getSeatNo();
         HoldemGamePlayerBO playerBO = new HoldemGamePlayerBO();
-        playerBO.setSeatNo(playerDO.getSeatNo());
         //获取手牌
         playerBO.getHoldCards().add(gameBO.getDeck().remove(0));
         playerBO.getHoldCards().add(gameBO.getDeck().remove(0));
         this.bizValue = JSON.toJSONString(playerBO);
+    }
+
+    public String toSimpleString() {
+        return "GamePlayerRelationDO{" +
+                ", gameStatus=" + gameStatus +
+                ", bizPlayerStatus=" + bizPlayerStatus +
+                ", bizValue='" + bizValue + '\'' +
+                '}';
+    }
+
+    public boolean hasChanged() {
+        return !HexUtils.md5Hex(this.toSimpleString()).equals(getDataMd5());
     }
 }

@@ -1,6 +1,5 @@
 package com.nt.model.res.Holdem;
 
-import com.nt.common.enums.game.holdem.HoldemGameStageV1;
 import com.nt.model.bo.game.Card;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -13,24 +12,18 @@ import java.util.List;
 @Data
 @ApiModel(value = "HoldemGameResVO", description = "返回游戏信息实体")
 public class HoldemGameResVO {
-    @ApiModelProperty("桌子ID")
-    private Long tableId;
+
+    @ApiModelProperty("游戏ID")
+    private Long id;
     /**
      * @see com.nt.common.enums.game.GameStatus
      */
     @ApiModelProperty("游戏状态")
     private Integer status;
-    /**
-     * @see HoldemGameStageV1
-     */
     @ApiModelProperty("当前轮次")
     private Integer currentStage;
-    /**
-     * @see Card
-     */
     @ApiModelProperty("池牌")
     private List<Card> communityCards;
-
     @ApiModelProperty("庄家位置")
     private Integer dealerPosition;
     @ApiModelProperty("小盲位")
@@ -39,6 +32,8 @@ public class HoldemGameResVO {
     private Integer bigBlindPosition;
     @ApiModelProperty("奖池金额")
     private BigDecimal pot;
-    @ApiModelProperty("赢家playerId")
-    private Long winnerPlayerId;
+    @ApiModelProperty("当前最大注额")
+    private BigDecimal currentBetAmount = BigDecimal.ZERO;
+    @ApiModelProperty("当前加注金额")
+    private BigDecimal currentRaise = BigDecimal.ZERO;
 }

@@ -2,14 +2,14 @@ package com.nt.model.bo.game;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.BizPlayerStatus;
-import com.nt.common.enums.game.holdem.HoldemPlayerAction;
-import com.nt.model.bo.game.holdem.*;
-import com.nt.model.res.BaseActionVO;
-import com.nt.model.res.Holdem.HoldemGameStageVO;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.model.bo.game.holdem.HoldemTableBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
+import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,38 +33,38 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
     private PlayerDO playerDO;
 
     //需要从 relationList 里面筛选出来
-    private HoldemGamePlayerRelationBO relationBO;
+    private GamePlayerRelationDO relationDO;
 
     //需要从 relationBO 里面序列化出来
     private HoldemGamePlayerBO playerBO;
 
     //运行时产生的数据，无需进行存储
-    private  HoldemActionRuntimeBO runningData;
+    private HoldemActionRuntimeBO runningData;
 
-    public void clearBiz(){
+    public void clearBiz() {
         this.tableBO = null;
         this.tableRuleBO = null;
         this.gameBO = null;
         this.playerDO = null;
-        this.relationBO = null;
+        this.relationDO = null;
         this.playerBO = null;
         this.runningData = null;
     }
 
 
-    public List<HoldemGamePlayerRelationBO> activityRelationList(){
+    public List<GamePlayerRelationDO> activityRelationList() {
         return this.getRelationList().stream()
                 .filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
                 .collect(Collectors.toList());
     }
 
-    public void initCurPlayData(Long playerId){
+    public void initCurPlayData(Long playerId) {
         this.playerDO = this.getPlayerList().stream().filter(play -> play.getId().equals(playerId))
                 .findFirst().orElse(null);
-        this.relationBO = this.getRelationList().stream().filter(rela -> rela.getPlayerId().equals(playerId))
+        this.relationDO = this.getRelationList().stream().filter(rela -> rela.getPlayerId().equals(playerId))
                 .findFirst().orElse(null);
-        if (null != relationBO) {
-            this.playerBO = JSON.parseObject(this.relationBO.getBizValue(), HoldemGamePlayerBO.class);
+        if (null != relationDO) {
+            this.playerBO = JSON.parseObject(this.relationDO.getBizValue(), HoldemGamePlayerBO.class);
         }
     }
 
