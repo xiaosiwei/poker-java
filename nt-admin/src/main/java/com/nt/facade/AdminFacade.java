@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -72,6 +73,7 @@ public class AdminFacade {
         adminUserDO.setUserType(UserTypeEnum.AGENT.getCode());
         adminUserDO.setDividendRate(request.getDividendRate());
         adminUserDO.setTelegramUserId(request.getTelegramUserId());
+        adminUserDO.setCreateTime(LocalDateTime.now());
 
         adminUserDO.setName(request.getName());
         adminUserDO.setAdminUserId(-1L);
@@ -194,6 +196,7 @@ public class AdminFacade {
         adminSubUserDO.setAdminUserId(AdminServletUtils.getUserLogin().getAdminUserId());
         adminSubUserDO.setStatus(1);
         adminSubUserDO.setUserType(UserTypeEnum.MANAGER_OPERATOR.getCode());
+        adminSubUserDO.setCreateTime(LocalDateTime.now());
 
         return adminSubUserRepository.save(adminSubUserDO);
     }

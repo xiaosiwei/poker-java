@@ -13,4 +13,10 @@ public class AppNoticeListRequestVO {
     private Integer status;
     @ApiModelProperty("标题")
     private String title;
+
+    @ApiModelProperty("排序类型：0.权重 1.创建时间 2.修改时间 默认0")
+    private Integer sortType=0;
+
+    @ApiModelProperty("排序状态：0.倒序 1.正序")
+    private Integer sortStatus=0;
 }

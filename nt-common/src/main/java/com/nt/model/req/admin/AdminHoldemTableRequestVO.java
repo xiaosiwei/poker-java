@@ -17,7 +17,7 @@ public class AdminHoldemTableRequestVO extends TableDO {
     @ApiModelProperty("前注")
     private BigDecimal ante;
     @ApiModelProperty("下注限制时间 - 如不传默认15，前端可默认填15")
-    private Integer betLimitTime;
+    private Integer betLimitTime=15;
     @ApiModelProperty("桌子人数限制")
     private Integer tablePlayerNumLimit;
 }

@@ -2,6 +2,7 @@ package com.nt.facade;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.query.AppNoticeListQueryParam;
 import com.nt.model.req.admin.AppNoticeListRequestVO;
 import com.nt.model.req.admin.UpdateAppNoticeVO;
 import com.nt.model.res.PageResponseVO;
@@ -26,7 +27,14 @@ public class AdminNoticeFacade {
     private AppNoticeRepository appNoticeRepository;
 
     public PageResponseVO<AppNoticeResVO> listNoticePage(AppNoticeListRequestVO requestVO, Integer page, Integer pageSize) {
-        IPage<AppNoticeDO> noticePage = appNoticeRepository.pageByParam(requestVO.getTitle(), requestVO.getStatus(), page, pageSize);
+
+        AppNoticeListQueryParam appNoticeListQueryParam=new AppNoticeListQueryParam();
+        appNoticeListQueryParam.setTitle(requestVO.getTitle());
+        appNoticeListQueryParam.setStatus(requestVO.getStatus());
+        appNoticeListQueryParam.setSortType(requestVO.getSortType());
+        appNoticeListQueryParam.setSortStatus(requestVO.getSortStatus());
+
+        IPage<AppNoticeDO> noticePage = appNoticeRepository.pageByParam(appNoticeListQueryParam, page, pageSize);
         PageResponseVO<AppNoticeResVO> response = new PageResponseVO<>();
         response.setTotal(noticePage.getTotal());
         response.setRecords(CollectionUtils.isEmpty(noticePage.getRecords()) ? new ArrayList<>()
