@@ -30,7 +30,7 @@ public class NtChannelInitializer extends ChannelInitializer<SocketChannel> {
     @Override
     protected void initChannel(SocketChannel socketChannel) throws Exception {
         ChannelPipeline pipeline = socketChannel.pipeline();
-        pipeline.addLast(new ReadTimeoutHandler(30, TimeUnit.SECONDS));
+        pipeline.addLast(new ReadTimeoutHandler(300, TimeUnit.MINUTES));
         pipeline.addLast(new HttpServerCodec());
         pipeline.addLast(new HttpObjectAggregator(65535));
         pipeline.addLast(authWebSocketHandler);
