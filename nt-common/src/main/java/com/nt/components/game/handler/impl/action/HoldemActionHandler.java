@@ -217,6 +217,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     private void fold(HoldemActionHandlerBO handlerBO) {
         handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
+        handlerBO.getRunningData().setAmount(BigDecimal.ZERO);
         //创建action
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), BigDecimal.ZERO, null, handlerBO.getRunningData().getPlayerAction().getCode()));
@@ -225,6 +226,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     protected void bet(HoldemActionHandlerBO handlerBO) {
 
         BigDecimal amount = this.calAmount(handlerBO);
+        //更新运行时的金额
+        handlerBO.getRunningData().setAmount(amount);
 
         if (HoldemPlayerAction.ALL_IN.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
