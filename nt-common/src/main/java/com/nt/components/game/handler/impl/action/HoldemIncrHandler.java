@@ -133,34 +133,16 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     private static Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, HoldemPlayerResVO curLoser) {
         HandEvaluator evaluator = new HandEvaluator();
-        //当前最大的手牌
-        PokerHand winnerHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
-
         Set<Card> outs = new HashSet<>();
-
         for (int i = 0; i < gameBO.getDeck().size(); i++) {
             List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
             tmpCards.add(gameBO.getDeck().get(i));
+            PokerHand winnerHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
             PokerHand newLoserHand = evaluator.evaluateHand(curLoser.getHoldCards(), tmpCards);
             if (newLoserHand.compareTo(winnerHand) >= 0) {
                 outs.add(gameBO.getDeck().get(i));
             }
         }
-
-//        if (cardNum == 2) {
-//            for (int i = 0; i < gameBO.getDeck().size() - 1; i++) {
-//                for (int j = i + 1; j < gameBO.getDeck().size(); j++) {
-//                    List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
-//                    tmpCards.add(gameBO.getDeck().get(i));
-//                    tmpCards.add(gameBO.getDeck().get(j));
-//                    PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
-//                    if (tmpHand.compareTo(curHand) > 0) {
-//                        outs.add(gameBO.getDeck().get(i));
-//                        outs.add(gameBO.getDeck().get(j));
-//                    }
-//                }
-//            }
-//        }
         return outs;
     }
 
