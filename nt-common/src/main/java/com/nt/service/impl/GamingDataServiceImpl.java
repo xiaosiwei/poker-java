@@ -56,7 +56,7 @@ public class GamingDataServiceImpl implements GamingDataService {
     @Resource
     private RedisLock redisLock;
 
-    @Value("${gaming.cache.switch:false}")
+    @Value("${gaming.cache.switch:true}")
     private Boolean useCache;
 
     @Override
@@ -117,10 +117,10 @@ public class GamingDataServiceImpl implements GamingDataService {
     @Override
     public void refresh(ActionHandlerBO handlerBO, Boolean dbRefresh) {
         if (useCache) {
-            gamingDataCache.put(handlerBO.getGameDO().getId().toString(), handlerBO);
             if (dbRefresh) {
                 this.refreshToDB(handlerBO);
             }
+            gamingDataCache.put(handlerBO.getGameDO().getId().toString(), handlerBO);
         } else {
             this.refreshToDB(handlerBO);
         }

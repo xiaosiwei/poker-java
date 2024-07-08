@@ -146,14 +146,13 @@ public class HoldemPlayerFacade {
                 }
 
                 TableDO tableDO = tableRepository.getById(request.getTableId());
-                TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
-
                 if (!TableStatus.OPEN.equalByCode(tableDO.getStatus())) {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_BUSI);
                 }
-
+                TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
                 HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
                 BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
+                minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
 
                 HoldemPlayerReadyDTO readyDTO;
 
@@ -171,11 +170,8 @@ public class HoldemPlayerFacade {
 
                 long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
                 if (readyDTO.getPlayerIds().size() >= sitNum) {
-                    // 桌上的游戏正在运行中
-                    if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
-                        //开始游戏
-                        tableHelper.startGame(tableDO, readyDTO);
-                    }
+                    //开始游戏
+                    tableHelper.startGame(tableDO, readyDTO);
                 }
             }
             return resVO;
@@ -393,7 +389,6 @@ public class HoldemPlayerFacade {
 
         return walletService.op(userId, walletType, WalletBizTypeEnum.BUY_IN, Strings.EMPTY, buyInAmount);
     }
-
 
 
 }
