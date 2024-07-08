@@ -54,7 +54,8 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
 
         List<GamePlayerRelationDO> activeList = handlerBO.activityRelationList();
 
-        if (handlerBO.getRunningData().getPlayerAction().isFinalAct()) {
+        if (null != handlerBO.getRunningData().getPlayerAction()
+                && handlerBO.getRunningData().getPlayerAction().isFinalAct()) {
             // all in 或者 fold 如果还剩下一个玩家则需要判断是否需要结束游戏
             if (activeList.size() == 1) { //仅剩余一个玩家
                 GamePlayerRelationDO activePlayer = activeList.get(0);
