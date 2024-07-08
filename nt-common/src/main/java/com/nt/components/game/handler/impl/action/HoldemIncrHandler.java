@@ -58,14 +58,20 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             log.info("游戏已经达购买保险的条件，gameId={}", handlerBO.getGameDO().getId());
             List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
             HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
-            //设置超时时间
-            long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());
-            incrActionVO.setExpireMills(expireMills);
-            handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
-            //更新gameBO
-            handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
-            handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
-            handlerBO.getGameBO().setIncrAmount(incrActionVO.getIncrAmount());
+            if (incrActionVO.getOdds().compareTo(BigDecimal.valueOf(0.1)) <= 0) {
+                //赔率小于0.1不推荐购买保险
+                handlerBO.getGameBO().setIncrStatus(IncrStatus.NON.getCode());
+                log.info("游戏已经达购买保险的条件，但是保险赔率过低，不触发购买逻辑，gameId={}, odds={}", handlerBO.getGameDO().getId(), incrActionVO.getOdds());
+            } else {
+                //设置超时时间
+                long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());
+                incrActionVO.setExpireMills(expireMills);
+                handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
+                //更新gameBO
+                handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
+                handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
+                handlerBO.getGameBO().setIncrAmount(incrActionVO.getIncrAmount());
+            }
         }
     }
 
@@ -89,10 +95,9 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         List<SimplePlayerCard> playerCards = unFoldPlayers.stream().map(SimplePlayerCard::new).collect(Collectors.toList());
         actionVO.setHandCards(playerCards);
         actionVO.setCommCards(gameBO.getCommunityCards());
-
-        int slotsNum = 5 - gameBO.getCommunityCards().size();
         //outs
-        Set<Card> outsSet = calculateOuts(gameBO, curWinner, slotsNum);
+        HoldemPlayerResVO curLoser = unFoldPlayers.stream().filter(ply -> !ply.getId().equals(curWinner.getId())).findFirst().get();
+        Set<Card> outsSet = calculateOuts(gameBO, curWinner, curLoser);
         //倒序
         List<Card> outs = new ArrayList<>(outsSet);
         outs.sort(Comparator.reverseOrder());
@@ -126,38 +131,36 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         return actionVO;
     }
 
-    private static Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, int cardNum) {
+    private static Set<Card> calculateOuts(HoldemGameBO gameBO, HoldemPlayerResVO curWinner, HoldemPlayerResVO curLoser) {
         HandEvaluator evaluator = new HandEvaluator();
         //当前最大的手牌
-        PokerHand curHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
+        PokerHand winnerHand = evaluator.evaluateHand(curWinner.getHoldCards(), gameBO.getCommunityCards());
 
         Set<Card> outs = new HashSet<>();
 
-        if (cardNum == 1) {
-            for (int i = 0; i < gameBO.getDeck().size(); i++) {
-                List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
-                tmpCards.add(gameBO.getDeck().get(i));
-                PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
-                if (tmpHand.compareTo(curHand) > 0) {
-                    outs.add(gameBO.getDeck().get(i));
-                }
+        for (int i = 0; i < gameBO.getDeck().size(); i++) {
+            List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+            tmpCards.add(gameBO.getDeck().get(i));
+            PokerHand newLoserHand = evaluator.evaluateHand(curLoser.getHoldCards(), tmpCards);
+            if (newLoserHand.compareTo(winnerHand) >= 0) {
+                outs.add(gameBO.getDeck().get(i));
             }
         }
 
-        if (cardNum == 2) {
-            for (int i = 0; i < gameBO.getDeck().size() - 1; i++) {
-                for (int j = i + 1; j < gameBO.getDeck().size(); j++) {
-                    List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
-                    tmpCards.add(gameBO.getDeck().get(i));
-                    tmpCards.add(gameBO.getDeck().get(j));
-                    PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
-                    if (tmpHand.compareTo(curHand) > 0) {
-                        outs.add(gameBO.getDeck().get(i));
-                        outs.add(gameBO.getDeck().get(j));
-                    }
-                }
-            }
-        }
+//        if (cardNum == 2) {
+//            for (int i = 0; i < gameBO.getDeck().size() - 1; i++) {
+//                for (int j = i + 1; j < gameBO.getDeck().size(); j++) {
+//                    List<Card> tmpCards = new ArrayList<>(gameBO.getCommunityCards());
+//                    tmpCards.add(gameBO.getDeck().get(i));
+//                    tmpCards.add(gameBO.getDeck().get(j));
+//                    PokerHand tmpHand = evaluator.evaluateHand(curWinner.getHoldCards(), tmpCards);
+//                    if (tmpHand.compareTo(curHand) > 0) {
+//                        outs.add(gameBO.getDeck().get(i));
+//                        outs.add(gameBO.getDeck().get(j));
+//                    }
+//                }
+//            }
+//        }
         return outs;
     }
 

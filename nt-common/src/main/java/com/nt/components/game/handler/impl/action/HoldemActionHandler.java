@@ -337,12 +337,20 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 }
             }
             log.info("结算，保险逻辑处理，playerId={}, isWinner={}", handlerBO.getGameBO().getIncrPlayerId(), isWinner);
-            if (!isWinner) {
-                //买中保险，则将保险获取的金额加入到带入金额
-                PlayerDO playerDO = playerDOMap.get(handlerBO.getGameBO().getIncrPlayerId());
-                BigDecimal incrAmount = handlerBO.getGameBO().getIncrAmount();
+            PlayerDO playerDO = playerDOMap.get(handlerBO.getGameBO().getIncrPlayerId());
+            BigDecimal incrAmount = handlerBO.getGameBO().getIncrAmount();
+            if (isWinner) {
+                //没中，更新可用额度：剩余带入 = 当前带入 - 保险成本
+                log.info("结算，保险逻辑处理，用户获胜，没有买中保险，直接扣除保险费，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}",
+                        handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount);
+                playerDO.setChipAmount(playerDO.getChipAmount().subtract(incrAmount));
+            } else {
                 BigDecimal odds = handlerBO.getGameBO().getIncrOdds();
-                playerDO.setChipAmount(playerDO.getChipAmount().add(incrAmount.multiply(odds)));
+                BigDecimal oddsAmt = incrAmount.multiply(odds);
+                log.info("结算，保险逻辑处理，用户失败，买中保险，赔付，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}, oddsAmt={}",
+                        handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount, oddsAmt);
+                //买中，更新可用额度：剩余带入 = 当前带入 + 保险获利 - 保险成本
+                playerDO.setChipAmount(playerDO.getChipAmount().add(oddsAmt).subtract(incrAmount));
             }
         }
     }

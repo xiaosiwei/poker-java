@@ -50,16 +50,12 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
         incrAmount = incrAmount == null ? handlerBO.getGameBO().getIncrAmount() : incrAmount;
 
         if (IncrStatus.DONE.equalByCode(handlerBO.getRunningData().getIncrStatus())) {
-            //1.可用带入不足，自动放弃保险
             //2.保险超过当前保险限制金额，自动放弃保险
-            if (incrAmount.compareTo(handlerBO.getPlayerDO().getChipAmount()) > 0
-                    || incrAmount.compareTo(handlerBO.getGameBO().getIncrAmount()) > 0) {
+            if (incrAmount.compareTo(handlerBO.getGameBO().getIncrAmount()) > 0) {
                 handlerBO.getGameBO().setIncrStatus(IncrStatus.GIVE_UP.getCode());
             } else {
                 handlerBO.getGameBO().setIncrAmount(incrAmount);
             }
-            //更新玩家可用余额
-            handlerBO.getPlayerDO().setChipAmount(handlerBO.getPlayerDO().getChipAmount().subtract(incrAmount));
         }
 
         HoldemIncrActionVO incrAct = new HoldemIncrActionVO();
