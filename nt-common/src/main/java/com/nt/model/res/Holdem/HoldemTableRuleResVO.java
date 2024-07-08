@@ -20,4 +20,6 @@ public class HoldemTableRuleResVO extends TableRuleDO {
     private BigDecimal maxRaiseAmount;
     @ApiModelProperty("前注")
     private BigDecimal ante;
+    @ApiModelProperty("枪口必下金额")
+    private BigDecimal gunAmount;
 }

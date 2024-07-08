@@ -134,6 +134,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             case BET_BIG_BLIND:
             case BET_SMALL_BLIND:
             case CALL:
+            case GUN:
             case RAISE:
             case ALL_IN:
                 this.bet(handlerBO);
@@ -256,6 +257,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         switch (handlerBO.getRunningData().getPlayerAction()) {
             case ANTE:
                 amount = handlerBO.getTableRuleBO().getAnte();
+                break;
+            case GUN:
+                amount = handlerBO.getTableRuleBO().getGunAmount();
                 break;
             case BET_SMALL_BLIND:
                 amount = handlerBO.getTableRuleBO().getSmallBlindAmount();

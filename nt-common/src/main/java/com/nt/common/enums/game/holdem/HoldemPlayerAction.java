@@ -17,6 +17,8 @@ public enum HoldemPlayerAction {
     RAISE(6, "RAISE"),
     FOLD(7, "FOLD"),
     ALL_IN(8, "ALL IN"),
+
+    GUN(9, "GUN AMT"),
     ;
     private Integer code;
 
@@ -45,7 +47,7 @@ public enum HoldemPlayerAction {
      */
     public Boolean isPreAct(){
         return HoldemPlayerAction.ANTE.equals(this) || HoldemPlayerAction.BET_SMALL_BLIND.equals(this)
-                || HoldemPlayerAction.BET_BIG_BLIND.equals(this);
+                || HoldemPlayerAction.BET_BIG_BLIND.equals(this) || HoldemPlayerAction.GUN.equals(this);
     }
 
     /**
