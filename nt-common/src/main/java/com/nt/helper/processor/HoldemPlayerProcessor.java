@@ -5,13 +5,13 @@ import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
-import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -97,11 +96,11 @@ public class HoldemPlayerProcessor {
         tableAct.setAfterAmt(BigDecimal.ZERO);
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
-        msgVO.setTableAct(tableAct);
+        msgVO.getTableActList().add(tableAct);
         return msgVO;
     }
 
-    public HoldemWssMsgVO playerLeave4CloseGame(TableDO tableDO, PlayerDO playerDO) {
+    public HoldemTableActionMsgVO playerLeave4CloseGame(TableDO tableDO, PlayerDO playerDO) {
         //有剩余带入金额
         if (null != playerDO.getChipAmount() && BigDecimal.ZERO.compareTo(playerDO.getChipAmount()) < 0) {
             if (!walletService.op(playerDO.getUserId(), WalletTypeEnum.byCode(tableDO.getWalletType()),
@@ -109,18 +108,23 @@ public class HoldemPlayerProcessor {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_ADD_FAIL);
             }
         }
+        // 清理 游戏|业务数据
+        playerDO.clearBiz();
+        playerDO.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
+        playerDO.setStatus(PlayerStatus.LEAVE.getCode());
+        // 清理金额
+        playerDO.setChipAmount(BigDecimal.ZERO);
+        playerDO.setTotalChipAmount(BigDecimal.ZERO);
         //删除桌子ready缓存
         playerReadyCache.remove(tableDO.getId(), playerDO.getId());
         //构建消息
-        HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
         tableAct.setAct(TableAction.LEAVE.getCode());
         tableAct.setAmt(BigDecimal.ZERO);
         tableAct.setAfterAmt(BigDecimal.ZERO);
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
-        msgVO.setTableAct(tableAct);
-        return msgVO;
+        return tableAct;
     }
 
     public List<PlayerDO> listAllByTableId(Long tableId) {

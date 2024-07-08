@@ -3,7 +3,10 @@ package com.nt.components.game.handler.impl.action;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
-import com.nt.common.enums.game.*;
+import com.nt.common.enums.game.BizPlayerStatus;
+import com.nt.common.enums.game.GameStatus;
+import com.nt.common.enums.game.PlayerMarkStatus;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
@@ -19,6 +22,7 @@ import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
+import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
@@ -183,12 +187,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
             // 发送基础消息
             wssFacade.send4HoldemByTableId(handlerBO.getTableDO().getId(), handlerBO.getRunningData().getWssVO());
-            //发送离场消息
-            if (CollectionUtils.isNotEmpty(handlerBO.getRunningData().getWssVO().getLeaveMsgList())) {
-                for (HoldemWssMsgVO leaveMsg : handlerBO.getRunningData().getWssVO().getLeaveMsgList()) {
-                    wssFacade.send4HoldemByTableId(handlerBO.getTableDO().getId(), leaveMsg);
-                }
-            }
         }
     }
 
@@ -375,24 +373,13 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     private void clearLeavePlayer(HoldemActionHandlerBO handlerBO) {
         List<PlayerDO> playerList = handlerBO.getPlayerList();
         //清理离场的player
-        List<HoldemWssMsgVO> leaveMsgList = new ArrayList<>();
         for (PlayerDO player : playerList) {
             if (!PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
                 continue;
             }
-            HoldemWssMsgVO leaveMsg = holdemPlayerProcessor.playerLeave4CloseGame(handlerBO.getTableDO(), player);
-            // 清理 游戏|业务数据
-            player.clearBiz();
-            player.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
-            player.setStatus(PlayerStatus.LEAVE.getCode());
-            // 清理金额
-            player.setChipAmount(BigDecimal.ZERO);
-            player.setTotalChipAmount(BigDecimal.ZERO);
-            if (null != leaveMsg) {
-                leaveMsgList.add(leaveMsg);
-            }
+            HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeave4CloseGame(handlerBO.getTableDO(), player);
+            handlerBO.getRunningData().getWssVO().getTableActList().add(leaveMsg);
         }
-        handlerBO.getRunningData().getWssVO().setLeaveMsgList(leaveMsgList);
     }
 
     private void doDividend(HoldemActionRuntimeBO runningData) {

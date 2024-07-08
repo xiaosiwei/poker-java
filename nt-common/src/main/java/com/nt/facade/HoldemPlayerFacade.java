@@ -265,7 +265,7 @@ public class HoldemPlayerFacade {
                 tableAct.setAfterAmt(request.getBuyInAmount());
                 tableAct.setPlayerId(playerDO.getId());
                 tableAct.setSeatNo(playerDO.getSeatNo());
-                msgVO.setTableAct(tableAct);
+                msgVO.getTableActList().add(tableAct);
                 wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
                 return new JoinResVO(true, null);
             }
