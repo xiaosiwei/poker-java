@@ -29,7 +29,7 @@ public class RiskPlayerInfoDO extends BaseDO {
     private double lat;
 
     @ApiModelProperty("纬度")
-    private double lon;
+    private double lng;
 
     @ApiModelProperty("IP地址")
     private String ip;

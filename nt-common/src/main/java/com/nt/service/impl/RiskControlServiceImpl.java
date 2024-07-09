@@ -36,10 +36,10 @@ public class RiskControlServiceImpl implements RiskControlService {
     private boolean open;
 
     @Override
-    public boolean possibleCheating(String ip, double lat, double lon, List<Long> existPlayerIds) {
+    public boolean possibleCheating(String ip, double lat, double lng, List<Long> existPlayerIds) {
 
         if (!open) {
-            log.warn("当前风险控制已经关闭，ip={}, lat={}, lon={}", ip, lat, lon);
+            log.warn("当前风险控制已经关闭，ip={}, lat={}, lon={}", ip, lat, lng);
             return false;
         }
 
@@ -58,11 +58,11 @@ public class RiskControlServiceImpl implements RiskControlService {
 
         List<Long> samePositionList = new ArrayList<>();
         for (RiskPlayerInfoDO riskPlayerInfoDO : extDOList) {
-            double distance = DistanceCalculator.calculateDistance(lat, lon, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLon());
+            double distance = DistanceCalculator.calculateDistance(lat, lng, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLng());
             if (MIN_DISTANCE.compareTo(distance) >= 0) {
                 samePositionList.add(riskPlayerInfoDO.getPlayerId());
                 log.warn("当前桌子存在距离较近的用户尝试加入桌子，lat1={}, lon1={}, lat2={}, lon2={}, playerId={}",
-                        lat, lon, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLon(), riskPlayerInfoDO.getPlayerId());
+                        lat, lng, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLng(), riskPlayerInfoDO.getPlayerId());
             }
         }
 
@@ -70,13 +70,13 @@ public class RiskControlServiceImpl implements RiskControlService {
     }
 
     @Override
-    public void saveUserExt(PlayerDO playerDO, String ip, double lat, double lon) {
+    public void saveUserExt(PlayerDO playerDO, String ip, double lat, double lng) {
         RiskPlayerInfoDO extDO = riskPlayerInfoRepository.getByPlayerId(playerDO.getId());
         if (null == extDO) {
             extDO = new RiskPlayerInfoDO();
             extDO.setUserId(playerDO.getUserId());
             extDO.setIp(ip);
-            extDO.setLon(lon);
+            extDO.setLng(lng);
             extDO.setLat(lat);
             extDO.setDevice("");
             extDO.setPlayerId(playerDO.getId());
@@ -85,7 +85,7 @@ public class RiskControlServiceImpl implements RiskControlService {
             riskPlayerInfoRepository.save(extDO);
         } else {
             extDO.setIp(ip);
-            extDO.setLon(lon);
+            extDO.setLng(lng);
             extDO.setLat(lat);
             extDO.setLastLoginTime(LocalDateTime.now());
             riskPlayerInfoRepository.updateById(extDO);

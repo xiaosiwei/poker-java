@@ -249,14 +249,14 @@ public class HoldemPlayerFacade {
 
                 List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
                 if (CollectionUtils.isNotEmpty(playerList)
-                        && userRiskControlService.possibleCheating(RequestContext.getIp(), request.getLat(), request.getLon(),
+                        && userRiskControlService.possibleCheating(RequestContext.getIp(), request.getLat(), request.getLng(),
                         playerList.stream().map(PlayerDO::getId).collect(Collectors.toList()))) {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BUY_IN_FAIL);
                 }
 
                 PlayerDO playerDO = playerRepository.getOrCreate(userDO);
                 //保存玩家记录
-                userRiskControlService.saveUserExt(playerDO, RequestContext.getIp(), request.getLat(), request.getLon());
+                userRiskControlService.saveUserExt(playerDO, RequestContext.getIp(), request.getLat(), request.getLng());
 
                 Long joinedTableId = playerDO.getJoinedTableId();
                 //判断是否已经存在进行中的其他对局
