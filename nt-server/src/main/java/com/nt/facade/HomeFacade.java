@@ -89,21 +89,20 @@ public class HomeFacade {
 
         Map<Long, AppUserDO> userMap = userService.mapByIds(ownerUserIds);
 
-        Map<Long, TableDO> tableDOMap = tableDOList.stream().collect(Collectors.toMap(TableDO::getId, table -> table));
-
         //根据权重倒序排列
         ruleDOList.sort(Comparator.comparing(TableRuleDO::getWeight).reversed());
-
 
         List<HoldemTableListResVO> resList = new ArrayList<>();
         Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
         for (TableDO tableDO : tableDOList) {
+            TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
+            if (null == tableRuleDO) {
+                continue;
+            }
             HoldemTableListResVO resVO = new HoldemTableListResVO();
             BeanUtils.copyProperties(tableDO, resVO);
-            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDOMap.get(tableDO.getTableRuleId())));
-
+            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDO));
             AppUserDO owner = userMap.get(tableDO.getOwnerUserId());
-
             if (null != owner) {
                 resVO.setOwnerAvatar(owner.getAvatar());
                 resVO.setOwnerName(owner.getName());

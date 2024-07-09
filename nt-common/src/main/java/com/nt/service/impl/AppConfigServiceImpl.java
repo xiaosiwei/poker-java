@@ -13,6 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.Objects;
 
 @Slf4j
@@ -38,6 +39,27 @@ public class AppConfigServiceImpl implements AppConfigService {
     public String getString(AppConfigType configType) {
         AppConfigDO configDO = configRepository.getByParamKey(configType.name());
         return null == configDO ? null : configDO.getParamValue();
+    }
+
+    @Override
+    public BigDecimal getBigDecimal(AppConfigType configType) {
+        AppConfigDO configDO = configRepository.getByParamKey(configType.name());
+        return null == configDO || StringUtils.isBlank(configDO.getParamValue()) ? null : new BigDecimal(configDO.getParamValue().trim());
+    }
+
+    @Override
+    public void setBigDecimal(AppConfigType configType, BigDecimal value) {
+        AppConfigDO configDO = configRepository.getByParamKey(configType.name());
+        if (null == configDO) {
+            configDO = new AppConfigDO();
+            configDO.setStatus(1);
+            configDO.setParamKey(configType.name());
+            configDO.setParamValue(value == null ? null : value.toPlainString());
+            configRepository.save(configDO);
+        } else {
+            configDO.setParamValue(value == null ? null : value.toPlainString());
+            configRepository.updateById(configDO);
+        }
     }
 
     @Override

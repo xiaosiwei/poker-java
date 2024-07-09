@@ -5,6 +5,8 @@ import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
 import com.nt.model.req.*;
 import com.nt.model.res.UserInfoVO;
+import com.nt.model.res.admin.AdminCustomResVO;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.user.domain.AppUserDO;
@@ -107,6 +109,18 @@ public class UserController {
     @AuthRequired
     public Boolean isSetPayPwd() {
         return userFacade.isSetPayPwd(ServletUtils.getUserLogin());
+    }
+
+    @PostMapping("/noticeList")
+    @ApiOperation(value = "获取公告列表")
+    public List<AppNoticeDO> noticeList() {
+        return userFacade.noticeList(ServletUtils.getUserLogin());
+    }
+
+    @PostMapping("/customConf")
+    @ApiOperation(value = "获取客服配置信息")
+    public AdminCustomResVO customConf() {
+        return userFacade.getCustomTgAccount(ServletUtils.getUserLogin());
     }
 
     private void checkData(String username, TelegramUserLoginReqVO reqVO) throws Exception {

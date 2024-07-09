@@ -11,6 +11,8 @@ import java.util.Arrays;
 @Getter
 public enum UserConfigType {
     DEF_USER_DIVIDEND_RATE(1, "用户默认分红比例"),
+
+    CUSTOM_TG_ACCOUNT(2, "代理TG客服账号"),
     ;
 
     private final Integer code;

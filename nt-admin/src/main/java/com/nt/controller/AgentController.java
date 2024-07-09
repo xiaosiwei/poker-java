@@ -14,6 +14,7 @@ import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
+import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -219,5 +220,19 @@ public class AgentController {
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public Boolean updateTable(@RequestBody AdminHoldemTableListRequestVO request) {
         return adminCommonFacade.updateTable(request);
+    }
+
+    @PostMapping("/setCustomConfig")
+    @ApiOperation(value = "代理客服配置")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public void setCustomConfig(@RequestBody AdminCustomRequestVO requestVO) {
+        agentFacade.setCustomConfig(ServletUtils.getUserLogin(), requestVO);
+    }
+
+    @PostMapping("/getCustomConfig")
+    @ApiOperation(value = "获取代理客服配置信息")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public AdminCustomResVO getCustomConfig() {
+        return agentFacade.getCustomConfig(ServletUtils.getUserLogin());
     }
 }

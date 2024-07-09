@@ -62,4 +62,13 @@ public class AppNoticeRepositoryImpl extends ServiceImpl<AppNoticeMapper, AppNot
         IPage<AppNoticeDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
     }
+
+    @Override
+    public List<AppNoticeDO> listAllEnable() {
+        LambdaQueryWrapper<AppNoticeDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppNoticeDO::getStatus, 1);
+        wrapper.orderByDesc(AppNoticeDO::getShowHome)
+                .orderByDesc(AppNoticeDO::getWeight);
+        return list(wrapper);
+    }
 }

@@ -14,9 +14,7 @@ public enum AppConfigType {
 
     TRC_USDT_ADDR(2, "TRC20 USDT 合约地址"),
 
-    ERC_WITHDRAW_ACCOUNT(3, "ERC20 USDT 提现账户"),
-
-    TRC_WITHDRAW_ACCOUNT(4, "TRC20 USDT 提现账户"),
+    DIRECT_DIVIDEND_RATE(3, "会员直推比例"),
 
     ;
 

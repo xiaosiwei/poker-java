@@ -1,5 +1,6 @@
 package com.nt.service.impl;
 
+import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.TelegramLanguageTypeEnum;
 import com.nt.common.enums.UserConfigType;
 import com.nt.repository.game.PlayerRepository;
@@ -8,10 +9,7 @@ import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.user.domain.AppUserDO;
-import com.nt.service.AppTelegramService;
-import com.nt.service.AppUserConfigService;
-import com.nt.service.AppUserDividendConfService;
-import com.nt.service.AppUserService;
+import com.nt.service.*;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +28,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     private AppUserService appUserService;
 
     @Resource
-    private AppUserConfigService userConfigService;
+    private AppConfigService configService;
 
     @Resource
     private AppUserDividendConfService userDividendConfService;
@@ -53,9 +51,8 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             //创建用户
             AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick);
             //创建用户分红配置
-            // TODO: 2024/6/25 分红比例配置需要确认
-            BigDecimal defRate = userConfigService.getBigDecimal(botDO.getUserId(), UserConfigType.DEF_USER_DIVIDEND_RATE);
-            userDividendConfService.create(userDO, defRate == null ? BigDecimal.ZERO : defRate);
+            BigDecimal defRate = configService.getBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE);
+            userDividendConfService.create(userDO, null == defRate ? BigDecimal.ZERO : defRate);
             //创建配置
             AppTelegramConfigDO saveConfigDO = new AppTelegramConfigDO();
             saveConfigDO.setAdminUserId(userDO.getAdminUserId());

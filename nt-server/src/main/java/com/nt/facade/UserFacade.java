@@ -1,6 +1,7 @@
 package com.nt.facade;
 
 import com.nt.common.cache.AuthCache;
+import com.nt.common.enums.UserConfigType;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
@@ -8,8 +9,12 @@ import com.nt.common.filter.AuthInterceptor;
 import com.nt.model.req.ChangeLanguageReqVO;
 import com.nt.model.req.ChangePayPwdReqVO;
 import com.nt.model.req.SetPayPwdReqVO;
+import com.nt.model.res.admin.AdminCustomResVO;
+import com.nt.repository.admin.AppNoticeRepository;
+import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramService;
+import com.nt.service.AppUserConfigService;
 import com.nt.service.AppUserService;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.PasswordEncryptor;
@@ -23,6 +28,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
+import java.util.List;
 
 /**
  * @Author tutu
@@ -40,6 +46,12 @@ public class UserFacade {
 
     @Resource
     private AppTelegramService telegramService;
+
+    @Resource
+    private AppNoticeRepository appNoticeRepository;
+
+    @Resource
+    private AppUserConfigService userConfigService;
 
     public String login(Long userId, String photoUrl) {
 
@@ -93,7 +105,7 @@ public class UserFacade {
 
     public void setPayPwd(AppUserDO userLogin, SetPayPwdReqVO reqVO) {
         AppUserDO userDO = userService.getById(userLogin.getId());
-        if (StringUtils.isBlank(userDO.getPayPassword())) {
+        if (StringUtils.isBlank(reqVO.getCurPayPwd())) {
             userDO.setPayPassword(PasswordEncryptor.hashPassword(reqVO.getCurPayPwd(), userDO.getSalt()));
         } else {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ALREADY_SET_PAY_PWD);
@@ -108,5 +120,16 @@ public class UserFacade {
     public Boolean checkPayPwd(AppUserDO userLogin, SetPayPwdReqVO reqVO) {
         AppUserDO userDO = userService.getById(userLogin.getId());
         return PasswordEncryptor.verifyPassword(reqVO.getCurPayPwd(), userDO.getPayPassword(), userDO.getSalt());
+    }
+
+    public List<AppNoticeDO> noticeList(AppUserDO userLogin) {
+        return appNoticeRepository.listAllEnable();
+    }
+
+    public AdminCustomResVO getCustomTgAccount(AppUserDO userLogin) {
+        String res = userConfigService.getString(userLogin.getAdminUserId(), UserConfigType.CUSTOM_TG_ACCOUNT);
+        AdminCustomResVO resVO = new AdminCustomResVO();
+        resVO.setTgAccount(res);
+        return resVO;
     }
 }

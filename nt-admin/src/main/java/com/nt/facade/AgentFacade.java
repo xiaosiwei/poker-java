@@ -1,6 +1,7 @@
 package com.nt.facade;
 
 import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.common.enums.UserConfigType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
@@ -13,6 +14,7 @@ import com.nt.model.query.AdminSubUserQueryParam;
 import com.nt.model.query.AdminUserQueryParam;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.admin.AdminChargeConfigResVO;
+import com.nt.model.res.admin.AdminCustomResVO;
 import com.nt.model.res.admin.AdminGatherConfigResVO;
 import com.nt.model.res.admin.AdminWithdrawConfigResVO;
 import com.nt.repository.admin.AdminChargeConfigRepository;
@@ -30,6 +32,7 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.AppUserConfigService;
 import com.nt.service.ChainGatherService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
@@ -77,6 +80,9 @@ public class AgentFacade {
 
     @Resource
     private ChainGatherWalletRepository chainGatherWalletRepository;
+
+    @Resource
+    private AppUserConfigService userConfigService;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -381,5 +387,16 @@ public class AgentFacade {
             chainGatherWalletRepository.updateById(requestVO);
         }
         return true;
+    }
+
+    public void setCustomConfig(AppUserDO userLogin, AdminCustomRequestVO requestVO) {
+        userConfigService.setString(userLogin, UserConfigType.CUSTOM_TG_ACCOUNT, requestVO.getTgAccount());
+    }
+
+    public AdminCustomResVO getCustomConfig(AppUserDO userLogin) {
+        String result = userConfigService.getString(userLogin.getId(), UserConfigType.CUSTOM_TG_ACCOUNT);
+        AdminCustomResVO resVO = new AdminCustomResVO();
+        resVO.setTgAccount(result);
+        return resVO;
     }
 }

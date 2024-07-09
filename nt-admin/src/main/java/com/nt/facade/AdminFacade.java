@@ -3,6 +3,7 @@ package com.nt.facade;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.exception.IResponseStatusMsg;
@@ -12,6 +13,7 @@ import com.nt.model.query.AdminUserQueryParam;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
 import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.AdminDirectDividendRateResVO;
 import com.nt.model.res.admin.AdminUserListResVO;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
@@ -21,6 +23,7 @@ import com.nt.repository.game.HoldemTableRuleTemplateRepository;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.AppConfigService;
 import com.nt.service.AppTelegramBotService;
 import com.nt.service.AppUserService;
 import com.nt.utils.AdminServletUtils;
@@ -54,6 +57,9 @@ public class AdminFacade {
     private LoginLogoutFacade loginLogoutFacade;
     @Resource
     private HoldemTableRuleTemplateRepository holdemTableRuleTemplateRepository;
+
+    @Resource
+    private AppConfigService appConfigService;
 
     @Transactional(rollbackFor = Throwable.class)
     public Boolean createAgent(CreateAgentRequestVO request) {
@@ -303,4 +309,14 @@ public class AdminFacade {
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "5-8人抽水上限必须大于2-4人抽水上限");
     }
 
+    public void setDirectDividendRate(AppUserDO userLogin, AdminDirectDividendRateRequestVO requestVO) {
+        appConfigService.setBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE, requestVO.getDividendRate());
+    }
+
+    public AdminDirectDividendRateResVO getDirectDividendRate(AppUserDO userLogin) {
+        BigDecimal value = appConfigService.getBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE);
+        AdminDirectDividendRateResVO resVO = new AdminDirectDividendRateResVO();
+        resVO.setDividendRate(value);
+        return resVO;
+    }
 }

@@ -1,6 +1,7 @@
 package com.nt.service;
 
 import com.nt.common.enums.UserConfigType;
+import com.nt.repository.user.domain.AppUserDO;
 
 import java.math.BigDecimal;
 
@@ -15,5 +16,7 @@ public interface AppUserConfigService {
     <T> T getObject(Long userId, UserConfigType configType, Class<T> clazz);
 
     String getString(Long userId, UserConfigType configType);
+
+    void setString(AppUserDO userDO, UserConfigType configType, String value);
 
 }

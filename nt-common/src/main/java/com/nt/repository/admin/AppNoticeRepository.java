@@ -13,4 +13,8 @@ public interface AppNoticeRepository extends IService<AppNoticeDO> {
 
 
     IPage<AppNoticeDO> pageByParam(AppNoticeListQueryParam appNoticeListQueryParam, Integer page, Integer pageSize);
+
+    List<AppNoticeDO> listAllEnable();
+
+
 }

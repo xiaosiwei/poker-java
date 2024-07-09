@@ -12,6 +12,7 @@ import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
+import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -196,5 +197,19 @@ public class AdminController {
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public PageResponseVO<AdminHoldemGameListResVO> holdemGameList(@RequestBody PageRequestVO<AdminGameListRequestVO> request) {
         return adminCommonFacade.getHoldemGameList(request);
+    }
+
+    @PostMapping("/setDirectDividendRate")
+    @ApiOperation(value = "设置直推分成比例")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public void setDirectDividendRate(@RequestBody AdminDirectDividendRateRequestVO requestVO) {
+        adminFacade.setDirectDividendRate(ServletUtils.getUserLogin(), requestVO);
+    }
+
+    @PostMapping("/getDirectDividendRate")
+    @ApiOperation(value = "获取直推分成比例")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public AdminDirectDividendRateResVO getDirectDividendRate() {
+        return adminFacade.getDirectDividendRate(ServletUtils.getUserLogin());
     }
 }

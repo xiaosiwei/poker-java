@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.UserConfigType;
 import com.nt.repository.user.AppUserConfigRepository;
 import com.nt.repository.user.domain.AppUserConfigDO;
+import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserConfigService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,5 +35,21 @@ public class AppUserConfigServiceImpl implements AppUserConfigService {
     public String getString(Long userId, UserConfigType configType) {
         AppUserConfigDO configDO = userConfigRepository.getByUserId(userId, configType.name());
         return null == configDO ? null : configDO.getParamValue();
+    }
+
+    @Override
+    public void setString(AppUserDO userDO, UserConfigType configType, String value) {
+        AppUserConfigDO configDO = userConfigRepository.getByUserId(userDO.getId(), configType.name());
+        if (null == configDO) {
+            configDO = new AppUserConfigDO();
+            configDO.setUserId(userDO.getId());
+            configDO.setParamKey(configType.name());
+            configDO.setAdminUserId(userDO.getAdminUserId());
+            configDO.setParamValue(value);
+            userConfigRepository.save(configDO);
+        } else {
+            configDO.setParamValue(value);
+            userConfigRepository.updateById(configDO);
+        }
     }
 }
