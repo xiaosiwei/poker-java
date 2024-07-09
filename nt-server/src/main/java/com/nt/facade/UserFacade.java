@@ -5,7 +5,6 @@ import com.nt.common.enums.UserConfigType;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
-import com.nt.common.filter.AuthInterceptor;
 import com.nt.model.req.ChangeLanguageReqVO;
 import com.nt.model.req.ChangePayPwdReqVO;
 import com.nt.model.req.SetPayPwdReqVO;
@@ -22,12 +21,9 @@ import com.nt.utils.RandomCodeUtils;
 import com.nt.utils.ServletUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.security.NoSuchAlgorithmException;
-import java.security.spec.InvalidKeySpecException;
 import java.util.List;
 
 /**
@@ -105,8 +101,11 @@ public class UserFacade {
 
     public void setPayPwd(AppUserDO userLogin, SetPayPwdReqVO reqVO) {
         AppUserDO userDO = userService.getById(userLogin.getId());
-        if (StringUtils.isBlank(reqVO.getCurPayPwd())) {
-            userDO.setPayPassword(PasswordEncryptor.hashPassword(reqVO.getCurPayPwd(), userDO.getSalt()));
+        if (StringUtils.isBlank(userDO.getPayPassword())) {
+            AppUserDO update = new AppUserDO();
+            update.setId(userDO.getId());
+            update.setPayPassword(PasswordEncryptor.hashPassword(reqVO.getCurPayPwd(), userDO.getSalt()));
+            userService.updateById(update);
         } else {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ALREADY_SET_PAY_PWD);
         }

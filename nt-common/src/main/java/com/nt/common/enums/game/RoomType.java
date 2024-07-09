@@ -29,7 +29,7 @@ public enum RoomType {
     }
 
     public String getMessage() {
-        return null;
+        return message;
     }
 
     public boolean equalByCode(Integer code) {

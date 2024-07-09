@@ -125,6 +125,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         ERROR_BET_AMOUNT(5025, "invalid bet amount"),
 
+        WITHDRAW_CONF_NOT_EXIST(5026, "current plat has no config withdraw info"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

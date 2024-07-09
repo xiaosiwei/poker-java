@@ -61,7 +61,7 @@ public class AppOrderServiceImpl implements AppOrderService {
 
     @Override
     public Long countByUserId(Long userId, OrderChainType orderType, LocalDateTime minCreateTime, LocalDateTime maxCreateTime, OrderChainStatusEnum status) {
-        return appOrderChainRepository.countByUserId(userId, orderType.getCode(), minCreateTime, maxCreateTime, status.getCode());
+        return appOrderChainRepository.countByUserId(userId, orderType.getCode(), minCreateTime, maxCreateTime, status == null ? null : status.getCode());
     }
 
     /**

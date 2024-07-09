@@ -238,6 +238,10 @@ public class WalletFacade {
 
         AdminWithdrawConfigDO configDO = adminWithdrawConfigRepository.getOneByAdminUserId(userLogin.getAdminUserId());
 
+        if (null == configDO) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WITHDRAW_CONF_NOT_EXIST);
+        }
+
         //提现规则校验
         if (!this.check(userLogin, reqVO, configDO)) {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WITHDRAW_FAIL);
@@ -299,7 +303,7 @@ public class WalletFacade {
         LocalDateTime now = LocalDateTime.now();
         Long orderTimes = appOrderService.countByUserId(userLogin.getId(), OrderChainType.WITHDRAW_USDT,
                 now.with(LocalTime.MIN), now.with(LocalTime.MAX), null);
-        if (orderTimes.compareTo(configDO.getDayTimesLimit().longValue()) <= 0) {
+        if (orderTimes.compareTo(configDO.getDayTimesLimit().longValue()) >= 0) {
             log.warn("提现失败，当日提现次数已达上限!!!");
             return false;
         }
