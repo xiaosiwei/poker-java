@@ -15,9 +15,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_app_user_ext")
-@ApiModel(value = "AppUserExtDO", description = "用户附加信息")
-public class AppUserExtDO extends BaseDO {
+@TableName("nt_risk_player_info")
+@ApiModel(value = "RiskPlayerInfoDO", description = "风控-玩家信息")
+public class RiskPlayerInfoDO extends BaseDO {
 
     @ApiModelProperty("所属用户ID")
     private Long userId;

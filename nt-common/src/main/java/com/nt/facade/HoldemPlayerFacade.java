@@ -26,7 +26,7 @@ import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.repository.user.domain.AppUserDO;
-import com.nt.service.AppUserRiskControlService;
+import com.nt.service.RiskControlService;
 import com.nt.service.AppUserWalletService;
 import com.nt.service.GamingDataService;
 import com.nt.utils.AssertUtils;
@@ -93,7 +93,7 @@ public class HoldemPlayerFacade {
     private ActionHandlerFactory actionHandlerFactory;
 
     @Resource
-    private AppUserRiskControlService userRiskControlService;
+    private RiskControlService userRiskControlService;
 
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {

@@ -8,7 +8,7 @@ import java.util.List;
  * @Author tutu
  * @Date 2024/7/4
  **/
-public interface AppUserRiskControlService {
+public interface RiskControlService {
 
 
     /**
