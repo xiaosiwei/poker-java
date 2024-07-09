@@ -26,12 +26,15 @@ import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.service.AppUserRiskControlService;
 import com.nt.service.AppUserWalletService;
 import com.nt.service.GamingDataService;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.RequestContext;
 import com.nt.utils.ServletUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.stereotype.Service;
@@ -39,7 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -86,6 +91,9 @@ public class HoldemPlayerFacade {
 
     @Resource
     private ActionHandlerFactory actionHandlerFactory;
+
+    @Resource
+    private AppUserRiskControlService userRiskControlService;
 
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
@@ -238,7 +246,17 @@ public class HoldemPlayerFacade {
                     log.warn("带入，加锁失败, tableId={}", tableDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
+
+                List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
+                if (CollectionUtils.isNotEmpty(playerList)
+                        && userRiskControlService.possibleCheating(RequestContext.getIp(), request.getLat(), request.getLon(),
+                        playerList.stream().map(PlayerDO::getId).collect(Collectors.toList()))) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BUY_IN_FAIL);
+                }
+
                 PlayerDO playerDO = playerRepository.getOrCreate(userDO);
+                //保存玩家记录
+                userRiskControlService.saveUserExt(playerDO, RequestContext.getIp(), request.getLat(), request.getLon());
 
                 Long joinedTableId = playerDO.getJoinedTableId();
                 //判断是否已经存在进行中的其他对局

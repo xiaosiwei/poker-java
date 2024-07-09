@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_app_user_ext")
+@TableName("nt_app_user_table_ext")
 @ApiModel(value = "AppUserExtDO", description = "用户附加信息")
 public class AppUserExtDO extends BaseDO {
 

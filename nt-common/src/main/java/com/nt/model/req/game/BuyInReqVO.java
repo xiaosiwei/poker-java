@@ -19,4 +19,10 @@ public class BuyInReqVO extends TableActionReqVO {
 
     @ApiModelProperty("带入金额")
     private BigDecimal buyInAmount;
+
+    @ApiModelProperty("经度")
+    private Double lat;
+
+    @ApiModelProperty("纬度")
+    private Double lon;
 }

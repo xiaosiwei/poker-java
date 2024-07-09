@@ -2,6 +2,7 @@ package com.nt.common.filter;
 
 
 import com.nt.utils.RequestContext;
+import com.nt.utils.ServletUtils;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.ThreadContext;
@@ -20,7 +21,7 @@ public class MainInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         //写入日志ID
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
-        RequestContext.set(System.currentTimeMillis());
+        RequestContext.set(ServletUtils.getClientIp(request), System.currentTimeMillis());
         return true;
     }
 
@@ -29,7 +30,7 @@ public class MainInterceptor implements HandlerInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
         log.info("[接口耗时统计] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
-                System.currentTimeMillis() - RequestContext.get());
+                System.currentTimeMillis() - RequestContext.getReqTime());
         RequestContext.remove();
     }
 }
