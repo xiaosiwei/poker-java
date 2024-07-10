@@ -1,5 +1,7 @@
 package com.nt.controller;
 
+import com.nt.common.enums.UserTypeEnum;
+import com.nt.common.filter.AuthRequired;
 import com.nt.facade.StatFacade;
 import com.nt.model.req.game.holdem.HoldemStatReqVO;
 import com.nt.model.res.Holdem.HoldemStatResVO;
@@ -28,6 +30,7 @@ public class StatController {
 
     @PostMapping("/holdem")
     @ApiOperation(value = "德州统计信息")
+    @AuthRequired(userTypes = UserTypeEnum.NORMAL)
     public HoldemStatResVO stat4Holdem(HoldemStatReqVO reqVO){
         return statFacade.stat4Holdem(ServletUtils.getUserLogin(), reqVO);
     }

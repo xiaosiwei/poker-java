@@ -113,12 +113,14 @@ public class UserController {
 
     @PostMapping("/noticeList")
     @ApiOperation(value = "获取公告列表")
+    @AuthRequired
     public List<AppNoticeDO> noticeList() {
         return userFacade.noticeList(ServletUtils.getUserLogin());
     }
 
     @PostMapping("/customConf")
     @ApiOperation(value = "获取客服配置信息")
+    @AuthRequired
     public AdminCustomResVO customConf() {
         return userFacade.getCustomTgAccount(ServletUtils.getUserLogin());
     }
