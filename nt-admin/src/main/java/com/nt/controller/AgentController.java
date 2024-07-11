@@ -222,6 +222,13 @@ public class AgentController {
         return adminCommonFacade.updateTable(request);
     }
 
+    @PostMapping("/holdem/game/list")
+    @ApiOperation(value = "德州游戏列表 (已完成)")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AdminHoldemGameListResVO> holdemGameList(@RequestBody PageRequestVO<AdminGameListRequestVO> request) {
+        return adminCommonFacade.getHoldemGameList(request);
+    }
+
     @PostMapping("/setCustomConfig")
     @ApiOperation(value = "代理客服配置")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
