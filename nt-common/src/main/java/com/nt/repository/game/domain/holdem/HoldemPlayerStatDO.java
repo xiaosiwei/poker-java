@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @AllArgsConstructor
@@ -32,6 +33,15 @@ public class HoldemPlayerStatDO extends BaseDO {
     @ApiModelProperty("游戏总局数")
     private Integer totalGameNum;
 
+    @ApiModelProperty("胜利次数")
+    private Integer winGameNum;
+
+    @ApiModelProperty("allIn次数")
+    private Integer allInNum;
+
+    @ApiModelProperty("Raise次数")
+    private Integer raiseNum;
+
     @ApiModelProperty("带入金额")
     private BigDecimal buyInAmount;
 
@@ -44,7 +54,7 @@ public class HoldemPlayerStatDO extends BaseDO {
     @ApiModelProperty("大盲次数")
     private Integer bigBlandTimes;
 
-    @ApiModelProperty("状态：0=进行中，1=完成")
-    private Integer status;
+    @ApiModelProperty("统计日期")
+    private LocalDate statDay;
 
 }

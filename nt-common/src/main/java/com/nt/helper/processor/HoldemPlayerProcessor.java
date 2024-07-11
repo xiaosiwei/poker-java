@@ -12,11 +12,13 @@ import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
+import com.nt.repository.game.HoldemPlayerStatRepository;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.AppUserWalletService;
+import com.nt.utils.AsyncUtils;
 import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -37,6 +39,9 @@ public class HoldemPlayerProcessor {
     private AppUserWalletService walletService;
     @Resource
     private HoldemPlayerReadyCache playerReadyCache;
+
+    @Resource
+    private HoldemPlayerStatRepository holdemPlayerStatRepository;
 
     public void maskPlayerCards(List<HoldemPlayerResVO> players, Long userId) {
         if (CollectionUtils.isEmpty(players)) {
@@ -81,6 +86,9 @@ public class HoldemPlayerProcessor {
             // 清理金额
             updated.setChipAmount(BigDecimal.ZERO);
             updated.setTotalChipAmount(BigDecimal.ZERO);
+            //新增带出统计
+            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+                    tableDO.getWalletType(), playerDO.getChipAmount(), BigDecimal.ZERO));
         }
         // 清理 游戏|业务数据
         updated.clearBiz();
@@ -107,14 +115,17 @@ public class HoldemPlayerProcessor {
                     WalletBizTypeEnum.HOLDEM_OUT, SimpleSnowflake.nextId() + "", playerDO.getChipAmount())) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_ADD_FAIL);
             }
+            // 清理金额
+            playerDO.setChipAmount(BigDecimal.ZERO);
+            playerDO.setTotalChipAmount(BigDecimal.ZERO);
+            //新增带出统计
+            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+                    tableDO.getWalletType(), BigDecimal.ZERO, playerDO.getChipAmount()));
         }
         // 清理 游戏|业务数据
         playerDO.clearBiz();
         playerDO.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerDO.setStatus(PlayerStatus.LEAVE.getCode());
-        // 清理金额
-        playerDO.setChipAmount(BigDecimal.ZERO);
-        playerDO.setTotalChipAmount(BigDecimal.ZERO);
         //删除桌子ready缓存
         playerReadyCache.remove(tableDO.getId(), playerDO.getId());
         //构建消息

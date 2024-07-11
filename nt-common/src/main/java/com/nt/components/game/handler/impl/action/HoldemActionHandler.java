@@ -21,20 +21,26 @@ import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
+import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
+import com.nt.utils.AsyncUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.web3j.utils.Async;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -210,6 +216,49 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
             //刷新数据到存储(因为是结算，所以即使开启缓存也要强刷数据库)
             gamingDataService.refresh(handlerBO, true);
+        });
+        //统计
+        AsyncUtils.execute(() -> this.doStat(handlerBO));
+    }
+
+    protected void doStat(HoldemActionHandlerBO handlerBO) {
+        List<GameSettlementBO.GameWinnerInfo> winners = handlerBO.getRunningData().getWssVO().getSettlementBO().getWinners();
+        List<Long> winnerPlayerIds = winners.stream().map(GameSettlementBO.GameWinnerInfo::getPlayerId).collect(Collectors.toList());
+        //统计游戏场次
+        for (GamePlayerRelationDO relationDO : handlerBO.getRelationList()) {
+            holdemPlayerStatRepository.saveGameCountStat(relationDO.getTableId(), relationDO.getPlayerId(),
+                    relationDO.getUserId(), relationDO.getWalletType(), 1, winnerPlayerIds.contains(relationDO.getPlayerId()) ? 1 : 0);
+        }
+        //统计行为
+        List<PlayerActionDO> actionDOList = playerActionHelper.listByGameId(handlerBO.getGameDO().getId());
+        Map<Long, List<PlayerActionDO>> actionMap = CollectionUtils.isEmpty(actionDOList) ? new HashMap<>()
+                : actionDOList.stream().collect(Collectors.groupingBy(PlayerActionDO::getPlayerId));
+        actionMap.forEach((playerId, actionList) -> {
+            int allIn = 0;
+            int raise = 0;
+            int smallBind = 0;
+            int bigBind = 0;
+            Long tableId = actionList.get(0).getTableId();
+            Long userId = actionList.get(0).getUserId();
+            Integer walletType = actionList.get(0).getWalletType();
+            for (PlayerActionDO actionDO : actionList) {
+                HoldemPlayerActionBO actionBO = StringUtils.isBlank(actionDO.getBizValue())
+                        ? null : JSON.parseObject(actionDO.getBizValue(), HoldemPlayerActionBO.class);
+                if (null != actionBO) {
+                    if (HoldemPlayerAction.BET_BIG_BLIND.equalByCode(actionBO.getAction())) {
+                        bigBind = bigBind + 1;
+                    } else if (HoldemPlayerAction.BET_SMALL_BLIND.equalByCode(actionBO.getAction())) {
+                        smallBind = smallBind + 1;
+                    } else if (HoldemPlayerAction.ALL_IN.equalByCode(actionBO.getAction())) {
+                        allIn = allIn + 1;
+                    } else if (HoldemPlayerAction.RAISE.equalByCode(actionBO.getAction())) {
+                        raise = raise + 1;
+                    }
+                }
+                if (allIn != 0 || raise != 0 || smallBind != 0 || bigBind != 0) {
+                    holdemPlayerStatRepository.saveGameActStat(tableId, playerId, userId, walletType, smallBind, bigBind, allIn, raise);
+                }
+            }
         });
     }
 

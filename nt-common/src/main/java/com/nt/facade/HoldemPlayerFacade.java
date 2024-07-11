@@ -29,10 +29,7 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.RiskControlService;
 import com.nt.service.AppUserWalletService;
 import com.nt.service.GamingDataService;
-import com.nt.utils.AssertUtils;
-import com.nt.utils.JacksonUtils;
-import com.nt.utils.RequestContext;
-import com.nt.utils.ServletUtils;
+import com.nt.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -95,6 +92,9 @@ public class HoldemPlayerFacade {
     @Resource
     private RiskControlService userRiskControlService;
 
+    @Resource
+    private HoldemPlayerStatRepository holdemPlayerStatRepository;
+
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
@@ -113,6 +113,14 @@ public class HoldemPlayerFacade {
                 handlerBO.getRunningData().setAmount(request.getAmount());
                 //执行链路
                 actionHandlerFactory.getHoldemActionHandler().doHandler(handlerBO);
+                //新增动作行为统计
+                AsyncUtils.execute(() -> {
+                    TableDO tableDO = handlerBO.getTableDO();
+                    Integer allIn = HoldemPlayerAction.ALL_IN.equalByCode(request.getPlayerAction()) ? 1 : 0;
+                    Integer raise = HoldemPlayerAction.RAISE.equalByCode(request.getPlayerAction()) ? 1 : 0;
+                    holdemPlayerStatRepository.saveGameActStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+                            tableDO.getWalletType(), 0, 0, allIn, raise);
+                });
                 return handlerBO.getRunningData().getWssVO();
             }
         } catch (Throwable t) {
@@ -285,6 +293,12 @@ public class HoldemPlayerFacade {
                 tableAct.setSeatNo(playerDO.getSeatNo());
                 msgVO.getTableActList().add(tableAct);
                 wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
+
+                TableDO finalTab = tableDO;
+                //新增带入统计
+                AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(finalTab.getId(), playerDO.getId(), playerDO.getUserId(),
+                        finalTab.getWalletType(), request.getBuyInAmount(), BigDecimal.ZERO));
+
                 return new JoinResVO(true, null);
             }
         } catch (Throwable t) {

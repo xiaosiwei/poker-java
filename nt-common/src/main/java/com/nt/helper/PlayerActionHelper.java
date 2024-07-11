@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -73,5 +74,9 @@ public class PlayerActionHelper {
             playerActionDO.setBizValue(processor.createPlayerActionBO(playerDO, gameDO, playerAction, opAmount));
         }
         return playerActionDO;
+    }
+
+    public List<PlayerActionDO> listByGameId(Long gameId) {
+        return playerActionRepository.listByGameId(gameId);
     }
 }

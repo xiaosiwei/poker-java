@@ -86,6 +86,7 @@ public class UserController {
 
     @PostMapping("/change/payPwd")
     @ApiOperation(value = "修改支付密码")
+    @AuthRequired
     public void changePayPwd(@RequestBody ChangePayPwdReqVO reqVO) {
         userFacade.changePayPwd(ServletUtils.getUserLogin(), reqVO);
     }

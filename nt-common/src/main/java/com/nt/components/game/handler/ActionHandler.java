@@ -1,6 +1,7 @@
 package com.nt.components.game.handler;
 
 import com.nt.model.bo.game.ActionHandlerBO;
+import com.nt.repository.game.HoldemPlayerStatRepository;
 import com.nt.service.GamingDataService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -15,6 +16,9 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
     protected GamingDataService gamingDataService;
 
     private ActionHandler<T> nextHandler;
+
+    @Resource
+    protected HoldemPlayerStatRepository holdemPlayerStatRepository;
 
     public ActionHandler<T> nextHandler(ActionHandler<T> nextHandler) {
         this.nextHandler = nextHandler;

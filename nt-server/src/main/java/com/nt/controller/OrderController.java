@@ -1,6 +1,7 @@
 package com.nt.controller;
 
 import com.nt.common.enums.OrderChainStatusEnum;
+import com.nt.common.filter.AuthRequired;
 import com.nt.model.res.OrderCheckResVO;
 import com.nt.service.AppOrderService;
 import io.swagger.annotations.Api;
@@ -25,6 +26,7 @@ public class OrderController {
 
     @PostMapping("/check/{orderNo}")
     @ApiOperation(value = "确认订单状态")
+    @AuthRequired
     public OrderCheckResVO check(@PathVariable Long orderNo) {
         OrderChainStatusEnum orderChainStatusEnum = appOrderService.getOrderStatus(orderNo);
         return new OrderCheckResVO(orderNo, orderChainStatusEnum.code());

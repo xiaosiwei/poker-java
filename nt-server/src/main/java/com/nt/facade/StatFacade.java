@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -47,10 +48,10 @@ public class StatFacade {
 
     public HoldemStatResVO stat4Holdem(AppUserDO userLogin, HoldemStatReqVO reqVO) {
 
-        LocalDateTime minCreateTime = LocalDateTime.now().minusDays(30); //查询最紧30天的数据
+        LocalDate minStatDay = LocalDate.now().minusDays(30); //查询30天的数据
 
         List<HoldemPlayerStatDO> statList = holdemPlayerStatRepository.listByUserId(userLogin.getId(),
-                reqVO.getWalletType(), minCreateTime);
+                reqVO.getWalletType(), minStatDay);
 
         HoldemStatResVO resVO = new HoldemStatResVO();
 
@@ -75,6 +76,9 @@ public class StatFacade {
             previewResVO.setBigBlandTimes(previewResVO.getBigBlandTimes() + statDO.getBigBlandTimes());
             previewResVO.setSmallBlandTimes(previewResVO.getSmallBlandTimes() + statDO.getSmallBlandTimes());
             previewResVO.setTotalGame(previewResVO.getTotalGame() + statDO.getTotalGameNum());
+            previewResVO.setWinGame(previewResVO.getWinGame() + statDO.getWinGameNum());
+            previewResVO.setRaiseNum(previewResVO.getRaiseNum() + statDO.getRaiseNum());
+            previewResVO.setAllInNum(previewResVO.getAllInNum() + statDO.getAllInNum());
             totalBuyIn = totalBuyIn.add(statDO.getBuyInAmount());
             totalWin = totalWin.add(statDO.getBuyOutAmount()).subtract(statDO.getBuyInAmount());
 
@@ -93,22 +97,21 @@ public class StatFacade {
                 HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
                 listResVO.setTableType(tableBO.getTableType());
 
-
-            }
-            TableRuleDO ruleDO = ruleDOMap.get(tableDO.getTableRuleId());
-            if (null != ruleDO) {
-                HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(ruleDO.getBizValue(), HoldemTableRuleBO.class);
-                listResVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
-                listResVO.setBigBlindAmount(tableRuleBO.getBigBlindAmount());
-                listResVO.setAnte(tableRuleBO.getAnte());
-                listResVO.setGameScale(ruleDO.getTableScale());
+                TableRuleDO ruleDO = ruleDOMap.get(tableDO.getTableRuleId());
+                if (null != ruleDO) {
+                    HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(ruleDO.getBizValue(), HoldemTableRuleBO.class);
+                    listResVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
+                    listResVO.setBigBlindAmount(tableRuleBO.getBigBlindAmount());
+                    listResVO.setAnte(tableRuleBO.getAnte());
+                    listResVO.setGameScale(ruleDO.getTableScale());
+                }
             }
             listResVOS.add(listResVO);
         }
         previewResVO.setTotalWin(totalWin);
         previewResVO.setAvgBuyIn(totalBuyIn.divide(BigDecimal.valueOf(statList.size()), 4, RoundingMode.DOWN));
         previewResVO.setAvgWin(totalWin.divide(BigDecimal.valueOf(statList.size()), 4, RoundingMode.DOWN));
-
+        previewResVO.setWinRate(BigDecimal.valueOf(previewResVO.getWinGame()).divide(BigDecimal.valueOf(previewResVO.getTotalGame()), 2, RoundingMode.UP));
         return resVO;
     }
 }

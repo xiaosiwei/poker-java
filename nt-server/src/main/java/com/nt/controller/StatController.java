@@ -30,7 +30,7 @@ public class StatController {
 
     @PostMapping("/holdem")
     @ApiOperation(value = "德州统计信息")
-    @AuthRequired(userTypes = UserTypeEnum.NORMAL)
+    @AuthRequired
     public HoldemStatResVO stat4Holdem(HoldemStatReqVO reqVO){
         return statFacade.stat4Holdem(ServletUtils.getUserLogin(), reqVO);
     }

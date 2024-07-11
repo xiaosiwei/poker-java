@@ -26,6 +26,18 @@ public class HoldemStatPreviewResVO {
     @ApiModelProperty("总手数-累计游戏次数")
     private Integer totalGame = 0;
 
+    @ApiModelProperty("总手数-累计胜场")
+    private Integer winGame = 0;
+
+    @ApiModelProperty("胜率")
+    private BigDecimal winRate = BigDecimal.ZERO;
+
+    @ApiModelProperty("加注次数")
+    private Integer raiseNum = 0;
+
+    @ApiModelProperty("all-in次数")
+    private Integer allInNum = 0;
+
     @ApiModelProperty("大盲次数")
     private Integer bigBlandTimes = 0;
 
