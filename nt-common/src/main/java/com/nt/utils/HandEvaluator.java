@@ -24,6 +24,10 @@ public class HandEvaluator {
         return bestHand;
     }
 
+    public PokerHand evaluateHand(List<Card> fiveCards) {
+        return new PokerHand(fiveCards, determineHandRank(fiveCards));
+    }
+
     public static PokerHand.HandRank determineHandRank(List<Card> cards) {
         if (isRoyalFlush(cards)) {
             return PokerHand.HandRank.ROYAL_FLUSH;
