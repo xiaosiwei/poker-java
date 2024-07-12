@@ -84,7 +84,7 @@ public class StatFacade {
 
             HoldemStatListResVO listResVO = new HoldemStatListResVO();
 
-            listResVO.setRoomName("德州");
+            listResVO.setRoomName("holdem");
             listResVO.setWalletType(statDO.getWalletType());
             listResVO.setWinAmount(statDO.getBuyOutAmount().subtract(statDO.getBuyInAmount()));
 

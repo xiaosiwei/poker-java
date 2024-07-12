@@ -14,12 +14,12 @@ public interface HoldemPlayerStatRepository extends IService<HoldemPlayerStatDO>
     List<HoldemPlayerStatDO> listByUserId(Long userId, Integer walletType, LocalDate minStatDay);
 
 
-    void saveGameCountStat(Long tableId, Long playerId, Long userId, Integer walletType, Integer addGameCount, Integer addWin);
+    void saveGameCountStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, Integer addGameCount, Integer addWin);
 
-    void saveBuyInOutStat(Long tableId, Long playerId, Long userId, Integer walletType, BigDecimal addBuyIn, BigDecimal addBuyOut);
+    void saveBuyInOutStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, BigDecimal addBuyIn, BigDecimal addBuyOut);
 
-    void saveGameActStat(Long tableId, Long playerId, Long userId, Integer walletType, Integer addSmallBind,
+    void saveGameActStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, Integer addSmallBind,
                          Integer addBigBind, Integer allInNum, Integer raiseNum);
-    HoldemPlayerStatDO getByPlayer(Long tableId, Long playerId, Long userId, Integer walletType);
+    HoldemPlayerStatDO getByPlayer(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType);
 
 }

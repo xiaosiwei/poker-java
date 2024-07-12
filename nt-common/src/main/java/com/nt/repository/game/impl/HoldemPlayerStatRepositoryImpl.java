@@ -31,8 +31,8 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
     }
 
     @Override
-    public void saveGameCountStat(Long tableId, Long playerId, Long userId, Integer walletType, Integer addGameCount, Integer addWin) {
-        HoldemPlayerStatDO statDO = this.getByPlayer(tableId, playerId, userId, walletType);
+    public void saveGameCountStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, Integer addGameCount, Integer addWin) {
+        HoldemPlayerStatDO statDO = this.getByPlayer(adminUserId, tableId, playerId, userId, walletType);
         HoldemPlayerStatDO update = new HoldemPlayerStatDO();
         update.setId(statDO.getId());
         update.setTotalGameNum(statDO.getTotalGameNum() + addGameCount);
@@ -43,8 +43,8 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
     }
 
     @Override
-    public void saveBuyInOutStat(Long tableId, Long playerId, Long userId, Integer walletType, BigDecimal addBuyIn, BigDecimal addBuyOut) {
-        HoldemPlayerStatDO statDO = this.getByPlayer(tableId, playerId, userId, walletType);
+    public void saveBuyInOutStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, BigDecimal addBuyIn, BigDecimal addBuyOut) {
+        HoldemPlayerStatDO statDO = this.getByPlayer(adminUserId, tableId, playerId, userId, walletType);
         HoldemPlayerStatDO update = new HoldemPlayerStatDO();
         update.setId(statDO.getId());
         update.setBuyInAmount(statDO.getBuyInAmount().add(addBuyIn));
@@ -55,9 +55,9 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
     }
 
     @Override
-    public void saveGameActStat(Long tableId, Long playerId, Long userId, Integer walletType, Integer addSmallBind, Integer addBigBind,
+    public void saveGameActStat(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType, Integer addSmallBind, Integer addBigBind,
                                 Integer allInNum, Integer raiseNum) {
-        HoldemPlayerStatDO statDO = this.getByPlayer(tableId, playerId, userId, walletType);
+        HoldemPlayerStatDO statDO = this.getByPlayer(adminUserId, tableId, playerId, userId, walletType);
         HoldemPlayerStatDO update = new HoldemPlayerStatDO();
         update.setId(statDO.getId());
         update.setSmallBlandTimes(update.getSmallBlandTimes() + addSmallBind);
@@ -70,7 +70,7 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
     }
 
     @Override
-    public HoldemPlayerStatDO getByPlayer(Long tableId, Long playerId, Long userId, Integer walletType) {
+    public HoldemPlayerStatDO getByPlayer(Long adminUserId, Long tableId, Long playerId, Long userId, Integer walletType) {
         LocalDate now = LocalDate.now();
         LambdaUpdateWrapper<HoldemPlayerStatDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(HoldemPlayerStatDO::getTableId, tableId);
@@ -81,6 +81,7 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
         HoldemPlayerStatDO statDO = getOne(wrapper);
         if (null == statDO) {
             statDO = new HoldemPlayerStatDO();
+            statDO.setAdminUserId(adminUserId);
             statDO.setPlayerId(playerId);
             statDO.setTableId(tableId);
             statDO.setStatDay(now);

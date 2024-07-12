@@ -127,6 +127,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         WITHDRAW_CONF_NOT_EXIST(5026, "current plat has no config withdraw info"),
 
+        TABLE_NOT_EXIST(5027, "table not exist!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

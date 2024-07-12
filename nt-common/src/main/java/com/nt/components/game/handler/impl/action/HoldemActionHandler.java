@@ -100,32 +100,32 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (null != handlerBO.getRunningData().getAmount() && handlerBO.getRunningData().getPlayerAction().isSelfDefAmtAct()) {
             if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getPlayerDO().getChipAmount()) > 0) {
-                log.warn("当前玩家剩余注额不足，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, balance not enough，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ERROR_BET_AMOUNT);
             }
 
             BigDecimal minBetAmount = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
             if (handlerBO.getRunningData().getAmount().compareTo(minBetAmount) < 0) {
-                log.warn("当前玩家操作金额低于最小跟注金额，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, op amount is to low，无法操作，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
             }
 
             if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2))) < 0) {
-                log.warn("当前玩家加注金额小于当前注额的两倍，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, op amount is to less then double of min raise，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
             }
 
             if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMinRaiseAmount()) < 0) {
-                log.warn("当前玩家加注金额小于最小加注金额，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, op amount is to less then min raise limit，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
             }
 
             if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) > 0) {
-                log.warn("当前玩家加注金额超过最大加注金额，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, op amount is to gather then max raise limit，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
             }
@@ -161,7 +161,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //下一个用户座位号计算
         Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(GamePlayerRelationDO::getSeatNo).collect(Collectors.toList()),
                 handlerBO.getGameBO().getCurSeatNo());
-        log.info("游戏动作位置流转到下一个位置, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
+        log.info("to next stage, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
         //更新下一个位置
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
         //下个动作消息
@@ -204,17 +204,11 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             Map<Long, PlayerDO> playerDOMap = handlerBO.getPlayerList().stream().collect(Collectors.toMap(PlayerDO::getId, ply -> ply));
 
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
-            //处理胜利者逻辑
             this.doWinner(playerDOMap, winners);
-            //处理保险逻辑
             this.doIncr(handlerBO, playerDOMap, winners);
-            //清理退场玩家
             this.clearLeavePlayer(handlerBO);
-            //分成逻辑处理
             this.doDividend(handlerBO.getRunningData());
-            //重置游戏等待时间
             playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
-            //刷新数据到存储(因为是结算，所以即使开启缓存也要强刷数据库)
             gamingDataService.refresh(handlerBO, true);
         });
         //统计
@@ -224,12 +218,10 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     protected void doStat(HoldemActionHandlerBO handlerBO) {
         List<GameSettlementBO.GameWinnerInfo> winners = handlerBO.getRunningData().getWssVO().getSettlementBO().getWinners();
         List<Long> winnerPlayerIds = winners.stream().map(GameSettlementBO.GameWinnerInfo::getPlayerId).collect(Collectors.toList());
-        //统计游戏场次
         for (GamePlayerRelationDO relationDO : handlerBO.getRelationList()) {
-            holdemPlayerStatRepository.saveGameCountStat(relationDO.getTableId(), relationDO.getPlayerId(),
+            holdemPlayerStatRepository.saveGameCountStat(relationDO.getAdminUserId(), relationDO.getTableId(), relationDO.getPlayerId(),
                     relationDO.getUserId(), relationDO.getWalletType(), 1, winnerPlayerIds.contains(relationDO.getPlayerId()) ? 1 : 0);
         }
-        //统计行为
         List<PlayerActionDO> actionDOList = playerActionHelper.listByGameId(handlerBO.getGameDO().getId());
         Map<Long, List<PlayerActionDO>> actionMap = CollectionUtils.isEmpty(actionDOList) ? new HashMap<>()
                 : actionDOList.stream().collect(Collectors.groupingBy(PlayerActionDO::getPlayerId));
@@ -238,6 +230,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             int raise = 0;
             int smallBind = 0;
             int bigBind = 0;
+            Long adminUserId = actionList.get(0).getAdminUserId();
             Long tableId = actionList.get(0).getTableId();
             Long userId = actionList.get(0).getUserId();
             Integer walletType = actionList.get(0).getWalletType();
@@ -256,7 +249,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                     }
                 }
                 if (allIn != 0 || raise != 0 || smallBind != 0 || bigBind != 0) {
-                    holdemPlayerStatRepository.saveGameActStat(tableId, playerId, userId, walletType, smallBind, bigBind, allIn, raise);
+                    holdemPlayerStatRepository.saveGameActStat(adminUserId, tableId, playerId, userId, walletType, smallBind, bigBind, allIn, raise);
                 }
             }
         });
@@ -265,7 +258,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     private void fold(HoldemActionHandlerBO handlerBO) {
         handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
         handlerBO.getRunningData().setAmount(BigDecimal.ZERO);
-        //创建action
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), BigDecimal.ZERO, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }
@@ -273,31 +265,23 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     protected void bet(HoldemActionHandlerBO handlerBO) {
 
         BigDecimal amount = this.calAmount(handlerBO);
-        //更新运行时的金额
         handlerBO.getRunningData().setAmount(amount);
 
         if (HoldemPlayerAction.ALL_IN.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
         }
 
-        //加注需要更新当前加注的金额
         if (HoldemPlayerAction.RAISE.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getGameBO().setCurrentRaise(amount);
         }
-        //玩家当前注额
         handlerBO.getPlayerBO().setCurrentBet(handlerBO.getPlayerBO().getCurrentBet().add(amount));
-        //玩家剩余可用带入金额
         handlerBO.getPlayerDO().setChipAmount(handlerBO.getPlayerDO().getChipAmount().subtract(amount));
-        //当前奖池金额
         handlerBO.getGameBO().setPot(handlerBO.getGameBO().getPot().add(amount));
-        //当前奖池最大注额
         if (handlerBO.getGameBO().getCurrentBetAmount().compareTo(handlerBO.getPlayerBO().getCurrentBet()) < 0) {
             handlerBO.getGameBO().setCurrentBetAmount(handlerBO.getPlayerBO().getCurrentBet()); //更新当前最大注额
             handlerBO.getGameBO().setNextRoundStartSeatNo(handlerBO.getRelationDO().getSeatNo());
-            //已经更改过下一轮座位，
             handlerBO.getRunningData().setChangeNextRoundStart(true);
         }
-        //创建action
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), amount, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }
@@ -348,7 +332,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         nextActionVO.setPlayerId(nextPlayer.getId());
         nextActionVO.setSeatNo(nextPlayer.getSeatNo());
         BigDecimal chipAmount = nextPlayer.getChipAmount();
-        //需要补充的注额
         HoldemGamePlayerBO playerBO = JSON.parseObject(nextPlayerRelation.getBizValue(), HoldemGamePlayerBO.class);
         BigDecimal needBet = handlerBO.getGameBO().getCurrentBetAmount().subtract(playerBO.getCurrentBet());
 
@@ -361,7 +344,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             BigDecimal needRaise = handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2)); //用户加注必须是前一用户加注金额的两倍
             if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(needRaise) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
-            } else { //否则可以进行 跟注、加注
+            } else {
                 acts.add(HoldemPlayerAction.CALL.getCode());
                 acts.add(HoldemPlayerAction.RAISE.getCode());
             }
@@ -390,18 +373,17 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                     break;
                 }
             }
-            log.info("结算，保险逻辑处理，playerId={}, isWinner={}", handlerBO.getGameBO().getIncrPlayerId(), isWinner);
+            log.info("settlement，do incr，playerId={}, isWinner={}", handlerBO.getGameBO().getIncrPlayerId(), isWinner);
             PlayerDO playerDO = playerDOMap.get(handlerBO.getGameBO().getIncrPlayerId());
             BigDecimal incrAmount = handlerBO.getGameBO().getIncrAmount();
             if (isWinner) {
-                //没中，更新可用额度：剩余带入 = 当前带入 - 保险成本
-                log.info("结算，保险逻辑处理，用户获胜，没有买中保险，直接扣除保险费，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}",
+                log.info("settlement，do incr，user is winner，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}",
                         handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount);
                 playerDO.setChipAmount(playerDO.getChipAmount().subtract(incrAmount));
             } else {
                 BigDecimal odds = handlerBO.getGameBO().getIncrOdds();
                 BigDecimal oddsAmt = incrAmount.multiply(odds);
-                log.info("结算，保险逻辑处理，用户失败，买中保险，赔付，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}, oddsAmt={}",
+                log.info("settlement，do incr，user is loser，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}, oddsAmt={}",
                         handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount, oddsAmt);
                 //买中，更新可用额度：剩余带入 = 当前带入 + 保险获利 - 保险成本
                 playerDO.setChipAmount(playerDO.getChipAmount().add(oddsAmt).subtract(incrAmount));

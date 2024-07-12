@@ -87,7 +87,7 @@ public class HoldemPlayerProcessor {
             updated.setChipAmount(BigDecimal.ZERO);
             updated.setTotalChipAmount(BigDecimal.ZERO);
             //新增带出统计
-            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getAdminUserId(), tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
                     tableDO.getWalletType(), playerDO.getChipAmount(), BigDecimal.ZERO));
         }
         // 清理 游戏|业务数据
@@ -119,7 +119,7 @@ public class HoldemPlayerProcessor {
             playerDO.setChipAmount(BigDecimal.ZERO);
             playerDO.setTotalChipAmount(BigDecimal.ZERO);
             //新增带出统计
-            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getAdminUserId(), tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
                     tableDO.getWalletType(), BigDecimal.ZERO, playerDO.getChipAmount()));
         }
         // 清理 游戏|业务数据

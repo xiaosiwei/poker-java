@@ -111,6 +111,11 @@ public class HoldemPlayerFacade {
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
                 handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.byCode(request.getPlayerAction()));
                 handlerBO.getRunningData().setAmount(request.getAmount());
+
+                if (null == handlerBO.getPlayerDO()) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
+                }
+
                 //执行链路
                 actionHandlerFactory.getHoldemActionHandler().doHandler(handlerBO);
                 //新增动作行为统计
@@ -118,7 +123,7 @@ public class HoldemPlayerFacade {
                     TableDO tableDO = handlerBO.getTableDO();
                     Integer allIn = HoldemPlayerAction.ALL_IN.equalByCode(request.getPlayerAction()) ? 1 : 0;
                     Integer raise = HoldemPlayerAction.RAISE.equalByCode(request.getPlayerAction()) ? 1 : 0;
-                    holdemPlayerStatRepository.saveGameActStat(tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+                    holdemPlayerStatRepository.saveGameActStat(tableDO.getAdminUserId(), tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
                             tableDO.getWalletType(), 0, 0, allIn, raise);
                 });
                 return handlerBO.getRunningData().getWssVO();
@@ -215,7 +220,10 @@ public class HoldemPlayerFacade {
                     handlerBO.getPlayerDO().setMarkStatus(PlayerMarkStatus.LEAVE.getCode());
                     return false;
                 } else {
-                    TableDO tableDO = tableRepository.getById(tableId);
+                    TableDO tableDO = tableRepository.getById(playerDO.getTableId());
+                    if (null == tableDO) {
+                        return true;
+                    }
                     HoldemWssMsgVO wssMsgVO = holdemPlayerProcessor.playerLeave(tableDO, playerDO);
                     wssFacade.send4HoldemByTableId(tableDO.getId(), wssMsgVO);
                     return true;
@@ -249,6 +257,11 @@ public class HoldemPlayerFacade {
                     }
                 }
             }
+
+            if (!tableDO.getAdminUserId().equals(userDO.getAdminUserId())) {
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_EXIST);
+            }
+
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableDO.getId())) {
                 if (!tableLock.getSuccess()) {
                     log.warn("带入，加锁失败, tableId={}", tableDO.getId());
@@ -296,7 +309,7 @@ public class HoldemPlayerFacade {
 
                 TableDO finalTab = tableDO;
                 //新增带入统计
-                AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(finalTab.getId(), playerDO.getId(), playerDO.getUserId(),
+                AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(finalTab.getAdminUserId(), finalTab.getId(), playerDO.getId(), playerDO.getUserId(),
                         finalTab.getWalletType(), request.getBuyInAmount(), BigDecimal.ZERO));
 
                 return new JoinResVO(true, null);
@@ -333,6 +346,11 @@ public class HoldemPlayerFacade {
                     return new JoinResVO(false, joinedTableId);
                 }
                 TableDO tableDO = tableRepository.getById(request.getTableId());
+
+                if (!tableDO.getAdminUserId().equals(userLogin.getAdminUserId())) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_EXIST);
+                }
+
                 PlayerDO updated = new PlayerDO();
                 updated.setId(playerDO.getId());
                 updated.setTableId(tableDO.getId());
