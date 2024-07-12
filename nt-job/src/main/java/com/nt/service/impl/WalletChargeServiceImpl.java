@@ -27,7 +27,7 @@ public class WalletChargeServiceImpl implements WalletChargeService {
     @Override
     @Transactional(rollbackFor = Throwable.class)
     public void doCharge(AppUserWalletChargeDO chargeDO) {
-        log.info("【钱包充值】准备执行充值，charge.id={}", chargeDO.getId());
+        log.info("【wallet char】prepare to char，char.id={}", chargeDO.getId());
         if (appUserWalletService.op(chargeDO.getUserId(), WalletTypeEnum.byCode(chargeDO.getWalletType()), WalletBizTypeEnum.byCode(chargeDO.getBizType()),
                 chargeDO.getBizId(), chargeDO.getChargeAmount())) {
             AppUserWalletChargeDO update = new AppUserWalletChargeDO();
@@ -35,14 +35,14 @@ public class WalletChargeServiceImpl implements WalletChargeService {
             update.setStatus(ChargeStatusEnum.SUCCESS.code());
             update.setUpdateTime(LocalDateTime.now());
             appUserWalletChargeRepository.updateById(update);
-            log.info("【钱包充值】执行充值成功，charge.id={}", chargeDO.getId());
+            log.info("【wallet char】char success，char.id={}", chargeDO.getId());
         } else {
             AppUserWalletChargeDO update = new AppUserWalletChargeDO();
             update.setId(chargeDO.getId());
             update.setStatus(ChargeStatusEnum.FAIL.code());
             update.setUpdateTime(LocalDateTime.now());
             appUserWalletChargeRepository.updateById(update);
-            log.info("【钱包充值】执行充值失败，charge.id={}", chargeDO.getId());
+            log.info("【wallet char】char fail，char.id={}", chargeDO.getId());
         }
     }
 

@@ -47,11 +47,11 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         //如果还没有到达河牌阶段，要先翻转才能进行结算
         while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             HoldemNextStageHandler.toNextStage(handlerBO);
-            log.info("游戏达到关闭条件，轮次开始自动翻转，gameId={}, stage:{}",
+            log.info("settlement -> auto jump to next stage，gameId={}, stage:{}",
                     handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
         }
 
-        log.info("游戏结算, gameId={}", handlerBO.getGameDO().getId());
+        log.info("settlement, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
         handlerBO.getRunningData().getWssVO().setSettlementBO(settlementBO);
@@ -188,7 +188,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     }
 
     private HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
-        log.info("Game Close -> 比赛结果计算, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+        log.info("Game Close -> game result, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
         //只处理金额大于0的数据
         if (playerResList.isEmpty()) { //已经处理完成
             return null;
@@ -213,7 +213,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                 .collect(Collectors.toList()));
         // 没有参与比拼，则继续合并到下面的奖池
         while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
-            log.info("Game Close -> 当前轮次没有找到参与者,继续计算 playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+            log.info("settlement -> this pool has no user, merge to next pool,  playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
             this.calculateRewardPool(poolBO, playerResList);
         }
         return poolBO;
@@ -256,7 +256,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     }
 
     private Map<Long, BigDecimal> calculateDividend(TableRuleDO tableRuleDO, Map<Long, BigDecimal> chipAmountMap, Integer playerNum) {
-        log.info("Game Close -> 计算分红，当前桌子规则配置：dividendRate={}, maxDividendAmount={}", tableRuleDO.getDividendRate(), tableRuleDO.getMaxDividendAmount());
+        log.info("Game Close -> calculate dividend，current table rule：dividendRate={}, maxDividendAmount={}", tableRuleDO.getDividendRate(), tableRuleDO.getMaxDividendAmount());
         Map<Long, BigDecimal> dividendMap = new HashMap<>();
         Map<Integer, BigDecimal> maxDividendMap = JacksonUtils.parseMap(tableRuleDO.getMaxDividendAmount(), Integer.class, BigDecimal.class);
         BigDecimal maxDividendAmount = maxDividendMap.get(playerNum);
@@ -265,7 +265,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
             dividendAmount = dividendAmount.compareTo(maxDividendAmount) > 0 ? maxDividendAmount : dividendAmount;
             dividendMap.put(buyerId, dividendAmount);
         });
-        log.info("Game Close -> 计算分红，计算结果：dividendRate={}, maxDividendAmount={}， devidendRes={}",
+        log.info("Game Close -> calculate dividend，calculate result：dividendRate={}, maxDividendAmount={}， devidendRes={}",
                 tableRuleDO.getDividendRate(), tableRuleDO.getMaxDividendAmount(), JSON.toJSONString(dividendMap));
         return dividendMap;
     }

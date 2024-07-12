@@ -29,7 +29,7 @@ public class MainInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
-        log.info("[接口耗时统计] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
+        log.info("[api time stat] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
                 System.currentTimeMillis() - RequestContext.getReqTime());
         RequestContext.remove();
     }

@@ -32,7 +32,7 @@ public class ChainGatherServiceImpl implements ChainGatherService {
     public Long doGather(Long userId, ProtocolTypeEnum protocolType) {
         ChainUserWalletDO walletDO = chainUserWalletService.getByUserId(userId, protocolType);
         if (BigDecimal.ZERO.compareTo(walletDO.getAmount()) >= 0) {
-            log.info("Gather -> 当前用户钱包没有足够的余额, userId={}, protocol={}", userId, protocolType);
+            log.info("Gather -> current has not enough balance, userId={}, protocol={}", userId, protocolType);
             return null;
         }
         ChainUserWalletDO updated = new ChainUserWalletDO();
@@ -41,7 +41,7 @@ public class ChainGatherServiceImpl implements ChainGatherService {
         if (chainUserWalletService.updateById(updated)) {
             return gatherOrderService.createOrder(walletDO, walletDO.getAmount());
         }
-        log.info("Gather -> 更新钱包状态异常, userId={}, protocol={}", userId, protocolType);
+        log.info("Gather -> update wallet fail, userId={}, protocol={}", userId, protocolType);
         return null;
     }
 }

@@ -49,7 +49,7 @@ public class DividendLogJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【DividendLog】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【DividendLog】pre task is processing, skip this task");
             return;
         }
         try {
@@ -68,13 +68,13 @@ public class DividendLogJob {
                         updateLog.setId(logDO.getId());
                         updateLog.setStatus(DividendLogStatus.DONE.getCode());
                         dividendLogService.updateById(updateLog);
-                        log.warn("【DividendLog】分成执行完成, logId={}, walletType={}, fromUserId={}, toUserId={}, amount={}",
+                        log.warn("【DividendLog】dividend completed, logId={}, walletType={}, fromUserId={}, toUserId={}, amount={}",
                                 logDO.getId(), walletType, logDO.getFromUserId(), logDO.getToUserId(), logDO.getAmount());
                     }
                 });
             }
         } catch (Throwable t) {
-            log.error("【DividendLog】处理异常", t);
+            log.error("【DividendLog】exception", t);
         } finally {
             running.set(false);
         }
@@ -101,12 +101,12 @@ public class DividendLogJob {
                             updateLog.setId(dayDO.getId());
                             updateLog.setStatus(DividendLogStatus.DONE.getCode());
                             userDividendDayRepository.updateById(updateLog);
-                            log.warn("【DividendDay】分成执行完成, day={}, walletType={}, toUserId={}, amount={}",
+                            log.warn("【DividendDay】dividend completed, day={}, walletType={}, toUserId={}, amount={}",
                                     dayDO.getDividendDay(), dayDO.getWalletType(), dayDO.getUserId(), dayDO.getAmount());
                         }
                     });
                 } catch (Throwable t) {
-                    log.error("每日分成异常, 数据:" + JSON.toJSONString(dayDO), t);
+                    log.error("dividend daily, exception:" + JSON.toJSONString(dayDO), t);
                 }
             }
             logList = userDividendDayRepository.listByStatus(UserTypeEnum.NORMAL.code(),

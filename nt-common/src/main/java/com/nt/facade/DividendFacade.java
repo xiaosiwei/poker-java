@@ -45,7 +45,7 @@ public class DividendFacade {
         List<Long> referUserIds = ReferUserUtils.getAllReferUserIds(userDO);
 
         if (CollectionUtils.isEmpty(referUserIds)) {
-            log.warn("Do dividend -> 没有找到任何推荐用户数据, userId={}, amount={}", userDO, amount);
+            log.warn("Do dividend -> has no refer users, userId={}, amount={}", userDO, amount);
             return;
         }
 

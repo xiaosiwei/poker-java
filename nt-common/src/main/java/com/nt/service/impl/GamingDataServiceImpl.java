@@ -64,7 +64,7 @@ public class GamingDataServiceImpl implements GamingDataService {
         long begin = System.currentTimeMillis();
         ActionHandlerBO handlerBO = this.getByGameId(gameId);
         HoldemActionHandlerBO resultBO = null == handlerBO ? null : toHoldem(handlerBO, playerId);
-        log.info("[查询基础数据] -> 耗时:{}", System.currentTimeMillis() - begin);
+        log.info("[game base data] -> cost:{}", System.currentTimeMillis() - begin);
         return resultBO;
     }
 
@@ -135,7 +135,7 @@ public class GamingDataServiceImpl implements GamingDataService {
         ActionHandlerBO resultBO = new ActionHandlerBO();
         BeanUtils.copyProperties(handlerBO, resultBO);
         this.refresh(resultBO, dbRefresh);
-        log.info("[存储基础数据] -> 耗时:{}", System.currentTimeMillis() - begin);
+        log.info("[save game base data] -> cost:{}", System.currentTimeMillis() - begin);
     }
 
     private ActionHandlerBO buildCacheData(TableDO tableDO, TableRuleDO tableRuleDO, GameDO gameDO,
@@ -207,7 +207,7 @@ public class GamingDataServiceImpl implements GamingDataService {
                     }
                 }
             } catch (Throwable t) {
-                log.error("加锁失败");
+                log.error("lock fail", t);
             }
             handlerBO = gamingDataCache.get(gameId.toString());
         }

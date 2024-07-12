@@ -90,7 +90,7 @@ public class AppUserWalletServiceImpl implements AppUserWalletService {
         }
 
         if (null != appUserWalletLogRepository.getByOpTypeAndBizId(opType, walletType, bizId)) {
-            log.warn("对应业务id已经进行过操作，无需再次处理，直接返回成功。opType={}, bizId={}", opType.getCode(), bizId);
+            log.warn("this biz id has already operate。opType={}, bizId={}", opType.getCode(), bizId);
             return true;
         }
 

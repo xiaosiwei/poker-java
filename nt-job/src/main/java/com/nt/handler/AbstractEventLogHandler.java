@@ -45,7 +45,7 @@ public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
             update.setUpdateTime(LocalDateTime.now());
             update.setStatus(consume(values) ? 1 : 2);
             chainEventLogRepository.updateById(update);
-            log.info("【Log处理】处理完成， logId={}, status={}", update.getId(), update.getStatus());
+            log.info("【Log hand】completed， logId={}, status={}", update.getId(), update.getStatus());
         });
     }
 
@@ -63,7 +63,7 @@ public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
     }
 
     private void consumeInner(List<T> valuesList) {
-        log.info("Event Log -> 需要处理的日志列表为:{}", JSON.toJSONString(valuesList));
+        log.info("Event Log -> need to handle log list:{}", JSON.toJSONString(valuesList));
         if (CollectionUtils.isEmpty(valuesList)) {
             return;
         }

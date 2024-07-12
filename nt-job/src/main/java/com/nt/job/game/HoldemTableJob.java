@@ -58,7 +58,7 @@ public class HoldemTableJob {
     public void startOneGame() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Log同步】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Log sync】pre task is processing, skip this task");
             return;
         }
 
@@ -76,10 +76,10 @@ public class HoldemTableJob {
                 }
 
                 AsyncUtils.execute(() -> {
-                    log.info("定时启动游戏，尝试开始游戏, readyDTO={}", JSON.toJSONString(readyDTO));
+                    log.info("auto start game，prepare to start, readyDTO={}", JSON.toJSONString(readyDTO));
                     try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
                         if (!tableLock.getSuccess()) {
-                            log.warn("定时启动游戏，尝试获取分布式锁失败, tableId={}", readyDTO.getTableId());
+                            log.warn("auto start game，lock fail, tableId={}", readyDTO.getTableId());
                             return;
                         }
                         TableDO tableDO = tableRepository.getById(readyDTO.getTableId());
@@ -89,16 +89,16 @@ public class HoldemTableJob {
                             tableHelper.startGame(tableDO, readyDTO);
                         }
                     } catch (Throwable t) {
-                        log.error("未知异常", t);
+                        log.error("unknow exception", t);
                     } finally {
                         countDownLatch.countDown();
                     }
                 });
             }
             //等待完成
-            CountDownLatchUtils.await("定时启动游戏", countDownLatch, System.currentTimeMillis(), tableCacheList.size(), 60);
+            CountDownLatchUtils.await("auto start game", countDownLatch, System.currentTimeMillis(), tableCacheList.size(), 60);
         } catch (Throwable t) {
-            log.error("【开始游戏】异常", t);
+            log.error("【auto start game】exception", t);
         } finally {
             running.set(false);
         }

@@ -91,10 +91,10 @@ public class Erc20Request {
             BigDecimal platGasPrice = ChainUtils.toPlatformVal(new BigDecimal(this.getGasPrice()));
             BigDecimal ethGas = new BigDecimal(gasLimit).multiply(platGasPrice);
             BigDecimal fullEthGas = ethGas.multiply(BigDecimal.valueOf(1.1));
-            log.info("预估计算出的 ethGas={}，多支付10%，res={}", ethGas, fullEthGas);
+            log.info("estimate ethGas={}，more 10%，res={}", ethGas, fullEthGas);
             return fullEthGas;
         }catch (Throwable t) {
-            log.warn("预估计算GAS OF ETH 异常", t);
+            log.warn("estimate gas exception", t);
         }
         return BigDecimal.valueOf(0.0005); //默认消耗ETH=$2
     }
@@ -110,20 +110,20 @@ public class Erc20Request {
                     Collections.emptyList());
             BigInteger gasLimit = this.ethEstimateTransferGas(contractAddr, credentials.getAddress(), toAddr);
             BigInteger gasPrice = this.getGasPrice();
-            log.info("获取到的gasLimit={}, gasPrice={}", gasLimit, gasPrice);
+            log.info("request gasLimit={}, gasPrice={}", gasLimit, gasPrice);
             RawTransactionManager rawTransactionManager = new RawTransactionManager(web3j, credentials, CHAIN_ID);
-            log.info("USDT转账 -> 准备发起转账，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
+            log.info("trans u -> prepare to trans，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
             EthSendTransaction ethSendTransaction = rawTransactionManager.sendTransaction(
                     gasPrice,
                     gasLimit.add(BigInteger.valueOf(1000)), //增加1000，以防不够用
                     contractAddr,
                     FunctionEncoder.encode(function),
                     BigInteger.ZERO);
-            log.info("USDT转账 -> 转账完成，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}, response={}",
+            log.info("trans u -> completed trans，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}, response={}",
                     credentials.getAddress(), toAddr, gasPrice, gasLimit, amount, JSON.toJSONString(ethSendTransaction));
             return ethSendTransaction.getTransactionHash();
         } catch (Throwable e) {
-            log.error("USDT转账 -> 交易异常", e);
+            log.error("trans u -> exception", e);
         }
         return null;
     }
@@ -134,18 +134,18 @@ public class Erc20Request {
             Credentials credentials = Credentials.create(fromPrivateKey);
             BigInteger gasPrice = this.getGasPrice();
             RawTransactionManager rawTransactionManager = new RawTransactionManager(web3j, credentials, CHAIN_ID);
-            log.info("ETH转账 -> 准备发起转账，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
+            log.info("trans eth -> prepare to trans，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}", credentials.getAddress(), toAddr, gasPrice, gasLimit, amount);
             EthSendTransaction ethSendTransaction = rawTransactionManager.sendTransaction(
                     gasPrice,
                     BigInteger.valueOf(21000), //ETH 转账，默认21000能覆盖基本所有的手续费
                     toAddr,
                     "",
                     ChainUtils.toChainVal(amount).toBigInteger());
-            log.info("ETH转账 -> 转账完成，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}, response={}",
+            log.info("trans eth -> trans completed，from={}, to={}, gasPrice：{}, gasLimit={}, amount={}, response={}",
                     credentials.getAddress(), toAddr, gasPrice, gasLimit, amount, JSON.toJSONString(ethSendTransaction));
             return ethSendTransaction.getTransactionHash();
         } catch (Throwable e) {
-            log.error("ETH转账 -> 交易异常", e);
+            log.error("trans eth -> trans exception", e);
         }
         return null;
     }
@@ -204,7 +204,7 @@ public class Erc20Request {
             }
             return gasPrice;
         } catch (Throwable t) {
-            log.error("获取Gas异常", t);
+            log.error("get gas exception", t);
             return BigInteger.valueOf(178415048244L);
         }
     }
@@ -219,11 +219,11 @@ public class Erc20Request {
             long begin = System.currentTimeMillis();
             try {
                 T res = request.request();
-                log.info("【{}】请求链上服务完成，requestTimes:{}, res={}, cost={}", title, tryTimes,
+                log.info("【{}】request chain server completed，requestTimes:{}, res={}, cost={}", title, tryTimes,
                         null == res ? "NULL" : JSON.toJSONString(res), System.currentTimeMillis() - begin);
                 return res;
             } catch (Throwable e) {
-                log.warn("【{}】请求链上服务异常，requestTimes:{}, exception={}, cost={}", title, tryTimes,
+                log.warn("【{}】request chain server exception，requestTimes:{}, exception={}, cost={}", title, tryTimes,
                         e, System.currentTimeMillis() - begin);
                 tryTimes++;
                 try {
@@ -255,7 +255,7 @@ public class Erc20Request {
         if (!ethEstimateGas.hasError()) {
             return ethEstimateGas.getAmountUsed();
         }
-        log.info("预估gas异常, 启用默认gas, 异常信息：{}", ethEstimateGas.getError().getMessage());
+        log.info("estimate gas exception, use default gas , exception info：{}", ethEstimateGas.getError().getMessage());
         return gasLimit; //默认值
     }
 

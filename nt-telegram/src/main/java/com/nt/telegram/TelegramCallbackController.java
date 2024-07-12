@@ -27,7 +27,7 @@ public class TelegramCallbackController {
     @PostMapping("/{username}/{callbackKey}")
     @ApiOperation(value = "telegram webhook 回调")
     public void callback(@PathVariable String username, @PathVariable String callbackKey,  @RequestBody Update update) {
-        log.info("接收到webhook回调，username={}, callbackkey={}, 消息内容为:{}", username, callbackKey, JSON.toJSONString(update));
+        log.info("receive webhook callback，username={}, callbackkey={}, content:{}", username, callbackKey, JSON.toJSONString(update));
         telegramUpdateHandlerFactory.doUpdate(username, callbackKey, update);
     }
 

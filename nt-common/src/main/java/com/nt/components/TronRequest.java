@@ -53,7 +53,7 @@ public class TronRequest {
             Long lastBlock = block.getBlockHeader().getRawData().getNumber();
             return lastBlock - 3; //至少等待3个区块
         } catch (Exception e) {
-            log.error("TRC20 transfer -> 发送交易异常", e);
+            log.error("trc transfer -> trans exception", e);
         }
         return null;
     }
@@ -65,7 +65,7 @@ public class TronRequest {
             long balance = wrapper.getAccountBalance(keyPair.toBase58CheckAddress());
             return BigDecimal.valueOf(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
-            log.error("TRC20 transfer -> 发送交易异常", e);
+            log.error("trc transfer -> trans exception", e);
         }
         return null;
     }
@@ -79,7 +79,7 @@ public class TronRequest {
             BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             return new BigDecimal(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
-            log.error("TRC20 transfer -> 发送交易异常", e);
+            log.error("trc transfer -> trans exception", e);
         }
         return null;
     }
@@ -110,7 +110,7 @@ public class TronRequest {
         params.put("order_by", "block_timestamp,asc");
         long begin = System.currentTimeMillis();
         String response = HttpUtil.doGet(requestUrl, params, buildHeader());
-        log.info("TRON -> 请求日志列表完成，req={}, res={}, cose={}ms", JSON.toJSONString(params), response, System.currentTimeMillis() - begin);
+        log.info("TRON -> request log completed，req={}, res={}, cose={}ms", JSON.toJSONString(params), response, System.currentTimeMillis() - begin);
         return JSON.parseObject(response, new TypeReference<>() {
         });
     }
@@ -120,7 +120,7 @@ public class TronRequest {
             ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
             return wrapper.getTransactionInfoById(txHash);
         } catch (Throwable t) {
-            log.error("获取TRON交易信息异常", t);
+            log.error("request tron log exception", t);
             return null;
         }
     }
@@ -131,7 +131,7 @@ public class TronRequest {
             Response.AccountResourceMessage message = wrapper.getAccountResource(address);
             return message;
         } catch (Throwable t) {
-            log.error("获取TRON交易信息异常", t);
+            log.error("get tron trans exception", t);
             return null;
         }
     }
@@ -145,7 +145,7 @@ public class TronRequest {
             Chain.Transaction signedTxn = wrapper.signTransaction(transactionExtention);
             return wrapper.broadcastTransaction(signedTxn);
         } catch (Exception e) {
-            log.error("TRC20 transfer -> 发送交易异常", e);
+            log.error("trc transfer -> trans exception", e);
         }
         return null;
     }
@@ -164,11 +164,11 @@ public class TronRequest {
                 long feeLimit = message.getEnergyLimit() - message.getEnergyUsed();
                 return token.transfer(toAddr, sunAmount.longValue(), 0, "", feeLimit);
             } else {
-                log.warn("当前地址没有足够的余额，addr={}, balance={}, amount={}", keyPair.toBase58CheckAddress(), balance, sunAmount);
+                log.warn("this address balance is not enough，addr={}, balance={}, amount={}", keyPair.toBase58CheckAddress(), balance, sunAmount);
                 return null;
             }
         } catch (Exception e) {
-            log.error("TRC20 transfer -> 发送交易异常", e);
+            log.error("trc transfer -> tran exception", e);
         }
         return null;
     }

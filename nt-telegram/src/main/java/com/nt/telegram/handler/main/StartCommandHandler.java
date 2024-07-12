@@ -23,7 +23,6 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -69,7 +68,7 @@ public class StartCommandHandler extends ITelegramHandler {
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, nick, invitedCode);
-        Message message = sendHomeMessag(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
+        Message message = sendHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
         //删除旧的消息
         Integer preHomeMsgId = getHomeMsg(update);
         if (null != preHomeMsgId) { //删除旧的HOME
@@ -82,7 +81,7 @@ public class StartCommandHandler extends ITelegramHandler {
         this.saveHomeMsg(getChatId(update), message);
     }
 
-    public Message sendHomeMessag(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
+    public Message sendHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
         try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), APP_URL);
@@ -91,10 +90,10 @@ public class StartCommandHandler extends ITelegramHandler {
                     .chatId(TelegramUtil.getChatId(update))
                     .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
                     .build();
-            log.info("构建开始消息，开始消息内容为:{}", JSON.toJSONString(sendPhoto));
+            log.info("build start message，the content is:{}", JSON.toJSONString(sendPhoto));
             return telegramBotSender.execute(sendPhoto);
         } catch (Throwable e) {
-            log.error("消息组装异常", e);
+            log.error("build start message exception", e);
             throw new RuntimeException(e);
         }
     }

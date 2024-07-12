@@ -39,10 +39,10 @@ public class WalletChargeJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Wallet充值】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Wallet char】pre task is processing, skip this task");
             return;
         }
-        log.warn("【Wallet充值】开始执行....");
+        log.warn("【wallet char】start....");
         try {
             List<AppUserWalletChargeDO> chargeList = appUserWalletChargeRepository.listByStatus(ChargeStatusEnum.INIT.code());
             if (CollectionUtils.isEmpty(chargeList)) {
@@ -52,7 +52,7 @@ public class WalletChargeJob {
                 try {
                     walletChargeService.doCharge(chargeDO);
                 } catch (Throwable t) {
-                    log.error("【Wallet充值】充值异常, chargeId=" + chargeDO.getId(), t);
+                    log.error("【wallet char】char exception, chargeId=" + chargeDO.getId(), t);
                 }
             }
         } finally {

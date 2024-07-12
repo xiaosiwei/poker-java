@@ -85,7 +85,7 @@ public class AdminAuthInterceptor implements Ordered {
     }
 
     private void validate(AdminAuthRequired authRequired, String token) {
-        log.info("Validate -> 用户权限校验, token={}", token);
+        log.info("Validate -> user auth check, token={}", token);
         if (authRequired == null) {
             return;
         }
@@ -93,7 +93,7 @@ public class AdminAuthInterceptor implements Ordered {
             if (authRequired.required()) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOGIN_REQUIRED);
             }
-            log.error("admin_token为空");
+            log.error("admin_token is empty");
             return;
         }
         AdminTokenDTO tokenDTO = adminAuthCache.get(token);
@@ -113,7 +113,7 @@ public class AdminAuthInterceptor implements Ordered {
             }
         }
         if (!hasPermission) {
-            log.error("有用户尝试越权访问!!! 用户信息:{}", JSON.toJSONString(tokenDTO));
+            log.error("user request over his permission , token:{}", JSON.toJSONString(tokenDTO));
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.USER_AUTH_FAIL_ROOT);
         }
 //        将操作人信息放入trace

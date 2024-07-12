@@ -55,13 +55,13 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         handlerBO.getGameBO().setIncrStatus(p1 && p2 ? IncrStatus.BUYING.getCode() : IncrStatus.NON.getCode());
         if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
-            log.info("游戏已经达购买保险的条件，gameId={}", handlerBO.getGameDO().getId());
+            log.info("The game need buy incr，gameId={}", handlerBO.getGameDO().getId());
             List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
             HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
             if (incrActionVO.getOdds().compareTo(BigDecimal.valueOf(0.1)) <= 0) {
                 //赔率小于0.1不推荐购买保险
                 handlerBO.getGameBO().setIncrStatus(IncrStatus.NON.getCode());
-                log.info("游戏已经达购买保险的条件，但是保险赔率过低，不触发购买逻辑，gameId={}, odds={}", handlerBO.getGameDO().getId(), incrActionVO.getOdds());
+                log.info("The game need buy incr，the odds is to low，give up，gameId={}, odds={}", handlerBO.getGameDO().getId(), incrActionVO.getOdds());
             } else {
                 //设置超时时间
                 long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());

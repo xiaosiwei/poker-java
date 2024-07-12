@@ -33,12 +33,12 @@ public class BeehiveServiceImpl implements BeehiveService {
     public void msgSend(SendMessageReqVO reqVO) {
         Integer alreadySend = idempotenceCache.getIfPresent(reqVO.getMessageId());
         if (alreadySend != null && alreadySend > 0) {
-            log.warn("WS -> 发送消息，该消息已经发送，无需再次发送！！！");
+            log.warn("WS -> send mess，this mess has already send！！！");
             return;
         }
 
         if (CollectionUtils.isEmpty(reqVO.getToUserIds())) {
-            log.warn("WS -> 当前目标用户为空，无需进行发送, req={}", JSON.toJSONString(reqVO));
+            log.warn("WS -> to users is empty, req={}", JSON.toJSONString(reqVO));
             return;
         }
 
@@ -59,7 +59,7 @@ public class BeehiveServiceImpl implements BeehiveService {
     @Override
     public void closeChannel(List<Long> userIds) {
         if (CollectionUtils.isEmpty(userIds)) {
-            log.warn("WS -> 断开连接，当前目标用户为空，无需断开");
+            log.warn("WS -> socket closed, userids is empty");
             return;
         }
         if (userIds.size() == 1) {
@@ -99,13 +99,13 @@ public class BeehiveServiceImpl implements BeehiveService {
         try {
             Channel channel = NtSocketContext.getChannel(userId);
             if (null == channel) {
-                log.warn("WS -> 消息发送，当前用户不在线，无法进行消息发送, userId={}, message={}", userId, JSON.toJSONString(reqVO));
+                log.warn("WS -> mess send，user is not online, userId={}, message={}", userId, JSON.toJSONString(reqVO));
                 return;
             }
             channel.writeAndFlush(new TextWebSocketFrame(JSON.toJSONString(reqVO)));
-            log.warn("WS -> 消息发送，消息发送成功, userId={}, message={}", userId, JSON.toJSONString(reqVO));
+            log.warn("WS -> mess send success, userId={}, message={}", userId, JSON.toJSONString(reqVO));
         } catch (Throwable t) {
-            log.error("WS -> 消息发送异常", t);
+            log.error("WS -> mess send exception", t);
         }
     }
 
@@ -114,10 +114,10 @@ public class BeehiveServiceImpl implements BeehiveService {
         //清理缓存
         NtSocketContext.remove(userId);
         if (null == channel) {
-            log.warn("WS -> 断开连接，当前用户不在线，无需断开, userId={}", userId);
+            log.warn("WS -> socket closed，user is not online, userId={}", userId);
             return;
         }
         channel.close();
-        log.warn("WS ->  断开连接，成功断开, userId={}", userId);
+        log.warn("WS ->  socket closed success, userId={}", userId);
     }
 }

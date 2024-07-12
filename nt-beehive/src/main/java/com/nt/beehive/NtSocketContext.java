@@ -59,7 +59,7 @@ public class NtSocketContext {
     public static void saveContext(String channelId, AppUserDO userDO, ChannelHandlerContext ctx) {
         channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel()));
         userIdChannelId.put(userDO.getId(), channelId);
-        log.info("WSS -> 保存上下文，当前缓存的大小情况为 channelAuthDO.size={} userIdChannelId.size={}",
+        log.info("WSS -> save context, channelAuthDO.size={} userIdChannelId.size={}",
                 channelAuthBO.size(), userIdChannelId.size());
     }
 }

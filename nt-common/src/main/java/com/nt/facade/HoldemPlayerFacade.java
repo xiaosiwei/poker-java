@@ -98,14 +98,14 @@ public class HoldemPlayerFacade {
     public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
-                log.warn("用户动作，加锁失败, userId={}", userId);
+                log.warn("user action，lock fail, userId={}", userId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
             PlayerDO playerDO = playerRepository.getByUserId(userId);
 
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, playerDO.getTableId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("用户动作，加锁失败, tableId={}", playerDO.getTableId());
+                    log.warn("user action，lock fail, tableId={}", playerDO.getTableId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
@@ -132,7 +132,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
     }
@@ -143,7 +143,7 @@ public class HoldemPlayerFacade {
 
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId())) {
             if (!lock.getSuccess()) {
-                log.warn("准备，加锁失败, userId={}", userDO.getId());
+                log.warn("prepare，lock fail, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
             Long tableId = request.getTableId();
@@ -155,7 +155,7 @@ public class HoldemPlayerFacade {
 
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, request.getTableId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("加入游戏，加入失败，未成功获取到分布式锁!!!");
+                    log.warn("join game fail，lock fail!!!");
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.READY_FAIL);
                 }
 
@@ -193,7 +193,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
     }
@@ -202,12 +202,12 @@ public class HoldemPlayerFacade {
     public Boolean leaveTable(AppUserDO userDO, Long tableId) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId())) {
             if (!lock.getSuccess()) {
-                log.warn("离场，加锁失败, userId={}", userDO.getId());
+                log.warn("leave tab，lock fail, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableId)) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("离场，加锁失败, userId={}", userDO.getId());
+                    log.warn("leave tab，lock fail, userId={}", userDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 PlayerDO playerDO = playerRepository.getByUserId(userDO.getId());
@@ -233,7 +233,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
     }
@@ -243,7 +243,7 @@ public class HoldemPlayerFacade {
         AppUserDO userDO = ServletUtils.getUserLogin();
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId(), 2, 5)) {
             if (!lock.getSuccess()) {
-                log.warn("带入，加锁失败, userId={}", userDO.getId());
+                log.warn("buy in，lock fail, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
 
@@ -264,7 +264,7 @@ public class HoldemPlayerFacade {
 
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableDO.getId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("带入，加锁失败, tableId={}", tableDO.getId());
+                    log.warn("buy in，lock fail, tableId={}", tableDO.getId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
 
@@ -292,7 +292,7 @@ public class HoldemPlayerFacade {
                 playerHelper.updatePlayerInfo(playerDO, tableDO, request.getBuyInAmount(), request.getSeatNo(), false);
 
                 if (null == playerDO.getSeatNo()) {
-                    log.warn("带入失败，没有找到可以用的座位号。tableId={}, userId={}", tableDO.getId(), playerDO.getUserId());
+                    log.warn("buy in，has not seat。tableId={}, userId={}", tableDO.getId(), playerDO.getUserId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.BUY_IN_FAIL);
                 }
                 // 新增 Player动作
@@ -318,7 +318,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
 
@@ -327,12 +327,12 @@ public class HoldemPlayerFacade {
     public JoinResVO view(AppUserDO userLogin, TableInfoReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId(), 2, 5)) {
             if (!lock.getSuccess()) {
-                log.warn("观战，加锁失败, userId={}", userLogin.getId());
+                log.warn("view，lock fail, userId={}", userLogin.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, request.getTableId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("观战，加锁失败, tableId={}", request.getTableId());
+                    log.warn("view，lock fail, tableId={}", request.getTableId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 PlayerDO playerDO = playerRepository.getOrCreate(userLogin);
@@ -362,7 +362,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
     }
@@ -379,13 +379,13 @@ public class HoldemPlayerFacade {
     public BuyIncrResVO buyIncr(Long userId, BuyIncrReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
-                log.warn("用户动作，加锁失败, userId={}", userId);
+                log.warn("user action，lock fail, userId={}", userId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
             PlayerDO playerDO = playerRepository.getByUserId(userId);
             try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, playerDO.getTableId())) {
                 if (!tableLock.getSuccess()) {
-                    log.warn("用户动作，加锁失败, tableId={}", playerDO.getTableId());
+                    log.warn("user action，lock fail, tableId={}", playerDO.getTableId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
@@ -396,7 +396,7 @@ public class HoldemPlayerFacade {
             if (t instanceof APIRuntimeException) {
                 throw (APIRuntimeException) t;
             }
-            log.error("未知异常", t);
+            log.error("unknow exception", t);
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
         return new BuyIncrResVO(request.getIncrStatus());

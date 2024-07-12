@@ -75,7 +75,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
 
     @Override
     protected void afterFail(ChainChainOrderDO orderChainDO) {
-        log.info("Gather Fee -> 更新归集单状态为失败，order={}", JSON.toJSONString(orderChainDO));
+        log.info("Gather Fee -> gather order to fail，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_FAIL);
         chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);
@@ -83,7 +83,7 @@ public class GatherFeeOrderHandler extends OrderHandler {
 
     @Override
     protected void afterSuccess(ChainChainOrderDO orderChainDO) {
-        log.info("Gather Fee -> 更新归集单状态为成功，order={}", JSON.toJSONString(orderChainDO));
+        log.info("Gather Fee -> gather order to success，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         if (ProtocolTypeEnum.ERC.equalByCode(orderChainDO.getProtocol())) {
             adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FEE_SUCCESS);
@@ -96,11 +96,6 @@ public class GatherFeeOrderHandler extends OrderHandler {
     @Override
     public List<OrderChainType> support() {
         return List.of(OrderChainType.GATHER_USDT_FEE);
-    }
-
-    private String leaseEnergy(ChainChainOrderDO orderChainDO) {
-        // TODO: 2024/6/15 待实现租借逻辑
-        return "";
     }
 
 }

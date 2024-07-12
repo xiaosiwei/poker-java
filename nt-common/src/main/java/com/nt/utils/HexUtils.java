@@ -77,11 +77,11 @@ public class HexUtils {
             String source = HexUtils.hexToString(input);
             source = source.replaceFirst("data:,", "");
             if (JSON.isValid(source)) {
-                log.info("获取到的符合要求的铭文数据为: {}", source);
+                log.info("get mint mess: {}", source);
                 return JSON.parseObject(source, desClass);
             }
         } catch (Throwable r) {
-            log.error("解析铭文数据异常，数据=" + input, r);
+            log.error("get call date exception，content=" + input, r);
         }
         return null;
     }

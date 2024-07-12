@@ -39,7 +39,7 @@ public class RiskControlServiceImpl implements RiskControlService {
     public boolean possibleCheating(String ip, double lat, double lng, List<Long> existPlayerIds) {
 
         if (!open) {
-            log.warn("当前风险控制已经关闭，ip={}, lat={}, lon={}", ip, lat, lng);
+            log.warn("ris control is close，ip={}, lat={}, lon={}", ip, lat, lng);
             return false;
         }
 
@@ -52,7 +52,7 @@ public class RiskControlServiceImpl implements RiskControlService {
         List<RiskPlayerInfoDO> sameIpList = extDOList.stream().filter(extDO -> extDO.getIp().equals(ip)).collect(Collectors.toList());
 
         if (CollectionUtils.isNotEmpty(sameIpList)) {
-            log.warn("当前桌子存在相同IP的用户尝试加入桌子，ip={}, playerId={}", ip, sameIpList.stream().map(RiskPlayerInfoDO::getPlayerId).collect(Collectors.toList()));
+            log.warn("ip is exist，ip={}, playerId={}", ip, sameIpList.stream().map(RiskPlayerInfoDO::getPlayerId).collect(Collectors.toList()));
             return true;
         }
 
@@ -61,7 +61,7 @@ public class RiskControlServiceImpl implements RiskControlService {
             double distance = DistanceCalculator.calculateDistance(lat, lng, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLng());
             if (MIN_DISTANCE.compareTo(distance) >= 0) {
                 samePositionList.add(riskPlayerInfoDO.getPlayerId());
-                log.warn("当前桌子存在距离较近的用户尝试加入桌子，lat1={}, lon1={}, lat2={}, lon2={}, playerId={}",
+                log.warn("location risk，lat1={}, lon1={}, lat2={}, lon2={}, playerId={}",
                         lat, lng, riskPlayerInfoDO.getLat(), riskPlayerInfoDO.getLng(), riskPlayerInfoDO.getPlayerId());
             }
         }

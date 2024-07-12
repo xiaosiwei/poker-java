@@ -25,7 +25,7 @@ public class AppUserWalletChargeRepositoryImpl extends ServiceImpl<AppUserWallet
     @Override
     public void create(Long adminUserId, Long userId, WalletTypeEnum walletType, WalletBizTypeEnum bizType, String bizId, BigDecimal amount) {
         if (null != this.getByBizTypeAndBizId(bizType.code(), bizId, walletType.code())) {
-            log.warn("创建充值记录失败，当前业务编号已经被充值，无需继续充值，忽略该创建消息，bizType={}, bizId={}, walletType={}", bizType.code(), bizId, walletType.code());
+            log.warn("create char log fail，this biz id is already exist，bizType={}, bizId={}, walletType={}", bizType.code(), bizId, walletType.code());
             return;
         }
         AppUserWalletChargeDO chargeDO = AppUserWalletChargeDO.builder()

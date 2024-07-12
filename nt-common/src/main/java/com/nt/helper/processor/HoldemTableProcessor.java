@@ -66,14 +66,14 @@ public class HoldemTableProcessor implements ITableProcessor {
         Set<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
 
         if (CollectionUtils.isEmpty(playerList) || CollectionUtils.isEmpty(readyPlayerIds)) {
-            log.warn("Game Start -> 当前桌子没有玩家，无法开局:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
+            log.warn("Game Start -> this tab has no users，table:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
             return;
         }
         //就绪玩家列表
         List<PlayerDO> readyPlayerList = playerList.stream().filter(player -> readyPlayerIds.contains(player.getId()))
                 .collect(Collectors.toList());
         if (readyPlayerList.size() < 2) {
-            log.warn("Game Start -> 当前桌子玩家不足，无法开局:{}", JSON.toJSONString(tableDO));
+            log.warn("Game Start -> this table user num less 2，table:{}", JSON.toJSONString(tableDO));
             return;
         }
         gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);

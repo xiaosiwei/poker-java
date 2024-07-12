@@ -28,12 +28,12 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
     public void doHandler(T handlerBO){
         long start = System.currentTimeMillis();
         boolean ht = this.preHandler(handlerBO);
-        log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "preHandler", System.currentTimeMillis() - start);
+        log.info("Responsibility chain -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "preHandler", System.currentTimeMillis() - start);
 
         if (ht) {
             long begin = System.currentTimeMillis();
             this.handleAction(handlerBO);
-            log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "handleAction", System.currentTimeMillis() - begin);
+            log.info("Responsibility chain -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "handleAction", System.currentTimeMillis() - begin);
         }
 
         if (this.nextHandler != null) {
@@ -43,7 +43,7 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
         if (ht) {
             long begin = System.currentTimeMillis();
             this.afterHandler(handlerBO);
-            log.info("责任链耗时日志 -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "afterHandler", System.currentTimeMillis() - begin);
+            log.info("Responsibility chain -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "afterHandler", System.currentTimeMillis() - begin);
         }
 
     }

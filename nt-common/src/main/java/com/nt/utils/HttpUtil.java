@@ -30,14 +30,14 @@ public class HttpUtil {
         }
         Request request = requestBuilder.url(url).post(requestBody).build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
-            log.info("网络请求完成，URL={}, jsonParams={}, response={}", url, json, response.body() == null ? "null" : response.body().toString());
+            log.info("internet request completed，URL={}, jsonParams={}, response={}", url, json, response.body() == null ? "null" : response.body().toString());
             if (response.isSuccessful()) {
                 return response.body().string();
             }
-            throw new RuntimeException("HTTP请求返回的CODE不为成功");
+            throw new RuntimeException("resp code is not 200");
         } catch (Exception e) {
-            log.error("网络请求异常", e);
-            throw new RuntimeException("网络请求失败!!!");
+            log.error("internet request exception", e);
+            throw new RuntimeException("internet request exception");
         }
     }
 
@@ -57,16 +57,16 @@ public class HttpUtil {
         }
         Request request = requestBuilder.url(url).get().build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
-            log.info("网络请求完成，URL={}, headers={} response={}",
+            log.info("internet request completed，URL={}, headers={} response={}",
                     url, headers == null ? "NULL" : JSON.toJSONString(headers),
                     response.body() == null ? "null" : response.body().toString());
             if (response.isSuccessful()) {
                 return response.body().string();
             }
-            throw new RuntimeException("HTTP请求返回的CODE不为成功");
+            throw new RuntimeException("resp code is not 200");
         } catch (Exception e) {
-            log.error("网络请求异常", e);
-            throw new RuntimeException("网络请求失败!!!");
+            log.error("internet request exception", e);
+            throw new RuntimeException("internet request exception!!!");
         }
     }
 

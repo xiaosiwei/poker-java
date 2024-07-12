@@ -32,7 +32,7 @@ public class OkHttpConfiguration {
                     .writeTimeout(10, TimeUnit.SECONDS)
                     .build();
         } catch (Throwable t) {
-            log.error("OkHttp设置忽略证书失败, 将初始化不带证书的客户端", t);
+            log.error("OkHttp SLS ini exception", t);
         }
         return new OkHttpClient.Builder()
                 .connectionPool(pool())

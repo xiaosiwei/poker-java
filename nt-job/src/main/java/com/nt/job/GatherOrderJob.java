@@ -56,7 +56,7 @@ public class GatherOrderJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Gather Order】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Gather Order】pre task is processing, skip this task");
             return;
         }
         try {
@@ -66,7 +66,7 @@ public class GatherOrderJob {
             works[2] = this::doFeeSuccess;
             ParaUtils.work(600, works); //最多运行等待10分钟
         } catch (Throwable t) {
-            log.error("【Gather Order】处理异常", t);
+            log.error("【Gather Order】exception", t);
         } finally {
             running.set(false);
         }
@@ -98,7 +98,7 @@ public class GatherOrderJob {
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.FEE_WAIT_SUBMIT);
                 });
             } catch (Throwable t) {
-                log.error("Gather -> 手续费交易提交异常, gatherOrderId=" + orderDO.getOrderId(), t);
+                log.error("Gather -> gas fee submit exception , gatherOrderId=" + orderDO.getOrderId(), t);
             }
         }
     }
@@ -122,7 +122,7 @@ public class GatherOrderJob {
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT);
                 });
             } catch (Throwable t) {
-                log.error("Gather -> 归集交易提交异常, gatherOrderId=" + orderDO.getOrderId(), t);
+                log.error("Gather -> order submit exception, gatherOrderId=" + orderDO.getOrderId(), t);
             }
         }
     }
@@ -145,7 +145,7 @@ public class GatherOrderJob {
                     gatherOrderService.updateStatus(orderDO.getId(), GatherOrderStatusEnum.WAIT_SUBMIT_ENERGY);
                 });
             } catch (Throwable t) {
-                log.error("Gather -> 归集交易提交异常, gatherOrderId=" + orderDO.getOrderId(), t);
+                log.error("Gather -> order submit exception, gatherOrderId=" + orderDO.getOrderId(), t);
             }
         }
     }

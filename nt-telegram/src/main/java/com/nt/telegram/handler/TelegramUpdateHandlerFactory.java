@@ -39,7 +39,7 @@ public class TelegramUpdateHandlerFactory implements InitializingBean {
     public void doUpdate(String username, String callbackKey, Update update) {
         AppTelegramBotDO telegramBotDO = telegramBotService.getByCallbackKey(callbackKey);
         if (null == telegramBotDO || !TelegramBotStatusEnum.ENABLE.code().equals(telegramBotDO.getStatus())) {
-            log.warn("当前机器人不存在或者已经被禁用，username={}, callbackKey={}, update={}", username, callbackKey, JSON.toJSONString(update));
+            log.warn("this bot is not exist or has been forbidden，username={}, callbackKey={}, update={}", username, callbackKey, JSON.toJSONString(update));
             return;
         }
         this.doUpdate(telegramBotDO, update);
@@ -57,7 +57,7 @@ public class TelegramUpdateHandlerFactory implements InitializingBean {
                 BotContext.bind(telegramBotDO);
                 commandProcessor.process(update);
             } catch (Throwable t) {
-                log.error("未知异常", t);
+                log.error("unknow exception", t);
             } finally {
                 BotContext.remove();
             }

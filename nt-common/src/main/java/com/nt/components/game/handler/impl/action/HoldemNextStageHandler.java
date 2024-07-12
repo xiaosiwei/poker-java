@@ -18,19 +18,19 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
 
         if (handlerBO.getRunningData().isCloseGame()) {
-            log.info("轮次翻转 -> 游戏要结束了,用处理了， gameId={}", handlerBO.getGameDO().getId());
+            log.info("to next stage -> game has already closed， gameId={}", handlerBO.getGameDO().getId());
             return false;
         }
 
         // 1.如果有用户 RAISE 或 ALL-IN 导致最大注额增加
         // 2.当前用户轮转还没有走完一圈(到达本轮起点)
         if (handlerBO.getRunningData().getChangeNextRoundStart() || !handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getGameBO().getNextRoundStartSeatNo()) ) {
-            log.info("轮次翻转 -> 还没有完成一圈,不进行翻转， gameId={}", handlerBO.getGameDO().getId());
+            log.info("to next stage -> this stage is not completed， gameId={}", handlerBO.getGameDO().getId());
             return false;
         }
 
         if (HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
-            log.info("轮次翻转 -> 当前已经到达河牌阶段，无需进行翻转， gameId={}", handlerBO.getGameDO().getId());
+            log.info("to next stage -> already in river stage， gameId={}", handlerBO.getGameDO().getId());
             return false;
         }
         return true;

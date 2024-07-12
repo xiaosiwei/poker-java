@@ -48,7 +48,7 @@ public class OrderJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【订单处理】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【hand orde】pre task is processing, skip this task");
             return;
         }
         try {
@@ -77,7 +77,7 @@ public class OrderJob {
             //等待任务完成，最多等待300S
             CountDownLatchUtils.await("等待订单逻辑处理完成", countDownLatch, begin, orderChainBOList.size(), 300);
         } catch (Throwable t) {
-            log.error("【订单处理】处理异常", t);
+            log.error("【orde】exception", t);
         } finally {
             running.set(false);
         }

@@ -27,11 +27,11 @@ public class ParaUtils {
                         }
                     });
                 }
-                CountDownLatchUtils.await("并行任务处理", countDownLatch, begin, works.length, waitSeconds);
+                CountDownLatchUtils.await("para invoke", countDownLatch, begin, works.length, waitSeconds);
             }
         } catch (Exception e) {
-            log.error("并行请求，请求异常", e);
-            throw new RuntimeException("并行请求，请求异常");
+            log.error("para invoke exception", e);
+            throw new RuntimeException("para invoke exception");
         }
     }
 }

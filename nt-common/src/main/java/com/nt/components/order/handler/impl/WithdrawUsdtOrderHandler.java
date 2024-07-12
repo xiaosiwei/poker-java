@@ -85,7 +85,7 @@ public class WithdrawUsdtOrderHandler extends OrderHandler {
 
     @Override
     protected void afterFail(ChainChainOrderDO orderChainDO) {
-        log.info("数字钱包提现 -> 更新提现单状态为失败，order={}", JSON.toJSONString(orderChainDO));
+        log.info("digit wallet withdraw -> to fail，order={}", JSON.toJSONString(orderChainDO));
         WithdrawChainOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), WithdrawChainOrderBO.class);
         //创建充值单
         userWalletChargeRepository.create(orderChainDO.getAdminUserId(), orderChainDO.getUserId(), orderBO.getWalletType(),

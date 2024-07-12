@@ -80,7 +80,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     walletDO.setGatherStatus(GatherStatusEnum.NONE.getCode());
                     chainUserWalletRepository.save(walletDO);
                 } catch (Throwable t) {
-                    log.error("钱包生成异常", t);
+                    log.error("gen wall exception", t);
                     throw new RuntimeException("generate tron wallet error");
                 }
 

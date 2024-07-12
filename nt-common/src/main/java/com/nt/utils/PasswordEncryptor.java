@@ -33,7 +33,7 @@ public class PasswordEncryptor {
             byte[] hash = keyFactory.generateSecret(spec).getEncoded();
             return Base64.getEncoder().encodeToString(hash);
         } catch (Throwable t) {
-            log.error("加密异常", t);
+            log.error("hash pwd exception", t);
             throw new RuntimeException("password encrypt error");
         }
     }
@@ -44,7 +44,7 @@ public class PasswordEncryptor {
             String newEncryptedPassword = hashPassword(password, salt);
             return newEncryptedPassword.equals(encryptedPassword);
         }catch (Throwable t) {
-            log.error("密码校验异常", t);
+            log.error("check pwd exception", t);
             return false;
         }
     }

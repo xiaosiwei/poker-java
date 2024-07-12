@@ -49,7 +49,7 @@ public class ChainEventLogJob implements InitializingBean {
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Log同步】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Log sync】pre task is processing, skip this task");
             return;
         }
         try {
@@ -60,15 +60,15 @@ public class ChainEventLogJob implements InitializingBean {
                     try {
                         handler.syncLogFromChain();
                     } catch (Throwable t) {
-                        log.error("同步日志信息异常!!!!", t);
+                        log.error("sync log exception!!!!", t);
                     } finally {
                         countDownLatch.countDown();
                     }
                 });
-                log.info("【Log同步】完成，handler={}, 同步耗时:{}", handler.getClass().getSimpleName(), System.currentTimeMillis() - begin);
+                log.info("【Log sync】completed，handler={}, 同步耗时:{}", handler.getClass().getSimpleName(), System.currentTimeMillis() - begin);
             }
         } catch (Throwable t) {
-            log.error("【Log同步】同步异常", t);
+            log.error("【Log sync】sync exception", t);
         } finally {
             running.set(false);
         }
@@ -82,7 +82,7 @@ public class ChainEventLogJob implements InitializingBean {
     public void doDBLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running2.compareAndSet(false, true)) {
-            log.warn("【Log处理】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Log sync】pre task is processing, skip this task");
             return;
         }
         try {
@@ -92,10 +92,10 @@ public class ChainEventLogJob implements InitializingBean {
             }
             for (ChainEventLogDO eventLogDO : logDOList) {
                 try {
-                    log.warn("【Log处理】开始处理， log={}", JSON.toJSONString(eventLogDO));
+                    log.warn("【Log sync】begin， log={}", JSON.toJSONString(eventLogDO));
                     AbstractEventLogHandler<?> handler = handlerMap.get(ChainEventType.valueOf(eventLogDO.getEventType()));
                     if (null == handler) {
-                        log.warn("【Log处理】不支持的log事件类型， log={}", JSON.toJSONString(eventLogDO));
+                        log.warn("【Log sync】not support log type， log={}", JSON.toJSONString(eventLogDO));
                         ChainEventLogDO updated = new ChainEventLogDO();
                         updated.setId(eventLogDO.getId());
                         updated.setStatus(-1);
@@ -104,11 +104,11 @@ public class ChainEventLogJob implements InitializingBean {
                         handler.consumeLog(eventLogDO);
                     }
                 } catch (Throwable t) {
-                    log.error("【Log处理】处理异常, id=" + eventLogDO.getId(), t);
+                    log.error("【Log sync】exception, id=" + eventLogDO.getId(), t);
                 }
             }
         } catch (Throwable t) {
-            log.error("【Log处理】同步异常", t);
+            log.error("【Log sync】sycn exception", t);
         } finally {
             running2.set(false);
         }

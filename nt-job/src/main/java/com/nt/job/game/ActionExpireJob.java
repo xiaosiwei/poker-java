@@ -56,7 +56,7 @@ public class ActionExpireJob {
     public void expireAction() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Log同步】上一个任务正在执行中, 本次调度直接忽略");
+            log.warn("【Log sync】pre task is processing, skip this task");
             return;
         }
 
@@ -82,9 +82,9 @@ public class ActionExpireJob {
                 });
             }
             //等待完成
-            CountDownLatchUtils.await("定时启动游戏", countDownLatch, System.currentTimeMillis(), expireList.size(), 60);
+            CountDownLatchUtils.await("game start", countDownLatch, System.currentTimeMillis(), expireList.size(), 60);
         } catch (Throwable t) {
-            log.error("【开始游戏】异常", t);
+            log.error("game start exception", t);
         } finally {
             running.set(false);
         }

@@ -69,7 +69,7 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
 
     private void validRequest(ChannelHandlerContext ctx, FullHttpRequest req) {
         Map<String, List<String>> parameters = new QueryStringDecoder(req.uri()).parameters();
-        log.info("WSS -> 建立连接请求Token鉴权, 参数:{}", JSON.toJSONString(parameters));
+        log.info("WSS -> token check, param:{}", JSON.toJSONString(parameters));
         List<String> tokenArr = parameters.get(TOKEN);
         if (CollectionUtils.isEmpty(tokenArr)) { //token不存在
             this.response(ctx, HttpResponseStatus.UNAUTHORIZED);
@@ -81,7 +81,7 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
             this.response(ctx, HttpResponseStatus.UNAUTHORIZED);
         } else {
             String channelId = ctx.channel().id().asLongText();
-            log.info("WSS -> 建立连接请求Token鉴权成功, channelId:{}, token={}, userId={}", channelId, userDO.getToken(), userDO.getId());
+            log.info("WSS -> token check success, channelId:{}, token={}, userId={}", channelId, userDO.getToken(), userDO.getId());
             NtSocketContext.saveContext(channelId, userDO, ctx);
             //写入用户信息上下文
             ServletUtils.setUserLogin(userDO);

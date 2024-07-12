@@ -126,19 +126,19 @@ public class WalletFacade {
     private boolean checkCharge(ChargeReqVO reqVO, AdminChargeConfigDO configDO) {
         if (ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol())) {
             if (configDO.getErcEnable() != 1) {
-                log.warn("当前充值渠道尚未开启ERC...");
+                log.warn("current erc is closed...");
                 return false;
             }
         } else {
             if (configDO.getTrcEnable() != 1) {
-                log.warn("当前充值渠道尚未开启TRC...");
+                log.warn("current trc is closed...");
                 return false;
             }
         }
 
         if (reqVO.getAmount().compareTo(configDO.getMinAmountLimit()) < 0
                 || reqVO.getAmount().compareTo(configDO.getMaxAmountLimit()) > 0) {
-            log.warn("充值超过允许的充值金额范围， min={}, max={}, cur={}", configDO.getMinAmountLimit(), configDO.getMaxAmountLimit(), reqVO.getAmount());
+            log.warn("char amount is not out of range， min={}, max={}, cur={}", configDO.getMinAmountLimit(), configDO.getMaxAmountLimit(), reqVO.getAmount());
             return false;
         }
         return true;
@@ -286,17 +286,17 @@ public class WalletFacade {
     private boolean check(AppUserDO userLogin, WithdrawRequestVO reqVO, AdminWithdrawConfigDO configDO) {
 
         if (ProtocolTypeEnum.TRC.equalByCode(reqVO.getProtocol()) && configDO.getTrcEnable() != 1) {
-            log.warn("提现失败，当前尚未开启TRC通道");
+            log.warn("withdraw fail，current trc is closed");
             return false;
         }
 
         if (ProtocolTypeEnum.ERC.equalByCode(reqVO.getProtocol()) && configDO.getErcEnable() != 1) {
-            log.warn("提现失败，当前尚未开启ERC通道");
+            log.warn("withdraw fail，current erc is closed");
             return false;
         }
 
         if (reqVO.getAmount().compareTo(configDO.getMinAmountLimit()) < 0 || reqVO.getAmount().compareTo(configDO.getMaxAmountLimit()) > 0) {
-            log.warn("提现失败，提现金额超出限制");
+            log.warn("withdraw fail，amount is out of range");
             return false;
         }
 
@@ -304,7 +304,7 @@ public class WalletFacade {
         Long orderTimes = appOrderService.countByUserId(userLogin.getId(), OrderChainType.WITHDRAW_USDT,
                 now.with(LocalTime.MIN), now.with(LocalTime.MAX), null);
         if (orderTimes.compareTo(configDO.getDayTimesLimit().longValue()) >= 0) {
-            log.warn("提现失败，当日提现次数已达上限!!!");
+            log.warn("withdraw fail，times up to limit!!!");
             return false;
         }
         return true;

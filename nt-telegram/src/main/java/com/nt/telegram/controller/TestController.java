@@ -29,7 +29,7 @@ public class TestController {
     @ApiOperation(value = "测试发送首页接口")
     public RespModel send() {
         BotContext.bind(telegramBotService.getByUserId(9L));
-        startCommandHandler.sendHomeMessag(BotContext.get(), null, 1, null);
+        startCommandHandler.sendHomeMessage(BotContext.get(), null, 1, null);
         BotContext.remove();
         return RespModel.success("这是数据，可能是接口返回的任意数据!!!!");
     }

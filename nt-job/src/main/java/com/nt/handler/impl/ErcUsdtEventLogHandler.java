@@ -89,7 +89,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         ChainUserWalletDO walletDO = chainUserWalletService.getByHexAddress(eventBO.getTo(), eventBO.getProtocolType());
 
         if (null == walletDO) {
-            log.warn("充值失败，没有找到对应的充值钱包信息:{}", JSON.toJSONString(values));
+            log.warn("char fail，has no wallet info:{}", JSON.toJSONString(values));
             return false;
         }
         List<ChainChainOrderDO> orderChainDOList = appOrderService.listByToAddrAndType(walletDO.getAddr(), OrderChainType.CHARGE_USDT, OrderChainStatusEnum.WAIT_PAY, 100);
@@ -109,13 +109,10 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         //wallet的钱包余额更新
         chainUserWalletService.updateWallet(walletDO.getId(), null);
         if (!success) {
-            log.warn("钱包收到USDT，但是没有创建订单，系统自动创建充值单，event={}", JSON.toJSONString(values));
-            //创建订单,并且状态为SUCCESS
+            log.warn("receive char u，but has no order, create one，event={}", JSON.toJSONString(values));
             appOrderService.createOrder(walletDO.getAdminUserId(), walletDO.getUserId(), walletDO.getUserId(), OrderChainType.CHARGE_USDT,
                     eventBO.getFrom(), eventBO.getTo(), eventBO.getAmount(), OrderChainStatusEnum.SUCCESS, eventBO.getProtocolType());
         }
-        // TODO: 2024/6/23 最小金额判断
-        //创建充值单
         userWalletChargeRepository.create(walletDO.getAdminUserId(), walletDO.getUserId(), WalletTypeEnum.USDT, WalletBizTypeEnum.USDT_CHARGE,
                 values.getTransactionHash(), eventBO.getAmount());
         return true;
@@ -156,20 +153,20 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             beginBlock = lastBlock - 100; //如果开始没有首个区块，则默认查询前100个区块
         }
         Long endBlock = Math.min(lastBlock, beginBlock + 100); //每次最多扫描100个区块
-        log.info("Log同步 -> class={}, contract={}, begin={}, end={}, last={}", this.getClass().getSimpleName(),
+        log.info("Log Sync -> class={}, contract={}, begin={}, end={}, last={}", this.getClass().getSimpleName(),
                 contractAddr, beginBlock, endBlock, lastBlock);
 
         EthLog ethLog = erc20Request.getEventLogs(beginBlock, endBlock, contractAddr, transferEvent);
         //更新下次请求的开始区块~
         Long nextBeginBlock = Math.min(lastBlock - 60, endBlock);
         if (null == ethLog) {
-            log.info("Log同步 -> class={}, 没有返回有效的日志数据对象， 放弃本次请求。", this.getClass().getSimpleName());
+            log.info("Log sync -> class={}, has no data, give up。", this.getClass().getSimpleName());
             return new ArrayList<>();
         }
         List<UsdtTransferEventBO> valuesList = new ArrayList<>();
 
         if (CollectionUtils.isNotEmpty(ethLog.getLogs())) {
-            log.info("Log同步 -> class={}, 获取到的交易数量为:{}", this.getClass().getSimpleName(), ethLog.getLogs().size());
+            log.info("Log sync -> class={}, log date size:{}", this.getClass().getSimpleName(), ethLog.getLogs().size());
             for (EthLog.LogResult log : ethLog.getLogs()) {
                 Log eventLog = (Log) log.get();
                 nextBeginBlock = Math.max(eventLog.getBlockNumber().longValue(), nextBeginBlock);

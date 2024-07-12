@@ -43,7 +43,7 @@ public class NettyConfig {
     public void stopServer() {
         bossGroup().shutdownGracefully();
         workerGroup().shutdownGracefully();
-        log.info("WSS服务已经停止");
+        log.info("WSS server closed");
     }
 
     @PostConstruct
@@ -54,7 +54,7 @@ public class NettyConfig {
                 .channel(NioServerSocketChannel.class)
                 .childHandler(channelInitializer);
         bootstrap.bind(new InetSocketAddress(port)).sync();
-        log.info("WSS服务启动完成，当前绑定端口:{}", port);
+        log.info("WSS server start completed, port:{}", port);
     }
 }
 

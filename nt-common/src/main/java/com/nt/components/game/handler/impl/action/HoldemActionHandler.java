@@ -107,7 +107,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
             BigDecimal minBetAmount = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
             if (handlerBO.getRunningData().getAmount().compareTo(minBetAmount) < 0) {
-                log.warn("op fail, op amount is to low，无法操作，gameId={}, playerId={}, act={}",
+                log.warn("op fail, op amount is to low，gameId={}, playerId={}, act={}",
                         handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
             }

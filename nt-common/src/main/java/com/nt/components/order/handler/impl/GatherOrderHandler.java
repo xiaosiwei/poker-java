@@ -77,7 +77,7 @@ public class GatherOrderHandler extends OrderHandler {
 
     @Override
     protected void afterFail(ChainChainOrderDO orderChainDO) {
-        log.info("Gather -> 更新归集单状态为失败，order={}", JSON.toJSONString(orderChainDO));
+        log.info("Gather -> gather order to fail，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.FAIL);
         chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);
@@ -85,7 +85,7 @@ public class GatherOrderHandler extends OrderHandler {
 
     @Override
     protected void afterSuccess(ChainChainOrderDO orderChainDO) {
-        log.info("Gather -> 更新归集单状态为成功，order={}", JSON.toJSONString(orderChainDO));
+        log.info("Gather -> gather order to success，order={}", JSON.toJSONString(orderChainDO));
         GatherUsdtChainOrderBO chainOrderBO = JSON.parseObject(orderChainDO.getBizParam(), GatherUsdtChainOrderBO.class);
         adminGatherOrderService.updateStatus(chainOrderBO.getGatherId(), GatherOrderStatusEnum.SUCCESS);
         chainUserWalletService.updateWallet(orderChainDO.getUserId(), orderChainDO.getProtocol(), GatherStatusEnum.NONE);

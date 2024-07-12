@@ -54,11 +54,11 @@ public class NtWebSocketHandler extends SimpleChannelInboundHandler<TextWebSocke
         String channelId = ctx.channel().id().asLongText();
         NtSocketContext.remove(channelId);
         if (cause instanceof ReadTimeoutException) {
-            log.warn("WSS -> 超过30秒没有收到任何消息，连接断开, channelId={}", channelId);
+            log.warn("WSS -> time out for 30 seconds，close socket, channelId={}", channelId);
             ctx.close();
             return;
         }
-        log.error("消息处理异常", cause);
+        log.error("hand mess exception", cause);
         super.exceptionCaught(ctx, cause);
     }
 }

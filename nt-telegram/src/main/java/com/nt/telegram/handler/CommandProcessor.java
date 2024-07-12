@@ -26,7 +26,7 @@ public class CommandProcessor {
                     handler.handle(update);
                 }
             } catch (Throwable t) {
-                log.error("处理异常", t);
+                log.error("unknow exception", t);
             }
         }
     }

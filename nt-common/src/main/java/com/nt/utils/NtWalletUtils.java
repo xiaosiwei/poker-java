@@ -46,7 +46,7 @@ public class NtWalletUtils {
             try {
                 Files.createDirectories(path);
             } catch (IOException e) {
-                log.error("创建文件纹路异常", e);
+                log.error("create dir exception", e);
             }
         }
         return path.toFile();
@@ -72,7 +72,7 @@ public class NtWalletUtils {
             addrBO.setWalletDir(walletDir);
             return addrBO;
         } catch (Throwable t) {
-            log.error("生成钱包异常", t);
+            log.error("gen wall exception", t);
         }
         throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
     }

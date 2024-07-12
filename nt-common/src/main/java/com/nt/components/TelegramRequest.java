@@ -30,7 +30,7 @@ public class TelegramRequest {
         paramMap.put("url", callback);
         paramMap.put("certificate", SSL_CERT);
         String result = HttpUtil.doPostJSON(url, JSON.toJSONString(paramMap));
-        log.info("请求telegram完成，url={}, param:{}, result={}", url, JSON.toJSONString(paramMap), result);
+        log.info("request tg completed，url={}, param:{}, result={}", url, JSON.toJSONString(paramMap), result);
     }
 
 }

@@ -94,7 +94,7 @@ public class AuthInterceptor implements Ordered {
             if (authRequired.required()) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOGIN_REQUIRED);
             }
-            log.error("d09token为空");
+            log.error("ntoken is empty ");
             return;
         }
         AppUserDO userDO = authCache.get(token);
@@ -114,7 +114,7 @@ public class AuthInterceptor implements Ordered {
             }
         }
         if (!hasPermission) {
-            log.error("有用户尝试越权访问!!! 用户信息:{}", JSON.toJSONString(userDO));
+            log.error("user request over his permission, user:{}", JSON.toJSONString(userDO));
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.USER_AUTH_FAIL_ROOT);
         }
 //        将操作人信息放入trace
