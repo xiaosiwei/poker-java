@@ -136,15 +136,18 @@ public class HoldemGameProcessor implements IGameProcessor {
         }
 
         // 枪口
-        for (PlayerDO playerDO : handlerBO.getPlayerList()) {
-            if (gameBO.getGunPosition().equals(playerDO.getSeatNo())) {
-                //初始化当前会员数据
-                handlerBO.initCurPlayData(playerDO.getId());
-                handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.GUN);
-                holdemPreActionHandler.doHandler(handlerBO);
-                break;
+        if (null != tableRuleResVO.getGunAmount() && tableRuleResVO.getGunAmount().compareTo(BigDecimal.ZERO) > 0) {
+            for (PlayerDO playerDO : handlerBO.getPlayerList()) {
+                if (gameBO.getGunPosition().equals(playerDO.getSeatNo())) {
+                    //初始化当前会员数据
+                    handlerBO.initCurPlayData(playerDO.getId());
+                    handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.GUN);
+                    holdemPreActionHandler.doHandler(handlerBO);
+                    break;
+                }
             }
         }
+
     }
 
     /**
