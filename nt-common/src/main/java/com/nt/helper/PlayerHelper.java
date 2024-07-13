@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 public class PlayerHelper {
@@ -43,6 +44,9 @@ public class PlayerHelper {
 
     private Integer calcNextSeatNo(List<PlayerDO> buyInPlayers, Integer seatNo) {
         if (CollectionUtils.isEmpty(buyInPlayers)) {
+            if (Objects.nonNull(seatNo) && seatNo != 0) {
+                return seatNo;
+            }
             return 1;
         }
         List<Integer> existNos = Lists.transform(buyInPlayers, PlayerDO::getSeatNo);
