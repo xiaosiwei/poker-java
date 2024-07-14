@@ -4,7 +4,10 @@ import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.TelegramLanguageTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
-import com.nt.model.req.*;
+import com.nt.model.req.ChangeLanguageReqVO;
+import com.nt.model.req.ChangePayPwdReqVO;
+import com.nt.model.req.ChangeSexReqVO;
+import com.nt.model.req.SetPayPwdReqVO;
 import com.nt.model.res.UserInfoVO;
 import com.nt.model.res.admin.AdminCustomResVO;
 import com.nt.repository.admin.domain.AppNoticeDO;
@@ -23,11 +26,9 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.servlet.http.HttpServletRequest;
-import java.io.BufferedReader;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -140,7 +141,7 @@ public class UserController {
         return userFacade.getCustomTgAccount(ServletUtils.getUserLogin());
     }
 
-    public boolean checkTelegramAuthorization(String botToken, Map<String, String> authData) throws Exception {
+    public void checkTelegramAuthorization(String botToken, Map<String, String> authData) throws Exception {
         String checkHash = authData.get("hash");
         authData.remove("hash");
 
@@ -151,27 +152,39 @@ public class UserController {
         Collections.sort(dataCheckArr);
         String dataCheckString = String.join("\n", dataCheckArr);
 
-        // Generate secret key
-        byte[] secretKey = MessageDigest.getInstance("SHA-256").digest(botToken.getBytes(StandardCharsets.UTF_8));
-        // Generate hash
-        Mac sha256Hmac = Mac.getInstance("HmacSHA256");
-        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey, "HmacSHA256");
-        sha256Hmac.init(secretKeySpec);
-        byte[] hashBytes = sha256Hmac.doFinal(dataCheckString.getBytes(StandardCharsets.UTF_8));
-        StringBuilder hashString = new StringBuilder();
-        for (byte b : hashBytes) {
-            hashString.append(String.format("%02x", b));
-        }
-        // Validate hash
-        if (!hashString.toString().equals(checkHash)) {
+        String secretKey = generateSecretKey(botToken);
+        String hash = calculateHmacSHA256(secretKey, dataCheckString);
+
+        if (!hash.equals(checkHash)) {
             throw new RuntimeException("Data is NOT from Telegram");
         }
-        // Check if data is outdated
+
         long authDate = Long.parseLong(authData.get("auth_date"));
         if (Instant.now().getEpochSecond() - authDate > 86400) {
             throw new RuntimeException("Data is outdated");
         }
-        return true;
+    }
+
+    private String generateSecretKey(String botToken) throws NoSuchAlgorithmException {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] key = digest.digest(botToken.getBytes(StandardCharsets.UTF_8));
+        return bytesToHex(key);
+    }
+
+    private String calculateHmacSHA256(String secretKey, String data) throws Exception {
+        Mac sha256Hmac = Mac.getInstance("HmacSHA256");
+        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        sha256Hmac.init(secretKeySpec);
+        byte[] hashBytes = sha256Hmac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+        return bytesToHex(hashBytes);
+    }
+
+    private String bytesToHex(byte[] bytes) {
+        StringBuilder hashString = new StringBuilder();
+        for (byte b : bytes) {
+            hashString.append(String.format("%02x", b));
+        }
+        return hashString.toString();
     }
 
 }
