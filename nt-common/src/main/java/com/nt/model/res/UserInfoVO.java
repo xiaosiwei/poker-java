@@ -12,4 +12,6 @@ public class UserInfoVO extends AppUserDO {
     @ApiModelProperty("语言：1=中文，2=英文")
     private Integer language;
 
+    @ApiModelProperty("推荐链接")
+    private String referLink;
 }

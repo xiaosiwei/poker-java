@@ -84,6 +84,8 @@ public class UserController {
         BeanUtils.copyProperties(userDO, infoVO);
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(userDO.getTelegramUserId());
         infoVO.setLanguage(telegramConfigDO == null ? TelegramLanguageTypeEnum.CHINESE.getCode() : telegramConfigDO.getLanguage());
+        AppTelegramBotDO botDO = telegramBotService.getByUserId(userDO.getAdminUserId());
+        infoVO.setReferLink("https://t.me/" + botDO.getUsername() + "?start=" + userDO.getReferCode());
         return infoVO;
     }
 
