@@ -10,6 +10,7 @@ import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.*;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 public class AppTelegramServiceImpl implements AppTelegramService {
     @Resource
@@ -40,6 +42,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     @Transactional(rollbackFor = Throwable.class)
     public AppTelegramConfigDO initAndReturn(AppTelegramBotDO botDO, Long telegramUserId, String nick, String referCode) {
         AppTelegramConfigDO result = telegramConfigRepository.getByTelegramUserId(telegramUserId);
+        log.info("【START】Telegram Config is :{}", result);
         if (Objects.isNull(result)) {
             Long referUserId = botDO.getUserId();
             if (StringUtils.isNotBlank(referCode)) {
