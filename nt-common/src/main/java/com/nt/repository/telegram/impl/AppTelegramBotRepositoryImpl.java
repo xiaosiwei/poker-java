@@ -68,4 +68,11 @@ public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapp
                 .set(AppTelegramBotDO::getUsername, username);
         return update(wrapper);
     }
+
+    @Override
+    public AppTelegramBotDO getByTelegramUserId(Long adminUserId) {
+        LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppTelegramBotDO::getAdminUserId, adminUserId);
+        return getOne(wrapper);
+    }
 }
