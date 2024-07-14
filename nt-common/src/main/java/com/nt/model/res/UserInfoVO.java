@@ -14,4 +14,7 @@ public class UserInfoVO extends AppUserDO {
 
     @ApiModelProperty("推荐链接")
     private String referLink;
+
+    @ApiModelProperty("代理bot")
+    private String botUsername;
 }

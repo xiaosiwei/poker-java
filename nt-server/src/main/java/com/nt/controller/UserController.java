@@ -82,6 +82,7 @@ public class UserController {
         infoVO.setLanguage(telegramConfigDO == null ? TelegramLanguageTypeEnum.CHINESE.getCode() : telegramConfigDO.getLanguage());
         AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(userDO.getAdminUserId());
         infoVO.setReferLink("https://t.me/" + botDO.getUsername() + "?start=" + userDO.getReferCode());
+        infoVO.setBotUsername(botDO.getUsername());
         return infoVO;
     }
 
