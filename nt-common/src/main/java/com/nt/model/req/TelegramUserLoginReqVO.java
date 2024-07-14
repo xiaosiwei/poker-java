@@ -14,24 +14,34 @@ import lombok.NoArgsConstructor;
 @ApiModel(value = "TelegramUserLoginReqVO", description = "用户登录请求")
 public class TelegramUserLoginReqVO {
 
-    @ApiModelProperty("telegram用户ID")
-    private Long id;
+    private String query_id;
 
-    @ApiModelProperty("first name")
-    private String first_name;
+    private TgUser user;
 
-    @ApiModelProperty("last name")
-    private String last_name;
-
-    @ApiModelProperty("用户名")
-    private String username;
-
-    @ApiModelProperty("头像")
-    private String photo_url;
-
-    @ApiModelProperty("授权时间")
     private String auth_date;
 
-    @ApiModelProperty("hash")
     private String hash;
+
+
+    @Data
+    public static class TgUser {
+        @ApiModelProperty("telegram用户ID")
+        private Long id;
+
+        @ApiModelProperty("first name")
+        private String first_name;
+
+        @ApiModelProperty("last name")
+        private String last_name;
+
+        @ApiModelProperty("用户名")
+        private String username;
+
+        @ApiModelProperty("语言编码")
+        private String language_code;
+
+        @ApiModelProperty("语言编码")
+        private Boolean allows_write_to_pm;
+
+    }
 }

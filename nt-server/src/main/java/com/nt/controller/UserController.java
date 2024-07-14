@@ -27,9 +27,12 @@ import javax.servlet.http.HttpServletRequest;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author tutu
@@ -52,28 +55,15 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public UserInfoVO loginByTgId(@PathVariable String username, HttpServletRequest request) throws Exception {
-
-
-        StringBuilder buffer = new StringBuilder();
-        String line;
-        try {
-            BufferedReader reader = request.getReader();
-            while ((line = reader.readLine()) != null) {
-                buffer.append(line);
-            }
-        } catch (IOException e) {
-            log.error("读取数据异常", e);
+    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody Map<String, String> requestParam) throws Exception {
+        log.info("TG LOGIN -> username={}, body={}", username, JSON.toJSONString(requestParam));
+        AppTelegramBotDO botDO = telegramBotService.getByUsername(username);
+        if (null == botDO) {
+            throw new RuntimeException("bot not exist!!!");
         }
-
-        String jsonData = buffer.toString();
-        log.info("TG login -> data:{}", jsonData);
-
-        TelegramUserLoginReqVO reqVO = JSON.parseObject(jsonData, TelegramUserLoginReqVO.class);
-
-//        this.checkData(username, reqVO); //参数校验
-        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(reqVO.getId());
-        userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
+        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
+        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(Long.parseLong(requestParam.get("id")));
+        userFacade.login(telegramConfigDO.getUserId(), "");
         return this.currentInfo();
     }
 
@@ -150,50 +140,38 @@ public class UserController {
         return userFacade.getCustomTgAccount(ServletUtils.getUserLogin());
     }
 
-    private void checkData(String username, TelegramUserLoginReqVO reqVO) throws Exception {
-        String hash = reqVO.getHash();
+    public boolean checkTelegramAuthorization(String botToken, Map<String, String> authData) throws Exception {
+        String checkHash = authData.get("hash");
+        authData.remove("hash");
 
-        // Sort data by keys
-        List<String> keys = new ArrayList<>();
-        keys.add("username=" + reqVO.getUsername());
-        keys.add("auth_date=" + reqVO.getAuth_date());
-        keys.add("first_name=" + reqVO.getFirst_name());
-        keys.add("last_name=" + reqVO.getLast_name());
-        keys.add("id=" + reqVO.getId());
-        keys.add("photo_url=" + reqVO.getPhoto_url());
-        Collections.sort(keys);
-
-        String dataCheckString = String.join("\n", keys);
-        // Compute HMAC-SHA256 hash
-        Mac hasher = Mac.getInstance("HmacSHA256");
-
-        AppTelegramBotDO telegramBotDO = telegramBotService.getByUsername(username);
-
-        if (null == telegramBotDO) {
-            throw new IllegalArgumentException("invalid bot username !!!!");
+        List<String> dataCheckArr = new ArrayList<>();
+        for (Map.Entry<String, String> entry : authData.entrySet()) {
+            dataCheckArr.add(entry.getKey() + "=" + entry.getValue());
         }
+        Collections.sort(dataCheckArr);
+        String dataCheckString = String.join("\n", dataCheckArr);
 
-        hasher.init(new SecretKeySpec(telegramBotDO.getToken().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-
-        byte[] hashBytes = hasher.doFinal(dataCheckString.getBytes(StandardCharsets.UTF_8));
-
-        String desHash = bytesToHex(hashBytes);
-
-        if (!hash.equals(desHash)) {
-            throw new Exception("Data is NOT from Telegram");
+        // Generate secret key
+        byte[] secretKey = MessageDigest.getInstance("SHA-256").digest(botToken.getBytes(StandardCharsets.UTF_8));
+        // Generate hash
+        Mac sha256Hmac = Mac.getInstance("HmacSHA256");
+        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey, "HmacSHA256");
+        sha256Hmac.init(secretKeySpec);
+        byte[] hashBytes = sha256Hmac.doFinal(dataCheckString.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hashString = new StringBuilder();
+        for (byte b : hashBytes) {
+            hashString.append(String.format("%02x", b));
         }
-        // 超过10秒则认为已经失效
-        if (System.currentTimeMillis() - Long.parseLong(reqVO.getAuth_date()) * 1000L > 10000) {
-            throw new Exception("Data is outdated");
+        // Validate hash
+        if (!hashString.toString().equals(checkHash)) {
+            throw new RuntimeException("Data is NOT from Telegram");
         }
-    }
-
-    private static String bytesToHex(byte[] bytes) {
-        StringBuilder result = new StringBuilder();
-        for (byte b : bytes) {
-            result.append(String.format("%02x", b));
+        // Check if data is outdated
+        long authDate = Long.parseLong(authData.get("auth_date"));
+        if (Instant.now().getEpochSecond() - authDate > 86400) {
+            throw new RuntimeException("Data is outdated");
         }
-        return result.toString();
+        return true;
     }
 
 }
