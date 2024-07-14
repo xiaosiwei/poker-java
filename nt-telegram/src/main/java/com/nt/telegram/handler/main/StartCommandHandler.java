@@ -56,6 +56,7 @@ public class StartCommandHandler extends ITelegramHandler {
         String nick = this.getNick(update);
 
         String text = TelegramUtil.getMessageText(update);
+        log.info("======{}======", text);
 
         String invitedCode = "";
         if (StringUtils.isNotBlank(text)) {
