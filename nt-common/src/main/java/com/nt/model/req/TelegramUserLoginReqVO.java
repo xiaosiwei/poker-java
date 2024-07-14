@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
  **/
 @Data
 @NoArgsConstructor
-@ApiModel(value = "UsLoginReqVO", description = "用户登录请求")
+@ApiModel(value = "TelegramUserLoginReqVO", description = "用户登录请求")
 public class TelegramUserLoginReqVO {
 
     @ApiModelProperty("telegram用户ID")

@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import javax.servlet.http.HttpServletRequest;
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,7 +51,21 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
+    public UserInfoVO loginByTgId(@PathVariable String username, HttpServletRequest request, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
+
+
+        StringBuilder buffer = new StringBuilder();
+        String line;
+        try {
+            BufferedReader reader = request.getReader();
+            while ((line = reader.readLine()) != null) {
+                buffer.append(line);
+            }
+            String jsonData = buffer.toString();
+            log.info("TG login -> data:{}", jsonData);
+        } catch (IOException e) {
+            log.error("读取数据异常", e);
+        }
 //        this.checkData(username, reqVO); //参数校验
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(reqVO.getId());
         userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
