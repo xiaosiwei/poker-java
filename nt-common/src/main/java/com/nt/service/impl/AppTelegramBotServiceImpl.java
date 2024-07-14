@@ -107,4 +107,9 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
     public AppTelegramBotDO getByCallbackKey(String callbackKey) {
         return appTelegramBotRepository.getByCallbackKey(callbackKey);
     }
+
+    @Override
+    public AppTelegramBotDO getByAdminUserId(Long adminUserId) {
+        return appTelegramBotRepository.getByTelegramUserId(adminUserId);
+    }
 }

@@ -19,4 +19,6 @@ public interface AppTelegramBotRepository extends IService<AppTelegramBotDO> {
     Map<Long, AppTelegramBotDO> mapByAdminUserIds(List<Long> adminUserIds);
 
     boolean updateByUserId(Long userId,String token,String name,String username);
+
+    AppTelegramBotDO getByTelegramUserId(Long adminUserId);
 }

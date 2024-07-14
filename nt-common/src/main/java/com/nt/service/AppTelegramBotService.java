@@ -23,4 +23,5 @@ public interface AppTelegramBotService {
 
     AppTelegramBotDO getByCallbackKey(String callbackKey);
 
+    AppTelegramBotDO getByAdminUserId(Long adminUserId);
 }
