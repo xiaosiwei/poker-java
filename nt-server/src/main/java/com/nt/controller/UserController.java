@@ -1,5 +1,6 @@
 package com.nt.controller;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.TelegramLanguageTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
@@ -51,7 +52,7 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public UserInfoVO loginByTgId(@PathVariable String username, HttpServletRequest request, @RequestBody TelegramUserLoginReqVO reqVO) throws Exception {
+    public UserInfoVO loginByTgId(@PathVariable String username, HttpServletRequest request) throws Exception {
 
 
         StringBuilder buffer = new StringBuilder();
@@ -61,11 +62,15 @@ public class UserController {
             while ((line = reader.readLine()) != null) {
                 buffer.append(line);
             }
-            String jsonData = buffer.toString();
-            log.info("TG login -> data:{}", jsonData);
         } catch (IOException e) {
             log.error("读取数据异常", e);
         }
+
+        String jsonData = buffer.toString();
+        log.info("TG login -> data:{}", jsonData);
+
+        TelegramUserLoginReqVO reqVO = JSON.parseObject(jsonData, TelegramUserLoginReqVO.class);
+
 //        this.checkData(username, reqVO); //参数校验
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(reqVO.getId());
         userFacade.login(telegramConfigDO.getUserId(), reqVO.getPhoto_url());
