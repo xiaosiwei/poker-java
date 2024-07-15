@@ -31,12 +31,10 @@ public class HttpUtil {
         Request request = requestBuilder.url(url).post(requestBody).build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
             String result = response.body() == null ? "null" : response.body().toString();
-            if (result.length() > 128) {
-                result = result.substring(0, 128);
-            }
-            log.info("internet request completed，URL={}, jsonParams={}, response={}", url, json, result);
+            log.info("internet request completed，URL={}, jsonParams={}, response={}", url, json,
+                    result.length() > 128 ? result.substring(0, 128) : result);
             if (response.isSuccessful()) {
-                return response.body().string();
+                return result;
             }
             throw new RuntimeException("resp code is not 200");
         } catch (Exception e) {
@@ -61,15 +59,12 @@ public class HttpUtil {
         }
         Request request = requestBuilder.url(url).get().build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
-
             String result = response.body() == null ? "null" : response.body().toString();
-            if (result.length() > 128) {
-                result = result.substring(0, 128);
-            }
             log.info("internet request completed，URL={}, headers={} response={}",
-                    url, headers == null ? "NULL" : JSON.toJSONString(headers), result);
+                    url, headers == null ? "NULL" : JSON.toJSONString(headers),
+                    result.length() > 128 ? result.substring(0, 128) : result);
             if (response.isSuccessful()) {
-                return response.body().string();
+                return result;
             }
             throw new RuntimeException("resp code is not 200");
         } catch (Exception e) {
