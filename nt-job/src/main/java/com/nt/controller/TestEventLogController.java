@@ -2,6 +2,7 @@ package com.nt.controller;
 
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.components.TronRequest;
+import com.nt.job.CryptoJob;
 import com.nt.job.GatherOrderJob;
 import com.nt.service.ChainGatherService;
 import io.swagger.annotations.Api;
@@ -25,6 +26,8 @@ import java.math.BigDecimal;
 @RequestMapping("/api/testEvent")
 @Api(value = "测试Event接口", tags = "testEvent")
 public class TestEventLogController {
+    @Resource
+    private CryptoJob cryptoJob;
 
 //    @Resource
 //    private ErcUsdtEventLogHandler ercUsdtEventLogHandler;
@@ -127,5 +130,10 @@ public class TestEventLogController {
 //        System.out.println(keyPair.toBase58CheckAddress());
 //        System.out.println(keyPair.toPrivateKey());
 //    }
+
+    @GetMapping("/cryptoJob")
+    public void cryptoJob() {
+        cryptoJob.doJob();
+    }
 
 }

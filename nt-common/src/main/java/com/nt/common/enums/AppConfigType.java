@@ -16,6 +16,7 @@ public enum AppConfigType {
 
     DIRECT_DIVIDEND_RATE(3, "会员直推比例"),
 
+    RATE_USDT_2_COIN(4, "USDT换金币比例"),
     ;
 
     private final Integer code;
