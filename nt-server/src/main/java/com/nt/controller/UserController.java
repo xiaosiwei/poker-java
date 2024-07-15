@@ -62,7 +62,7 @@ public class UserController {
         if (null == botDO) {
             throw new RuntimeException("bot not exist!!!");
         }
-        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
+//        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(Long.parseLong(requestParam.get("id")));
         userFacade.login(telegramConfigDO.getUserId(), "");
         return this.currentInfo();
