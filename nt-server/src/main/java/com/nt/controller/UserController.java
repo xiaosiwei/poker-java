@@ -56,14 +56,14 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody Map<String, String> requestParam) throws Exception {
+    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody Map<String, Object> requestParam) throws Exception {
         log.info("TG LOGIN -> username={}, body={}", username, JSON.toJSONString(requestParam));
         AppTelegramBotDO botDO = telegramBotService.getByUsername(username);
         if (null == botDO) {
             throw new RuntimeException("bot not exist!!!");
         }
 //        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
-        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(Long.parseLong(requestParam.get("id")));
+        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(Long.parseLong(requestParam.get("id").toString()));
         userFacade.login(telegramConfigDO.getUserId(), "");
         return this.currentInfo();
     }
