@@ -30,7 +30,11 @@ public class HttpUtil {
         }
         Request request = requestBuilder.url(url).post(requestBody).build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
-            log.info("internet request completed，URL={}, jsonParams={}, response={}", url, json, response.body() == null ? "null" : response.body().toString());
+            String result = response.body() == null ? "null" : response.body().toString();
+            if (result.length() > 128) {
+                result = result.substring(0, 128);
+            }
+            log.info("internet request completed，URL={}, jsonParams={}, response={}", url, json, result);
             if (response.isSuccessful()) {
                 return response.body().string();
             }
@@ -57,9 +61,13 @@ public class HttpUtil {
         }
         Request request = requestBuilder.url(url).get().build();
         try (okhttp3.Response response = getClient().newCall(request).execute()) {
+
+            String result = response.body() == null ? "null" : response.body().toString();
+            if (result.length() > 128) {
+                result = result.substring(0, 128);
+            }
             log.info("internet request completed，URL={}, headers={} response={}",
-                    url, headers == null ? "NULL" : JSON.toJSONString(headers),
-                    response.body() == null ? "null" : response.body().toString());
+                    url, headers == null ? "NULL" : JSON.toJSONString(headers), result);
             if (response.isSuccessful()) {
                 return response.body().string();
             }
