@@ -27,9 +27,9 @@ public class CreateAgentRequestVO {
     private BigDecimal dividendRate;
 
     @ApiModelProperty("tgbot名字")
-    private String tgbotName;
+    private String tgBotName;
     @ApiModelProperty("tgbot用户名")
-    private String tgbotUserName;
+    private String tgBotUserName;
     @ApiModelProperty("tgbot token")
-    private String tgbotToken;
+    private String tgBotToken;
 }

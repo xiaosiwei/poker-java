@@ -86,7 +86,7 @@ public class AuthInterceptor implements Ordered {
     }
 
     private void validate(AuthRequired authRequired, String token) {
-        log.info("Validate -> 用户权限校验, token={}", token);
+        log.debug("Validate -> 用户权限校验, token={}", token);
         if (authRequired == null) {
             return;
         }
