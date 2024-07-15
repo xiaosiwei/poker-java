@@ -42,7 +42,9 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
         Long curBlock = chainNumberCache.get(contractAddr);
         Long lastBlock = tronRequest.getLastBlock();
 
-        curBlock = curBlock == null ? lastBlock - 100 : curBlock;
+        if (curBlock == null) {
+            curBlock = lastBlock - 100;
+        }
 
         if (lastBlock.compareTo(curBlock) <= 0) {
             try {

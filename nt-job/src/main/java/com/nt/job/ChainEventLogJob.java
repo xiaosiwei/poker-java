@@ -59,11 +59,13 @@ public class ChainEventLogJob implements InitializingBean {
             for (AbstractEventLogHandler<?> handler : handlerMap.values()) {
                 AsyncUtils.execute(() -> {
                     try {
+                        ThreadContext.put("logId", StringBizUtils.simpleUUID());
                         handler.syncLogFromChain();
                     } catch (Throwable t) {
                         log.error("sync log exception!!!!", t);
                     } finally {
                         countDownLatch.countDown();
+                        ThreadContext.remove("logId");
                     }
                 });
             }

@@ -32,5 +32,6 @@ public class MainInterceptor implements HandlerInterceptor {
         log.info("[api time stat] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
                 System.currentTimeMillis() - RequestContext.getReqTime());
         RequestContext.remove();
+        ThreadContext.remove("logId");
     }
 }

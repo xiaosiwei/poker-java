@@ -113,7 +113,11 @@ public class TronRequest {
         params.put("order_by", "block_timestamp,asc");
         long begin = System.currentTimeMillis();
         String response = HttpUtil.doGet(requestUrl, params, buildHeader());
-        log.info("TRON -> request log completed，req={}, res={}, cose={}ms", JSON.toJSONString(params), response, System.currentTimeMillis() - begin);
+
+        String logBody = response.length() > 128 ? response.substring(0, 128) : response;
+
+        log.info("TRON -> request log completed，req={}, res={}, cose={}ms", JSON.toJSONString(params), logBody
+                , System.currentTimeMillis() - begin);
         return JSON.parseObject(response, new TypeReference<>() {
         });
     }
