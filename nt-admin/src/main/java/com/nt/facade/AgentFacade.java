@@ -176,6 +176,11 @@ public class AgentFacade {
         if (BooleanUtils.toBoolean(request.getErcEnable())) {
             AssertUtils.notBlank(request.getErcAddr(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         }
+
+        if (null == request.getNoAuditAmount()) {
+            request.setNoAuditAmount(BigDecimal.ZERO);
+        }
+
         AssertUtils.isTrue(Objects.nonNull(minAmountLimit) && Objects.nonNull(maxAmountLimit)
                 && minAmountLimit.compareTo(maxAmountLimit) < 0, IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notNull(request.getDayTimesLimit(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
