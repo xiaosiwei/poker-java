@@ -1,6 +1,7 @@
 package com.nt.controller;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.nt.common.enums.TelegramLanguageTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
@@ -56,14 +57,14 @@ public class UserController {
 
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
-    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody Map<String, Object> requestParam) throws Exception {
+    public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody JSONObject requestParam) throws Exception {
         log.info("TG LOGIN -> username={}, body={}", username, JSON.toJSONString(requestParam));
         AppTelegramBotDO botDO = telegramBotService.getByUsername(username);
         if (null == botDO) {
             throw new RuntimeException("bot not exist!!!");
         }
 //        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
-        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(Long.parseLong(requestParam.get("id").toString()));
+        AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(requestParam.getJSONObject("user").getLong("id"));
         userFacade.login(telegramConfigDO.getUserId(), "");
         return this.currentInfo();
     }
