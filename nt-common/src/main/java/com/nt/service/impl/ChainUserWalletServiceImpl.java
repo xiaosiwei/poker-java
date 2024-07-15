@@ -89,6 +89,17 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
         return walletDO;
     }
 
+//    public static void main(String[] args) {
+//        KeyPair keyPair = KeyPair.generate();
+//        System.out.println(keyPair.toBase58CheckAddress());
+//        System.out.println("0x".concat(keyPair.toHexAddress()));
+//        System.out.println(keyPair.toPrivateKey());
+//        System.out.println("----------------------------------------------------");
+//        ChainAddrBO ercWallet = NtWalletUtils.create(-1L);
+//        System.out.println(ercWallet.getAddr());
+//        System.out.println(ercWallet.getPrivateKey());
+//    }
+
     @Override
     public ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType) {
         return chainUserWalletRepository.getByAddrAndProtocol(addr, protocolType.code());
