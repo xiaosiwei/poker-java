@@ -129,6 +129,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         TABLE_NOT_EXIST(5027, "table not exist!"),
 
+        DATA_NOT_FROM_TG(5028, "data not from tg!"),
+
+        DATA_TIME_OUT(5029, "user auth is timeout!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

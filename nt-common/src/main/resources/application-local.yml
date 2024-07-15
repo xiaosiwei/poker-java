@@ -44,7 +44,5 @@ chain:
     work:
       dir: /usr/local/wallet_work
 
-# telegram相关配置 Artist
-telegram:
-  username: d09_tutu_bot
-  token: 6314521850:AAHXdEIbBdY5utWLCB6-Vg1oLuiB10W0Uo8
+project:
+  env: prod

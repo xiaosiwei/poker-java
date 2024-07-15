@@ -18,23 +18,16 @@ import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramBotService;
 import com.nt.service.AppTelegramService;
 import com.nt.utils.ServletUtils;
+import com.nt.utils.TelegramDataValidator;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @Author tutu
@@ -55,6 +48,9 @@ public class UserController {
     @Resource
     private UserFacade userFacade;
 
+    @Value("${project.env}")
+    private String env;
+
     @PostMapping("/login/tg/{username}")
     @ApiOperation(value = "TG登录")
     public UserInfoVO loginByTgId(@PathVariable String username, @RequestBody JSONObject requestParam) throws Exception {
@@ -63,7 +59,11 @@ public class UserController {
         if (null == botDO) {
             throw new RuntimeException("bot not exist!!!");
         }
-//        this.checkTelegramAuthorization(botDO.getToken(), requestParam);
+        if (env.equalsIgnoreCase("prod")) { //生产环境必须校验
+            TelegramDataValidator.dataIsValid(botDO.getToken(), requestParam);
+        } else if (!requestParam.containsKey("xingniu2024")) { // TODO: 15/7/2024 星牛测试专用通道
+            TelegramDataValidator.dataIsValid(botDO.getToken(), requestParam);
+        }
         AppTelegramConfigDO telegramConfigDO = telegramService.getByTelegramUserId(requestParam.getJSONObject("user").getLong("id"));
         userFacade.login(telegramConfigDO.getUserId(), "");
         return this.currentInfo();
@@ -142,51 +142,4 @@ public class UserController {
     public AdminCustomResVO customConf() {
         return userFacade.getCustomTgAccount(ServletUtils.getUserLogin());
     }
-
-    public void checkTelegramAuthorization(String botToken, Map<String, String> authData) throws Exception {
-        String checkHash = authData.get("hash");
-        authData.remove("hash");
-
-        List<String> dataCheckArr = new ArrayList<>();
-        for (Map.Entry<String, String> entry : authData.entrySet()) {
-            dataCheckArr.add(entry.getKey() + "=" + entry.getValue());
-        }
-        Collections.sort(dataCheckArr);
-        String dataCheckString = String.join("\n", dataCheckArr);
-
-        String secretKey = generateSecretKey(botToken);
-        String hash = calculateHmacSHA256(secretKey, dataCheckString);
-
-        if (!hash.equals(checkHash)) {
-            throw new RuntimeException("Data is NOT from Telegram");
-        }
-
-        long authDate = Long.parseLong(authData.get("auth_date"));
-        if (Instant.now().getEpochSecond() - authDate > 86400) {
-            throw new RuntimeException("Data is outdated");
-        }
-    }
-
-    private String generateSecretKey(String botToken) throws NoSuchAlgorithmException {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        byte[] key = digest.digest(botToken.getBytes(StandardCharsets.UTF_8));
-        return bytesToHex(key);
-    }
-
-    private String calculateHmacSHA256(String secretKey, String data) throws Exception {
-        Mac sha256Hmac = Mac.getInstance("HmacSHA256");
-        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        sha256Hmac.init(secretKeySpec);
-        byte[] hashBytes = sha256Hmac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-        return bytesToHex(hashBytes);
-    }
-
-    private String bytesToHex(byte[] bytes) {
-        StringBuilder hashString = new StringBuilder();
-        for (byte b : bytes) {
-            hashString.append(String.format("%02x", b));
-        }
-        return hashString.toString();
-    }
-
 }
