@@ -19,18 +19,6 @@ public class AdminConfigServiceImpl implements AdminConfigService {
     private AdminConfigRepository userConfigRepository;
 
     @Override
-    public BigDecimal getBigDecimal(Long userId, UserConfigType configType) {
-        AdminConfigDO configDO = userConfigRepository.getByAdminUserId(userId, configType.name());
-        return null == configDO ? null : new BigDecimal(configDO.getParamValue().trim());
-    }
-
-    @Override
-    public <T> T getObject(Long userId, UserConfigType configType, Class<T> clazz) {
-        AdminConfigDO configDO = userConfigRepository.getByAdminUserId(userId, configType.name());
-        return null == configDO ? null : JSON.parseObject(configDO.getParamValue(), clazz);
-    }
-
-    @Override
     public String getString(Long adminUserId, UserConfigType configType) {
         AdminConfigDO configDO = userConfigRepository.getByAdminUserId(adminUserId, configType.name());
         return null == configDO ? null : configDO.getParamValue();
