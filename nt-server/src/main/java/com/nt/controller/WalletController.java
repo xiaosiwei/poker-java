@@ -3,10 +3,7 @@ package com.nt.controller;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.WalletFacade;
 import com.nt.model.req.*;
-import com.nt.model.res.ChargeUsdtOrderResVO;
-import com.nt.model.res.CreateOrderResVO;
-import com.nt.model.res.UserWalletVO;
-import com.nt.model.res.WalletLogVO;
+import com.nt.model.res.*;
 import com.nt.repository.admin.domain.AdminChargeConfigDO;
 import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
@@ -15,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
@@ -91,5 +90,15 @@ public class WalletController {
     @AuthRequired
     public CreateOrderResVO withdraw(@RequestBody WithdrawRequestVO reqVO) {
         return walletFacade.withdraw(ServletUtils.getUserLogin(), reqVO);
+    }
+
+    @PostMapping("/currency/rate")
+    @ApiOperation(value = "汇率")
+    public CurrencyRateResVO currencyRate() {
+        CurrencyRateResVO result = new CurrencyRateResVO();
+        BigDecimal u2c = walletFacade.getHL();
+        result.setUsdt2Coin(u2c);
+        result.setCoin2Usdt(BigDecimal.ONE.divide(u2c, 4, RoundingMode.DOWN));
+        return result;
     }
 }

@@ -19,10 +19,7 @@ import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.repository.wallet.domain.AppUserWalletLogDO;
-import com.nt.service.AppOrderService;
-import com.nt.service.AppUserService;
-import com.nt.service.AppUserWalletService;
-import com.nt.service.ChainUserWalletService;
+import com.nt.service.*;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.PasswordEncryptor;
 import com.nt.utils.SimpleSnowflake;
@@ -61,6 +58,9 @@ public class WalletFacade {
 
     @Resource
     private AdminChargeConfigRepository adminChargeConfigRepository;
+
+    @Resource
+    private AppConfigService appConfigService;
 
 
     public List<WalletLogVO> walletLog(AppUserDO userLogin, WalletLogRequestVO requestVO) {
@@ -214,7 +214,7 @@ public class WalletFacade {
     }
 
     public BigDecimal getHL() {
-        return BigDecimal.valueOf(7.27);
+        return appConfigService.getBigDecimal(AppConfigType.RATE_USDT_2_COIN);
     }
 
     public void giveCoin(AppUserDO userLogin, GiveCoinReqVO reqVO) {
