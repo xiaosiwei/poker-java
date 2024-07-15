@@ -45,4 +45,4 @@ chain:
       dir: /usr/local/wallet_work
 
 project:
-  env: prod
+  env: local
