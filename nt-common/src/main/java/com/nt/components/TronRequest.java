@@ -110,7 +110,7 @@ public class TronRequest {
         }
         params.put("limit", 200);
         if (StringUtils.isNotBlank(fingerprint)) {
-            params.put("fingerprint", URLEncoder.encode(fingerprint, Charset.defaultCharset()));
+            params.put("fingerprint", fingerprint);
         }
         params.put("order_by", "block_timestamp,asc");
         long begin = System.currentTimeMillis();
