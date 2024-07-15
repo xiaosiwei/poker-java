@@ -6,6 +6,7 @@ import com.nt.handler.AbstractEventLogHandler;
 import com.nt.repository.chain.ChainEventLogRepository;
 import com.nt.repository.chain.domain.ChainEventLogDO;
 import com.nt.utils.AsyncUtils;
+import com.nt.utils.CountDownLatchUtils;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -55,7 +56,7 @@ public class ChainEventLogJob implements InitializingBean {
         try {
             long begin = System.currentTimeMillis();
             CountDownLatch countDownLatch = new CountDownLatch(handlerMap.keySet().size());
-            for (AbstractEventLogHandler handler : handlerMap.values()) {
+            for (AbstractEventLogHandler<?> handler : handlerMap.values()) {
                 AsyncUtils.execute(() -> {
                     try {
                         handler.syncLogFromChain();
@@ -65,8 +66,8 @@ public class ChainEventLogJob implements InitializingBean {
                         countDownLatch.countDown();
                     }
                 });
-                log.info("【Log sync】completed，handler={}, 同步耗时:{}", handler.getClass().getSimpleName(), System.currentTimeMillis() - begin);
             }
+            CountDownLatchUtils.await("Log Sync", countDownLatch, begin, 2, 60);
         } catch (Throwable t) {
             log.error("【Log sync】sync exception", t);
         } finally {
