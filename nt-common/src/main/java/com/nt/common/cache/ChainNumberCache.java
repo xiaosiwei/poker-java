@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 public class ChainNumberCache extends ObjectCache<Long> {
     @Override
     protected String prefix() {
-        return "CHAIN_NUM";
+        return "BLOCK_SYNC_OFFSET";
     }
 
     @Override
