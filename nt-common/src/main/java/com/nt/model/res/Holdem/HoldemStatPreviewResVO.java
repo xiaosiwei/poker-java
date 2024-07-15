@@ -20,7 +20,7 @@ public class HoldemStatPreviewResVO {
     @ApiModelProperty("场均带入")
     private BigDecimal avgBuyIn = BigDecimal.ZERO;
 
-    @ApiModelProperty("场均战绩-平均带入后战绩")
+    @ApiModelProperty("场均战绩-场均胜负")
     private BigDecimal avgWin = BigDecimal.ZERO;
 
     @ApiModelProperty("总手数-累计游戏次数")
