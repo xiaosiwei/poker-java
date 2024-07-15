@@ -14,7 +14,7 @@ public interface TableRepository extends IService<TableDO> {
 
     TableDO getOneByTableNo(Long adminUserId, Integer roomType, Integer tableNo);
 
-    List<TableDO> list4Home(TableListReqVO reqVO);
+    List<TableDO> list4Home(Long adminUserId, TableListReqVO reqVO);
 
     List<TableDO> listByParam(TableQueryParam queryParam);
 

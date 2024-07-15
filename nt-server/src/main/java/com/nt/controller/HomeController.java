@@ -1,9 +1,11 @@
 package com.nt.controller;
 
+import com.nt.common.filter.AuthRequired;
 import com.nt.facade.HomeFacade;
 import com.nt.model.req.game.TableListReqVO;
 import com.nt.model.res.Holdem.HoldemTableListResVO;
 import com.nt.model.res.HomeResVO;
+import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -36,8 +38,9 @@ public class HomeController {
 
     @PostMapping("/table/list")
     @ApiOperation(value = "获取桌子列表")
+    @AuthRequired
     public List<HoldemTableListResVO> tableList(@RequestBody TableListReqVO reqVO) {
-        return homeFacade.tableList(reqVO);
+        return homeFacade.tableList(ServletUtils.getUserLogin(), reqVO);
     }
 
 }

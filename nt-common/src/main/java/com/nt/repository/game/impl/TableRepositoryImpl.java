@@ -41,9 +41,10 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
     }
 
     @Override
-    public List<TableDO> list4Home(TableListReqVO reqVO) {
+    public List<TableDO> list4Home(Long adminUserId, TableListReqVO reqVO) {
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(TableDO::getRoomType, reqVO.getRoomType());
+        wrapper.eq(TableDO::getAdminUserId, adminUserId);
         if (null != reqVO.getWalletType()) {
             wrapper.eq(TableDO::getWalletType, reqVO.getWalletType());
         }

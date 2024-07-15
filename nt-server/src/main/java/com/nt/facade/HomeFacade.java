@@ -63,9 +63,9 @@ public class HomeFacade {
         return resVO;
     }
 
-    public List<HoldemTableListResVO> tableList(TableListReqVO reqVO) {
+    public List<HoldemTableListResVO> tableList(AppUserDO userDO, TableListReqVO reqVO) {
 
-        List<TableDO> tableDOList = tableRepository.list4Home(reqVO);
+        List<TableDO> tableDOList = tableRepository.list4Home(userDO.getAdminUserId(), reqVO);
         if (CollectionUtils.isEmpty(tableDOList)) {
             return new ArrayList<>();
         }
