@@ -24,6 +24,7 @@ public class AdminConfigServiceImpl implements AdminConfigService {
         return null == configDO ? null : configDO.getParamValue();
     }
 
+
     @Override
     public void setString(Long adminUserId, UserConfigType configType, String value) {
         AdminConfigDO configDO = userConfigRepository.getByAdminUserId(adminUserId, configType.name());
