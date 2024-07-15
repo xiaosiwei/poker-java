@@ -10,9 +10,6 @@ import com.nt.utils.HttpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.tron.trident.abi.datatypes.Address;
-import org.tron.trident.abi.datatypes.Function;
-import org.tron.trident.abi.datatypes.generated.Uint256;
 import org.tron.trident.core.ApiWrapper;
 import org.tron.trident.core.contract.Contract;
 import org.tron.trident.core.contract.Trc20Contract;
@@ -25,7 +22,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 
@@ -47,39 +43,46 @@ public class TronRequest {
 
 
     public Long getLastBlock() {
+        ApiWrapper wrapper = this.getWrapper(DEF_ERC_PRIVATE_KEY);
         try {
-            ApiWrapper wrapper = this.getWrapper(DEF_ERC_PRIVATE_KEY);
             Chain.Block block = wrapper.getNowBlock();
-            Long lastBlock = block.getBlockHeader().getRawData().getNumber();
+            long lastBlock = block.getBlockHeader().getRawData().getNumber();
             return lastBlock - 3; //至少等待3个区块
         } catch (Exception e) {
             log.error("trc transfer -> trans exception", e);
+        } finally {
+            wrapper.close();
         }
         return null;
     }
 
     public BigDecimal getTrcBalance(String fromPrivateKey) {
+        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
         try {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
-            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
+
             long balance = wrapper.getAccountBalance(keyPair.toBase58CheckAddress());
             return BigDecimal.valueOf(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
             log.error("trc transfer -> trans exception", e);
+        } finally {
+            wrapper.close();
         }
         return null;
     }
 
     public BigDecimal getTokenBalance(String contractAddr, String fromPrivateKey) {
+        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
         try {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
-            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Contract contract = wrapper.getContract(contractAddr);
             Trc20Contract token = new Trc20Contract(contract, keyPair.toBase58CheckAddress(), wrapper);
             BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
             return new BigDecimal(balance).divide(AppConstant.TEN_POW_6, 4, RoundingMode.HALF_DOWN);
         } catch (Exception e) {
             log.error("trc transfer -> trans exception", e);
+        } finally {
+            wrapper.close();
         }
         return null;
     }
@@ -116,44 +119,50 @@ public class TronRequest {
     }
 
     public Response.TransactionInfo getTransactionInfo(String txHash) {
+        ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
         try {
-            ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
             return wrapper.getTransactionInfoById(txHash);
         } catch (Throwable t) {
             log.error("request tron log exception", t);
             return null;
+        } finally {
+            wrapper.close();
         }
     }
 
     public Response.AccountResourceMessage getAccountResources(String address) {
+        ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
         try {
-            ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
             Response.AccountResourceMessage message = wrapper.getAccountResource(address);
             return message;
         } catch (Throwable t) {
             log.error("get tron trans exception", t);
             return null;
+        } finally {
+            wrapper.close();
         }
     }
 
     public String transTRC(String fromPrivateKey, String toAddr, BigDecimal amount) {
+        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
         try {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
-            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Response.TransactionExtention transactionExtention = wrapper.transfer(keyPair.toBase58CheckAddress(),
                     toAddr, ChainUtils.toTronChainVal(amount).longValue());
             Chain.Transaction signedTxn = wrapper.signTransaction(transactionExtention);
             return wrapper.broadcastTransaction(signedTxn);
         } catch (Exception e) {
             log.error("trc transfer -> trans exception", e);
+        } finally {
+            wrapper.close();
         }
         return null;
     }
 
     public String transToken(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
+        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
         try {
             KeyPair keyPair = new KeyPair(fromPrivateKey);
-            ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
             Contract contract = wrapper.getContract(contractAddr);
             Trc20Contract token = new Trc20Contract(contract, keyPair.toBase58CheckAddress(), wrapper);
             BigInteger balance = token.balanceOf(keyPair.toBase58CheckAddress());
@@ -169,26 +178,11 @@ public class TronRequest {
             }
         } catch (Exception e) {
             log.error("trc transfer -> tran exception", e);
+        } finally {
+            wrapper.close();
         }
         return null;
     }
-
-    private void leaseEnergy(String contractAddr, String fromPrivateKey, String toAddr, BigDecimal amount) {
-        ApiWrapper wrapper = this.getWrapper(fromPrivateKey);
-        KeyPair keyPair = new KeyPair(fromPrivateKey);
-        Function function = new Function(
-                "transfer",
-                List.of(new Address(toAddr),
-                        new Uint256(amount.multiply(AppConstant.TEN_POW_6).toBigInteger())
-                ), List.of()
-        );
-        //获取预估能量
-        Response.EstimateEnergyMessage energyMessage = wrapper.estimateEnergy(keyPair.toBase58CheckAddress(), contractAddr, function);
-        long energyAmount = energyMessage.getEnergyRequired();
-        //租用能量
-        this.leaseEnergy(keyPair.toBase58CheckAddress(), energyAmount + 1000); //多租用1000能量，防止不够用
-    }
-
 
     public static Map<String, String> buildHeader() {
         Map<String, String> header = new HashMap<>();
@@ -199,10 +193,6 @@ public class TronRequest {
 
     private ApiWrapper getWrapper(String privateKey) {
         return ApiWrapper.ofMainnet(privateKey, accessKey);
-    }
-
-    private void leaseEnergy(String recptAddress, long energyAmount) {
-        // TODO: 2024/6/15 待实现
     }
 
 }
