@@ -32,7 +32,7 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
-import com.nt.service.AppUserConfigService;
+import com.nt.service.AdminConfigService;
 import com.nt.service.ChainGatherService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
@@ -82,7 +82,7 @@ public class AgentFacade {
     private ChainGatherWalletRepository chainGatherWalletRepository;
 
     @Resource
-    private AppUserConfigService userConfigService;
+    private AdminConfigService userConfigService;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -389,12 +389,12 @@ public class AgentFacade {
         return true;
     }
 
-    public void setCustomConfig(AppUserDO userLogin, AdminCustomRequestVO requestVO) {
-        userConfigService.setString(userLogin, UserConfigType.CUSTOM_TG_ACCOUNT, requestVO.getTgAccount());
+    public void setCustomConfig(Long adminUserId, AdminCustomRequestVO requestVO) {
+        userConfigService.setString(adminUserId, UserConfigType.CUSTOM_TG_ACCOUNT, requestVO.getTgAccount());
     }
 
-    public AdminCustomResVO getCustomConfig(AppUserDO userLogin) {
-        String result = userConfigService.getString(userLogin.getId(), UserConfigType.CUSTOM_TG_ACCOUNT);
+    public AdminCustomResVO getCustomConfig(Long adminUserId) {
+        String result = userConfigService.getString(adminUserId, UserConfigType.CUSTOM_TG_ACCOUNT);
         AdminCustomResVO resVO = new AdminCustomResVO();
         resVO.setTgAccount(result);
         return resVO;

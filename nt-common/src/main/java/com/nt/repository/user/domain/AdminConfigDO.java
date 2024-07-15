@@ -12,11 +12,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@TableName("nt_app_user_config")
-public class AppUserConfigDO extends BaseDO {
-
-    @ApiModelProperty("用户ID")
-    private Long userId;
+@TableName("nt_admin_config")
+public class AdminConfigDO extends BaseDO {
 
     @ApiModelProperty("配置KEY")
     private String paramKey;

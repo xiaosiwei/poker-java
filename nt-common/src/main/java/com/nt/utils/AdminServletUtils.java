@@ -1,6 +1,7 @@
 // All rights reserved
 package com.nt.utils;
 
+import com.nt.common.enums.UserTypeEnum;
 import com.nt.model.dto.AdminTokenDTO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -32,6 +33,15 @@ public class AdminServletUtils {
 
     public static AdminTokenDTO getUserLogin() {
         return currentUser.get();
+    }
+
+    public static Long getAdminUserId() {
+        AdminTokenDTO tokenDTO = currentUser.get();
+        if (null == tokenDTO) {
+            return null;
+        }
+        return UserTypeEnum.MANAGER_OPERATOR.equalByCode(tokenDTO.getUserType())
+                || UserTypeEnum.AGENT_OPERATOR.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getAdminUserId() : tokenDTO.getId();
     }
 
     public static String getToken() {

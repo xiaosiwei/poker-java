@@ -13,7 +13,7 @@ import com.nt.repository.admin.AppNoticeRepository;
 import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppTelegramService;
-import com.nt.service.AppUserConfigService;
+import com.nt.service.AdminConfigService;
 import com.nt.service.AppUserService;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.PasswordEncryptor;
@@ -47,7 +47,7 @@ public class UserFacade {
     private AppNoticeRepository appNoticeRepository;
 
     @Resource
-    private AppUserConfigService userConfigService;
+    private AdminConfigService userConfigService;
 
     public String login(Long userId, String photoUrl) {
 

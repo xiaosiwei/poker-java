@@ -233,13 +233,13 @@ public class AgentController {
     @ApiOperation(value = "代理客服配置")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public void setCustomConfig(@RequestBody AdminCustomRequestVO requestVO) {
-        agentFacade.setCustomConfig(ServletUtils.getUserLogin(), requestVO);
+        agentFacade.setCustomConfig(AdminServletUtils.getAdminUserId(), requestVO);
     }
 
     @PostMapping("/getCustomConfig")
     @ApiOperation(value = "获取代理客服配置信息")
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public AdminCustomResVO getCustomConfig() {
-        return agentFacade.getCustomConfig(ServletUtils.getUserLogin());
+        return agentFacade.getCustomConfig(AdminServletUtils.getAdminUserId());
     }
 }
