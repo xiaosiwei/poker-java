@@ -66,6 +66,8 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
                         null, null, "Transfer", resultDTO.getMeta().getFingerprint());
             }
         }
+        log.info("Log Sync -> class={}, contract={}, blockNo={}, dataSize={}", this.getClass().getSimpleName(),
+                contractAddr, nextBlock, logList.size());
         List<UsdtTransferEventBO> valuesList = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(logList)) {
             for (TronEventLogDTO tronEventLogDTO : logList) {
