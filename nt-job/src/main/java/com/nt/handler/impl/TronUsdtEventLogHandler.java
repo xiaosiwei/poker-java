@@ -67,9 +67,8 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
             if (StringUtils.isBlank(resultDTO.getMeta().getFingerprint())) {
                 break;
             } else {
-                resultDTO = tronRequest.getLogList(contractAddr, 62915433L,
+                resultDTO = tronRequest.getLogList(contractAddr, nextBlock,
                         null, null, "Transfer", resultDTO.getMeta().getFingerprint());
-
             }
         }
 

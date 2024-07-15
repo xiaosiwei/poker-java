@@ -21,6 +21,8 @@ import org.tron.trident.utils.Convert;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.net.URLEncoder;
+import java.nio.charset.Charset;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -108,7 +110,7 @@ public class TronRequest {
         }
         params.put("limit", 200);
         if (StringUtils.isNotBlank(fingerprint)) {
-            params.put("fingerprint", fingerprint);
+            params.put("fingerprint", URLEncoder.encode(fingerprint, Charset.defaultCharset()));
         }
         params.put("order_by", "block_timestamp,asc");
         long begin = System.currentTimeMillis();
