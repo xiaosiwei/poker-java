@@ -634,7 +634,7 @@ public class AdminCommonFacade {
                         return param.getTableScale().equals(holdemTableBO.getTableScale());
                     }
                     return true;
-                }).skip(request.getPage()  * request.getPageSize())
+                }).skip((request.getPage() - 1)  * request.getPageSize())
                 .limit(request.getPageSize()).collect(Collectors.toList());
         if (CollectionUtils.isEmpty(subTableDOs)) {
             return result;
