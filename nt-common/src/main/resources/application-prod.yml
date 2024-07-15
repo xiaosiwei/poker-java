@@ -46,3 +46,6 @@ cds:
 telegram:
   username: D09_POLYGON_BOT
   token: 7024429983:AAEvfL_dflptEdyzW6ByU3WJlMAOnOn_NXM
+
+currency:
+  url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny

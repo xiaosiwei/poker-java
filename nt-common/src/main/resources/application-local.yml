@@ -48,3 +48,6 @@ chain:
 telegram:
   username: d09_tutu_bot
   token: 6314521850:AAHXdEIbBdY5utWLCB6-Vg1oLuiB10W0Uo8
+
+currency:
+  url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny

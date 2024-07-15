@@ -26,16 +26,6 @@ public class AppConfigServiceImpl implements AppConfigService {
     private AppConfigRepository configRepository;
 
     @Override
-    public PlatformWalletConfigBO getPlatformConfig(ChainPlatWalletEnum walletEnum) {
-        AppConfigDO configDO = configRepository.getByParamKey(walletEnum.name());
-        if (Objects.isNull(configDO) || StringUtils.isBlank(configDO.getParamValue())) {
-            throw new RuntimeException("未获取到[" + walletEnum.getMessage() + "]钱包配置，请确认是否配置USDT合约相关参数!!!");
-        }
-        String res = NtWalletUtils.decrypt(configDO.getParamValue());
-        return JSON.parseObject(res, PlatformWalletConfigBO.class);
-    }
-
-    @Override
     public String getString(AppConfigType configType) {
         AppConfigDO configDO = configRepository.getByParamKey(configType.name());
         return null == configDO ? null : configDO.getParamValue();
@@ -60,12 +50,6 @@ public class AppConfigServiceImpl implements AppConfigService {
             configDO.setParamValue(value == null ? null : value.toPlainString());
             configRepository.updateById(configDO);
         }
-    }
-
-    @Override
-    public <T> T getObject(AppConfigType configType, Class<T> clazz) {
-        AppConfigDO configDO = configRepository.getByParamKey(configType.name());
-        return null == configDO || StringUtils.isBlank(configDO.getParamValue()) ? null : JSON.parseObject(configDO.getParamValue(), clazz);
     }
 
 }
