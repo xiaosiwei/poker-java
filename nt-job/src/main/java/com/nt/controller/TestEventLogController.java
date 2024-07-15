@@ -1,21 +1,10 @@
 package com.nt.controller;
 
-import com.nt.common.enums.ProtocolTypeEnum;
-import com.nt.components.TronRequest;
-import com.nt.job.CryptoJob;
-import com.nt.job.GatherOrderJob;
-import com.nt.service.ChainGatherService;
 import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.tron.trident.core.key.KeyPair;
-import org.tron.trident.proto.Response;
-
-import javax.annotation.Resource;
-import java.math.BigDecimal;
 
 /**
  * @Author tutu
@@ -26,8 +15,8 @@ import java.math.BigDecimal;
 @RequestMapping("/api/testEvent")
 @Api(value = "测试Event接口", tags = "testEvent")
 public class TestEventLogController {
-    @Resource
-    private CryptoJob cryptoJob;
+//    @Resource
+//    private CryptoJob cryptoJob;
 
 //    @Resource
 //    private ErcUsdtEventLogHandler ercUsdtEventLogHandler;
@@ -131,9 +120,9 @@ public class TestEventLogController {
 //        System.out.println(keyPair.toPrivateKey());
 //    }
 
-    @GetMapping("/cryptoJob")
-    public void cryptoJob() {
-        cryptoJob.doJob();
-    }
+//    @GetMapping("/cryptoJob")
+//    public void cryptoJob() {
+//        cryptoJob.doJob();
+//    }
 
 }

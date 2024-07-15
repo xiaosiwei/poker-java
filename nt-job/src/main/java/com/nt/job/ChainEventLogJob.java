@@ -30,10 +30,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class ChainEventLogJob implements InitializingBean {
 
-    private Map<ChainEventType, AbstractEventLogHandler> handlerMap = new HashMap<>();
+    private final Map<ChainEventType, AbstractEventLogHandler<?>> handlerMap = new HashMap<>();
 
     @Autowired
-    private List<AbstractEventLogHandler> handlerList;
+    private List<AbstractEventLogHandler<?>> handlerList;
 
     @Autowired
     private ChainEventLogRepository chainEventLogRepository;

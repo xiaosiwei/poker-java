@@ -76,12 +76,12 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
                 eventLog.getTransactionHash(), ChainEventType.ERC_USDT_TRANS);
     }
 
-    public static void main(String[] args) {
-        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
-        System.out.println(keyPair.toPublicKey());
-        System.out.println(keyPair.toHexAddress());
-        System.out.println(keyPair.toBase58CheckAddress());
-    }
+//    public static void main(String[] args) {
+//        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
+//        System.out.println(keyPair.toPublicKey());
+//        System.out.println(keyPair.toHexAddress());
+//        System.out.println(keyPair.toBase58CheckAddress());
+//    }
 
     @Override
     protected boolean consume(ChainEventLogDO values) {
