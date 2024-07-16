@@ -18,6 +18,7 @@ public class TableUtils {
         result.setBigBlindAmount(ruleBO.getBigBlindAmount());
         result.setSmallBlindAmount(ruleBO.getSmallBlindAmount());
         result.setAnte(ruleBO.getAnte());
+        result.setGunAmount(ruleBO.getGunAmount());
         result.setMinRaiseAmount(ruleBO.getMinRaiseAmount());
         result.setMaxRaiseAmount(ruleBO.getMaxRaiseAmount());
         return result;
