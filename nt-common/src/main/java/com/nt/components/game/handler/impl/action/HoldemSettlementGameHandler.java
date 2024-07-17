@@ -188,7 +188,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     }
 
     private HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
-        log.info("Game Close -> game result, relationList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+        log.info("Game Close -> game result, playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
         //只处理金额大于0的数据
         if (playerResList.isEmpty()) { //已经处理完成
             return null;
@@ -214,7 +214,9 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         // 没有参与比拼，则继续合并到下面的奖池
         while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
             log.info("settlement -> this pool has no user, merge to next pool,  playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
-            this.calculateRewardPool(poolBO, playerResList);
+            if (null == this.calculateRewardPool(poolBO, playerResList)) {
+                break;
+            }
         }
         return poolBO;
     }
