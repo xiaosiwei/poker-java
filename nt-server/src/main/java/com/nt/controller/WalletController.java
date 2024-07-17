@@ -64,6 +64,13 @@ public class WalletController {
         walletFacade.exchangeUsdt(ServletUtils.getUserLogin().getId(), reqVO);
     }
 
+    @PostMapping("/coin/to/usdt/preview")
+    @ApiOperation(value = "兑换预览(金币兑换USDT)")
+    @AuthRequired
+    public BigDecimal exchangeUsdtPreview(@RequestBody ExChargeReqVO reqVO) {
+        return walletFacade.exchangeUsdtPreview(ServletUtils.getUserLogin().getId(), reqVO);
+    }
+
     @PostMapping("/usdt/to/coin")
     @ApiOperation(value = "兑换(USDT兑换金币)")
     @AuthRequired

@@ -170,18 +170,38 @@ public class WalletFacade {
         return resVOList;
     }
 
+    /**
+     * 固定 0.5%手续费
+     * @param userId
+     * @param reqVO
+     */
     @Transactional(rollbackFor = Throwable.class)
     public void exchangeUsdt(Long userId, ExChargeReqVO reqVO) {
-        AssertUtils.isTrue(reqVO.getAmount().compareTo(BigDecimal.ZERO) > 0, IResponseStatusMsg.APIEnum.WALLET_OP_FAIL);
+        AssertUtils.isTrue(reqVO.getAmount().compareTo(BigDecimal.valueOf(20)) >= 0,
+                IResponseStatusMsg.APIEnum.WALLET_OP_FAIL, "Amount must >= 20.");
         if (appUserWalletService.op(userId, WalletTypeEnum.COIN,
                 WalletBizTypeEnum.COIN_2_USDT_4_C, Strings.EMPTY, reqVO.getAmount())) {
-            BigDecimal usdtAmount = reqVO.getAmount().divide(this.getHL(), 4, RoundingMode.DOWN);
+            BigDecimal usdtAmount = exchangeUsdtPreview(userId, reqVO);
             if (appUserWalletService.op(userId, WalletTypeEnum.USDT,
                     WalletBizTypeEnum.COIN_2_USDT_4_U, Strings.EMPTY, usdtAmount)) {
                 return;
             }
         }
         throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_OP_FAIL);
+    }
+
+    /**
+     * 因为有固定手续费，所以给一个预览接口
+     * @param userId
+     * @param reqVO
+     * @return
+     */
+    public BigDecimal exchangeUsdtPreview(Long userId, ExChargeReqVO reqVO) {
+        BigDecimal balance = appUserWalletService.balance(userId, WalletTypeEnum.COIN);
+        AssertUtils.isTrue(reqVO.getAmount().compareTo(balance) <= 0, IResponseStatusMsg.APIEnum.PARAM_ERROR, "Not enough balance@");
+
+        BigDecimal usdtAmount = reqVO.getAmount().divide(this.getHL(), 4, RoundingMode.DOWN).multiply(BigDecimal.valueOf(0.995));
+        return usdtAmount;
     }
 
     @Transactional(rollbackFor = Throwable.class)
