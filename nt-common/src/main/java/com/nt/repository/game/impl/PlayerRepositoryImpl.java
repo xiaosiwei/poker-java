@@ -15,6 +15,8 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Repository
 @Slf4j
@@ -46,16 +48,6 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
             this.save(playerDO);
         }
         return playerDO;
-    }
-
-    @Override
-    public boolean addChipAmount(Long playerId, BigDecimal amount) {
-        return baseMapper.addChipAmount(playerId, amount) > 0;
-    }
-
-    @Override
-    public boolean subChipAmount(Long playerId, BigDecimal amount) {
-        return baseMapper.subChipAmount(playerId, amount) > 0;
     }
 
     @Override
@@ -108,11 +100,13 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
     }
 
     @Override
-    public List<PlayerDO> listMarkLeaveByTableId(Long tableId) {
-        LambdaQueryWrapper<PlayerDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PlayerDO::getTableId, tableId);
-        wrapper.eq(PlayerDO::getMarkStatus, PlayerMarkStatus.LEAVE.getCode());
-        return list(wrapper);
+    public Map<Long, List<PlayerDO>> mapByTableIdsAndStatus(List<Long> tableIds, List<Integer> status) {
+        LambdaQueryWrapper<PlayerDO> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(PlayerDO::getTableId, tableIds)
+                .in(PlayerDO::getStatus, status);
+        List<PlayerDO> players = list(queryWrapper);
+
+        return players.stream().collect(Collectors.groupingBy(PlayerDO::getTableId));
     }
 
 }

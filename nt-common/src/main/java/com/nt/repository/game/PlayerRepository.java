@@ -1,22 +1,17 @@
 package com.nt.repository.game;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.nt.common.enums.game.PlayerStatus;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.user.domain.AppUserDO;
 
-import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public interface PlayerRepository extends IService<PlayerDO> {
 
     PlayerDO getByUserId(Long userId);
 
     PlayerDO getOrCreate(AppUserDO userDO);
-
-    boolean addChipAmount(Long playerId, BigDecimal amount);
-
-    boolean subChipAmount(Long playerId, BigDecimal amount);
 
     List<PlayerDO> listOnTableByTableId(Long tableId);
 
@@ -31,6 +26,5 @@ public interface PlayerRepository extends IService<PlayerDO> {
 
     void updateStatus(List<Long> ids, Integer status);
 
-    List<PlayerDO> listMarkLeaveByTableId(Long tableId);
-
+    Map<Long, List<PlayerDO>> mapByTableIdsAndStatus(List<Long> tableIds, List<Integer> status);
 }

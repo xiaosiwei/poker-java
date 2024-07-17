@@ -1,5 +1,7 @@
 package com.nt.facade;
 
+import com.google.common.collect.Lists;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.game.TableListReqVO;
@@ -7,8 +9,10 @@ import com.nt.model.res.GameInfoVO;
 import com.nt.model.res.Holdem.HoldemTableListResVO;
 import com.nt.model.res.HomeResVO;
 import com.nt.repository.admin.AppNoticeRepository;
+import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.TableRuleRepository;
+import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.user.domain.AppUserDO;
@@ -38,15 +42,14 @@ public class HomeFacade {
 
     @Resource
     private AppNoticeRepository appNoticeRepository;
-
     @Resource
     private TableRepository tableRepository;
-
     @Resource
     private TableRuleRepository tableRuleRepository;
-
     @Resource
     private AppUserService userService;
+    @Resource
+    private PlayerRepository playerRepository;
 
 
     public HomeResVO basic() {
@@ -94,6 +97,10 @@ public class HomeFacade {
         //根据权重倒序排列
         ruleDOList.sort(Comparator.comparing(TableRuleDO::getWeight).reversed());
 
+        // 获得桌子人数
+        Map<Long, List<PlayerDO>> tablePlayerNumMap = playerRepository.mapByTableIdsAndStatus(
+                Lists.transform(tableDOList, TableDO::getId), PlayerStatus.statusCodeOnTable());
+
         List<HoldemTableListResVO> resList = new ArrayList<>();
         Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
         for (TableDO tableDO : tableDOList) {
@@ -104,11 +111,22 @@ public class HomeFacade {
             HoldemTableListResVO resVO = new HoldemTableListResVO();
             BeanUtils.copyProperties(tableDO, resVO);
             resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDO));
+
+            // 头像，人数 (如果没有owner，就按第一个)
             AppUserDO owner = userMap.get(tableDO.getOwnerUserId());
+            List<PlayerDO> playerDOS = tablePlayerNumMap.getOrDefault(tableDO.getId(), Lists.newArrayList());
             if (null != owner) {
                 resVO.setOwnerAvatar(owner.getAvatar());
                 resVO.setOwnerName(owner.getName());
+            } else {
+                if (CollectionUtils.isNotEmpty(playerDOS)) {
+                    PlayerDO playerDO = playerDOS.get(0);
+                    resVO.setOwnerAvatar(playerDO.getAvatar());
+                    resVO.setOwnerName(playerDO.getName());
+                }
             }
+            resVO.setCurPlayerNum(playerDOS.size());
+
             resList.add(resVO);
         }
 
