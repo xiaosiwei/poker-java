@@ -60,7 +60,7 @@ public enum HoldemPlayerAction {
     /**
      * 自定义投注金额
      */
-    public Boolean isSelfDefAmtAct(){
+    public Boolean isRaise(){
         return HoldemPlayerAction.RAISE.equals(this);
     }
 }

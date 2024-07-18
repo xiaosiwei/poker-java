@@ -84,12 +84,8 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
             statDO.setAdminUserId(adminUserId);
             statDO.setPlayerId(playerId);
             statDO.setTableId(tableId);
-            statDO.setStatDay(now);
             statDO.setUserId(userId);
             statDO.setWalletType(walletType);
-            statDO.setPlayerId(playerId);
-            statDO.setPlayerId(playerId);
-            statDO.setPlayerId(playerId);
             statDO.setTotalGameNum(0);
             statDO.setWinGameNum(0);
             statDO.setAllInNum(0);
@@ -98,6 +94,7 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
             statDO.setBuyOutAmount(BigDecimal.ZERO);
             statDO.setSmallBlandTimes(0);
             statDO.setBigBlandTimes(0);
+            statDO.setStatDay(now);
             this.save(statDO);
         }
         return statDO;

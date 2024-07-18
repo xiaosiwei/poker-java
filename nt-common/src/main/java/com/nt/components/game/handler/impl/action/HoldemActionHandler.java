@@ -25,7 +25,6 @@ import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
-import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
@@ -35,7 +34,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.web3j.utils.Async;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -72,70 +70,33 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
-        //前注是所有人都需要下的
+        BigDecimal realAmt = this.calAmount(handlerBO);
+
+        if (realAmt.compareTo(handlerBO.getPlayerDO().getChipAmount()) > 0) {
+            log.warn("op fail, balance not enough，gameId={}, playerId={}, act={}",
+                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ERROR_BET_AMOUNT);
+        }
+
+        if (null != handlerBO.getRunningData().getAmount() && handlerBO.getRunningData().getPlayerAction().isRaise()) {
+            this.checkRaise(handlerBO);
+            // TODO: 18/7/2024 虽然放的地方不合理，但是最好理解 更新当前加注金额
+            handlerBO.getGameBO().setCurrentRaise(handlerBO.getRunningData().getAmount());
+        }
+        // TODO: 18/7/2024 虽然放的地方不合理，但是最好理解  纠正用户实际下注金额(必须放在raise校验逻辑之后)
+        handlerBO.getRunningData().setAmount(realAmt);
+        //前注不进行状态校验，直接完成
         if (handlerBO.getRunningData().getPlayerAction().isPreAct()) {
             return true;
         }
+        //基础数据合法性校验
+        this.baseGameDataCheck(handlerBO);
 
-        List<Integer> acts = handlerBO.getGameBO().getCurActs();
-        if (CollectionUtils.isNotEmpty(acts) && !acts.contains(handlerBO.getRunningData().getPlayerAction().getCode())) {
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-        }
-
-        if (!GameStatus.RUNNING.equalByCode(handlerBO.getGameDO().getStatus())) {
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.GAME_NOT_RUNNING);
-        }
-
-        if (!TableStatus.RUNNING.equalByCode(handlerBO.getTableDO().getStatus())) {
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_RUNNING);
-        }
-
-        if (!handlerBO.getPlayerDO().getTableId().equals(handlerBO.getTableDO().getId())) {
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.FUCK_MSG);
-        }
-
-        if (!handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getPlayerDO().getSeatNo())) {
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.NOT_YOUR_ROUND);
-        }
-
-        if (null != handlerBO.getRunningData().getAmount() && handlerBO.getRunningData().getPlayerAction().isSelfDefAmtAct()) {
-            if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getPlayerDO().getChipAmount()) > 0) {
-                log.warn("op fail, balance not enough，gameId={}, playerId={}, act={}",
-                        handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ERROR_BET_AMOUNT);
-            }
-
-            BigDecimal minBetAmount = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
-            if (handlerBO.getRunningData().getAmount().compareTo(minBetAmount) < 0) {
-                log.warn("op fail, op amount is to low，gameId={}, playerId={}, act={}",
-                        handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-            }
-
-            if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2))) < 0) {
-                log.warn("op fail, op amount is to less then double of min raise，gameId={}, playerId={}, act={}",
-                        handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-            }
-
-            if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMinRaiseAmount()) < 0) {
-                log.warn("op fail, op amount is to less then min raise limit，gameId={}, playerId={}, act={}",
-                        handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-            }
-
-            if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) > 0) {
-                log.warn("op fail, op amount is to gather then max raise limit，gameId={}, playerId={}, act={}",
-                        handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-            }
-        }
         return true;
     }
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
-
         switch (handlerBO.getRunningData().getPlayerAction()) {
             case FOLD:
                 this.fold(handlerBO);
@@ -149,31 +110,12 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             case ALL_IN:
                 this.bet(handlerBO);
         }
-
         HoldemPlayerAction curAction = handlerBO.getRunningData().getPlayerAction();
-        //当前动作消息
         if (null != curAction && !curAction.isPreAct()) {
-            handlerBO.getRunningData().getWssVO().setGameAct(this.buildHoldemWssGameActionMsgVO(handlerBO));
-        }
-
-        List<GamePlayerRelationDO> activePlayers = handlerBO.getRelationList().stream().filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
-                .collect(Collectors.toList());
-        //下一个用户座位号计算
-        Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(GamePlayerRelationDO::getSeatNo).collect(Collectors.toList()),
-                handlerBO.getGameBO().getCurSeatNo());
-        log.info("to next stage, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
-        //更新下一个位置
-        handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
-        //下个动作消息
-        if (nextSeatNo != -1 && null != curAction && !curAction.isPreAct()) {
-            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
-            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
-            nextActionVO.setExpireMills(expireMills);
-            handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-            handlerBO.getGameBO().setCurActExpireMills(expireMills);
-            if (!HoldemPlayerAction.BET_BIG_BLIND.equals(curAction)) {
-                handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
-            }
+            //前注逻辑，无需找下一个行动者。
+            this.handlePreAct(handlerBO, curAction);
+        } else {
+            this.handlerNormalAct(handlerBO);
         }
         //删除超时缓存
         actionExpireCache.remove(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId());
@@ -261,16 +203,14 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     protected void bet(HoldemActionHandlerBO handlerBO) {
-
         BigDecimal amount = this.calAmount(handlerBO);
+        if (handlerBO.getRunningData().getPlayerAction().isRaise()) {
+            handlerBO.getGameBO().setCurrentRaise(handlerBO.getRunningData().getAmount());
+        }
         handlerBO.getRunningData().setAmount(amount);
 
         if (HoldemPlayerAction.ALL_IN.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
-        }
-
-        if (HoldemPlayerAction.RAISE.equals(handlerBO.getRunningData().getPlayerAction())) {
-            handlerBO.getGameBO().setCurrentRaise(amount);
         }
         handlerBO.getPlayerBO().setCurrentBet(handlerBO.getPlayerBO().getCurrentBet().add(amount));
         handlerBO.getPlayerDO().setChipAmount(handlerBO.getPlayerDO().getChipAmount().subtract(amount));
@@ -302,9 +242,15 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             case CALL:
                 amount = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
                 break;
+            case RAISE:
+                BigDecimal baseAmt = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
+                amount = baseAmt.add(amount);
+                break;
             case ALL_IN:
                 amount = handlerBO.getPlayerDO().getChipAmount();
                 break;
+            default:
+                amount = BigDecimal.ZERO;
         }
         return amount;
     }
@@ -333,18 +279,23 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         HoldemGamePlayerBO playerBO = JSON.parseObject(nextPlayerRelation.getBizValue(), HoldemGamePlayerBO.class);
         BigDecimal needBet = handlerBO.getGameBO().getCurrentBetAmount().subtract(playerBO.getCurrentBet());
 
+        BigDecimal needRaise = handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2)); //用户加注必须是前一用户加注金额的两倍
+
         List<Integer> acts = new ArrayList<>();
         acts.add(HoldemPlayerAction.FOLD.getCode());
         if (needBet.compareTo(BigDecimal.ZERO) <= 0) { //玩家当前注额足够
             acts.add(HoldemPlayerAction.CHECK.getCode());
-            acts.add(HoldemPlayerAction.RAISE.getCode());
+            if (needRaise.compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) <= 0) {
+                acts.add(HoldemPlayerAction.RAISE.getCode());
+            }
         } else {
-            BigDecimal needRaise = handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2)); //用户加注必须是前一用户加注金额的两倍
-            if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(needRaise) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
+            if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(needRaise.add(needBet)) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
             } else {
                 acts.add(HoldemPlayerAction.CALL.getCode());
-                acts.add(HoldemPlayerAction.RAISE.getCode());
+                if (needRaise.compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) <= 0) {
+                    acts.add(HoldemPlayerAction.RAISE.getCode());
+                }
             }
         }
         nextActionVO.setActs(acts);
@@ -418,6 +369,85 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 dividendFacade.dividend(dividend.getWalletType(), dividend.getUserId(),
                         dividend.getAmount(), dividend.getDividendRate());
             }
+        }
+    }
+
+    private void handlePreAct(HoldemActionHandlerBO handlerBO, HoldemPlayerAction curAction) {
+        boolean buildNextAction;
+        if (null != handlerBO.getTableRuleBO().getGunAmount() && BigDecimal.ZERO.compareTo(handlerBO.getTableRuleBO().getGunAmount()) < 0) {
+            buildNextAction = HoldemPlayerAction.GUN.equals(curAction);
+        } else {
+            buildNextAction = HoldemPlayerAction.BET_BIG_BLIND.equals(curAction);
+        }
+
+        if (buildNextAction) {
+            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
+            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
+            handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
+            handlerBO.getGameBO().setCurActExpireMills(expireMills);
+        }
+
+    }
+
+    private void handlerNormalAct(HoldemActionHandlerBO handlerBO) {
+        handlerBO.getRunningData().getWssVO().setGameAct(this.buildHoldemWssGameActionMsgVO(handlerBO));
+        List<GamePlayerRelationDO> activePlayers = handlerBO.getRelationList().stream().filter(relationDO -> !BizPlayerStatus.isFinalByCode(relationDO.getBizPlayerStatus()))
+                .collect(Collectors.toList());
+        Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(GamePlayerRelationDO::getSeatNo).collect(Collectors.toList()),
+                handlerBO.getGameBO().getCurSeatNo());
+        log.info("to next stage, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
+        handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
+
+        HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
+        if (nextSeatNo != -1) {
+            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
+            nextActionVO.setExpireMills(expireMills);
+            handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
+            handlerBO.getGameBO().setCurActExpireMills(expireMills);
+            handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
+        }
+    }
+
+    private void baseGameDataCheck(HoldemActionHandlerBO handlerBO) {
+        List<Integer> acts = handlerBO.getGameBO().getCurActs();
+        if (CollectionUtils.isNotEmpty(acts) && !acts.contains(handlerBO.getRunningData().getPlayerAction().getCode())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
+        }
+
+        if (!GameStatus.RUNNING.equalByCode(handlerBO.getGameDO().getStatus())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.GAME_NOT_RUNNING);
+        }
+
+        if (!TableStatus.RUNNING.equalByCode(handlerBO.getTableDO().getStatus())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_RUNNING);
+        }
+
+        if (!handlerBO.getPlayerDO().getTableId().equals(handlerBO.getTableDO().getId())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.FUCK_MSG);
+        }
+
+        if (!handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getPlayerDO().getSeatNo())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.NOT_YOUR_ROUND);
+        }
+    }
+
+    private void checkRaise(HoldemActionHandlerBO handlerBO) {
+        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2))) < 0) {
+            log.warn("op fail, op amount is to less then double of min raise，gameId={}, playerId={}, act={}",
+                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
+        }
+
+        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMinRaiseAmount()) < 0) {
+            log.warn("op fail, op amount is to less then min raise limit，gameId={}, playerId={}, act={}",
+                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
+        }
+
+        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) > 0) {
+            log.warn("op fail, op amount is to gather then max raise limit，gameId={}, playerId={}, act={}",
+                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
         }
     }
 }
