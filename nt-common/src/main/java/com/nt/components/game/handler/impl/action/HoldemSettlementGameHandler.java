@@ -163,7 +163,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
             HoldemGameRewardPoolBO poolBO = new HoldemGameRewardPoolBO();
             poolBO.setPoolNo(++poolNo);
             HoldemGameRewardPoolBO rewardPoolBO = this.calculateRewardPool(poolBO, playerResList);
-            if (null == rewardPoolBO) {
+            if (null == rewardPoolBO || BigDecimal.ZERO.compareTo(rewardPoolBO.getAmount()) >= 0) {
                 break;
             }
             resList.add(rewardPoolBO);

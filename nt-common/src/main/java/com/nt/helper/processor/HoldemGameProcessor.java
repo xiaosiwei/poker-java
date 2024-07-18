@@ -73,7 +73,7 @@ public class HoldemGameProcessor implements IGameProcessor {
     @Override
     public void startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
         HoldemGameResVO lastGame = getLastGameResVO(tableDO.getId());// 上一场游戏信息
-        HoldemGameBO gameBO = initGameBO(lastGame, playerList);
+        HoldemGameBO gameBO = initGameBO(lastGame, playerList, tableRuleResVO);
         //更新桌子状态
         TableDO update = new TableDO();
         update.setId(tableDO.getId());
@@ -153,7 +153,7 @@ public class HoldemGameProcessor implements IGameProcessor {
     /**
      * 初始化庄家、小盲、大盲、枪口位置
      */
-    private HoldemGameBO initGameBO(HoldemGameResVO lastGame, List<PlayerDO> tablePlayers) {
+    private HoldemGameBO initGameBO(HoldemGameResVO lastGame, List<PlayerDO> tablePlayers, HoldemTableRuleResVO tableRuleResVO) {
         HoldemGameBO gameBO = new HoldemGameBO();
         gameBO.setDeck(initializeDeck());
         gameBO.setOriginDeck(gameBO.getDeck());
@@ -171,8 +171,15 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setSmallBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getDealerPosition()));
         gameBO.setBigBlindPosition(nextAvailableSeatNo(existSeatNos, gameBO.getSmallBlindPosition()));
         gameBO.setGunPosition(nextAvailableSeatNo(existSeatNos, gameBO.getBigBlindPosition()));
-        gameBO.setCurSeatNo(gameBO.getGunPosition());
-        gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位置
+
+        //有枪口必下则枪口下一位为首位,否则下一行动位为枪口位
+        if (null != tableRuleResVO.getGunAmount() && BigDecimal.ZERO.compareTo(tableRuleResVO.getGunAmount()) >= 0) {
+            gameBO.setCurSeatNo(nextAvailableSeatNo(existSeatNos, gameBO.getGunPosition()));
+            gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为枪口位
+        } else {
+            gameBO.setCurSeatNo(gameBO.getGunPosition());
+            gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位
+        }
         return gameBO;
     }
 

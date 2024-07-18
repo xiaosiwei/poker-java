@@ -165,16 +165,14 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //更新下一个位置
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
         //下个动作消息
-        if (nextSeatNo != -1) {
-            if (null != curAction && (!curAction.isPreAct() || HoldemPlayerAction.BET_BIG_BLIND.equals(curAction))) {
-                HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
-                long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
-                nextActionVO.setExpireMills(expireMills);
-                handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-                handlerBO.getGameBO().setCurActExpireMills(expireMills);
-                if (!HoldemPlayerAction.BET_BIG_BLIND.equals(curAction)) {
-                    handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
-                }
+        if (nextSeatNo != -1 && null != curAction && !curAction.isPreAct()) {
+            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
+            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
+            nextActionVO.setExpireMills(expireMills);
+            handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
+            handlerBO.getGameBO().setCurActExpireMills(expireMills);
+            if (!HoldemPlayerAction.BET_BIG_BLIND.equals(curAction)) {
+                handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
             }
         }
         //删除超时缓存
