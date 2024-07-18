@@ -39,7 +39,7 @@ public enum HoldemPlayerAction {
     }
 
     public static List<HoldemPlayerAction> realBetList() {
-        return Arrays.asList(ANTE, BET, BET_SMALL_BLIND, BET_BIG_BLIND, CALL, RAISE, ALL_IN);
+        return Arrays.asList(ANTE, BET, BET_SMALL_BLIND, BET_BIG_BLIND, CALL, RAISE, ALL_IN, GUN);
     }
 
     /**

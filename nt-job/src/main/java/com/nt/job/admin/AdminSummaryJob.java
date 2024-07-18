@@ -45,6 +45,8 @@ public class AdminSummaryJob {
     private AdminUserRepository adminUserRepository;
     @Resource
     private SummaryFacade summaryFacade;
+    @Resource
+    private AdminSummaryRepository adminSummaryRepository;
 
     /**
      * 每天0点执行昨日数据汇总任务
@@ -64,7 +66,10 @@ public class AdminSummaryJob {
         LocalDateTime endOfYesterday = now.minusDays(1).with(LocalTime.MAX);
 
         for (AdminUserDO adminUserDO : adminUserDOS) {
-            summaryFacade.summary(adminUserDO.getId(), null, startOfYesterday, endOfYesterday);
+            if (UserTypeEnum.AGENT.equalByCode(adminUserDO.getUserType()) && adminUserDO.getStatus().equals(1)) {
+                AdminSummaryDO summaryDO = summaryFacade.summary(adminUserDO.getId(), null, startOfYesterday, endOfYesterday);
+                adminSummaryRepository.save(summaryDO);
+            }
         }
     }
 }

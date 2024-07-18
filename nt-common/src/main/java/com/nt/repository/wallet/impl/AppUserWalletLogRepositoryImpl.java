@@ -104,24 +104,13 @@ public class AppUserWalletLogRepositoryImpl extends ServiceImpl<AppUserWalletLog
     public BigDecimal sumLogAmount(Long adminUserId, WalletBizTypeEnum bizType, Long userId,
                                    LocalDateTime start, LocalDateTime end) {
         QueryWrapper<AppUserWalletLogDO> wrapper = new QueryWrapper<>();
-        wrapper.select("sum(amount) as s ");
+        wrapper.select("sum(op_amount) as s ");
         LambdaQueryWrapper<AppUserWalletLogDO> lambdaQueryWrapper = wrapper.lambda();
         lambdaQueryWrapper.eq(AppUserWalletLogDO::getAdminUserId, adminUserId);
-        if (Objects.nonNull(bizType)) {
-            lambdaQueryWrapper.eq(AppUserWalletLogDO::getBizType, bizType.getCode());
-        }
-        if (Objects.nonNull(userId)) {
-            lambdaQueryWrapper.eq(AppUserWalletLogDO::getUserId, userId);
-        }
-
-        if (Objects.nonNull(start)) {
-            lambdaQueryWrapper.ge(AppUserWalletLogDO::getCreateTime, start);
-        }
-
-        if (Objects.nonNull(end)) {
-            lambdaQueryWrapper.lt(AppUserWalletLogDO::getCreateTime, end);
-        }
-
+        lambdaQueryWrapper.eq(Objects.nonNull(bizType), AppUserWalletLogDO::getBizType, bizType.getCode());
+        lambdaQueryWrapper.eq(Objects.nonNull(userId), AppUserWalletLogDO::getUserId, userId);
+        lambdaQueryWrapper.ge(Objects.nonNull(start), AppUserWalletLogDO::getCreateTime, start);
+        lambdaQueryWrapper.lt(Objects.nonNull(end), AppUserWalletLogDO::getCreateTime, end);
         Map<String, Object> map = getMap(lambdaQueryWrapper);
 
         if (MapUtils.isEmpty(map)) {

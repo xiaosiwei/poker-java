@@ -1,10 +1,14 @@
 package com.nt.controller;
 
+import com.nt.job.admin.AdminSummaryJob;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import javax.annotation.Resource;
 
 /**
  * @Author tutu
@@ -17,7 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class TestEventLogController {
 //    @Resource
 //    private CryptoJob cryptoJob;
-
+    @Resource
+    private AdminSummaryJob adminSummaryJob;
 //    @Resource
 //    private ErcUsdtEventLogHandler ercUsdtEventLogHandler;
 //
@@ -42,6 +47,12 @@ public class TestEventLogController {
 //    public void testtrcLog() throws IOException {
 //        tronUsdtEventLogHandler.syncLogFromChain();
 //    }
+
+    @GetMapping("/summaryJob")
+    @ApiOperation(value = "测试代理汇总")
+    public void summaryJob() {
+        adminSummaryJob.doJob();
+    }
 //
 //    @GetMapping("/consumeEvent")
 //    @ApiOperation(value = "测试消费事件")

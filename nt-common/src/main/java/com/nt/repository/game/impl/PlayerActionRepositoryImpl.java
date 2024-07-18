@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.TableAction;
 import com.nt.model.bo.PlayerActionBO;
 import com.nt.repository.admin.domain.AppNoticeDO;
 import com.nt.repository.game.PlayerActionRepository;
@@ -36,51 +37,15 @@ public class PlayerActionRepositoryImpl extends ServiceImpl<PlayerActionMapper, 
     }
 
     @Override
-    public List<PlayerActionDO> listByStatusListAndRoomType(List<Integer> statusList, Integer roomType) {
+    public IPage<PlayerActionDO> pageByTimeAndTableAction(Long adminUserId, Long userId, WalletTypeEnum walletType,
+                                                          LocalDateTime start, LocalDateTime end, TableAction tableAction, Integer page, Integer pageSize) {
         LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(PlayerActionDO::getStatus, statusList);
-        wrapper.eq(PlayerActionDO::getRoomType, roomType);
-        return list(wrapper);
-    }
-
-    @Override
-    public <T> List<PlayerActionBO<T>> listBOByGameId(Long gameId, Class<T> clazz) {
-
-        List<PlayerActionDO> doList = this.listByGameId(gameId);
-
-        if (CollectionUtils.isEmpty(doList)) {
-            return new ArrayList<>();
-        }
-
-        List<PlayerActionBO<T>> boList = new ArrayList<>();
-
-        for (PlayerActionDO actionDO : doList) {
-            PlayerActionBO<T> actionBO = new PlayerActionBO<>();
-            //数据复制
-            BeanUtils.copyProperties(actionDO, actionBO);
-            actionBO.setActionBO(StringUtils.isBlank(actionDO.getBizValue()) ? null : JSON.parseObject(actionDO.getBizValue(), clazz));
-            boList.add(actionBO);
-        }
-        return boList;
-    }
-
-    @Override
-    public IPage<PlayerActionDO> pageByTime(Long adminUserId, Long userId, WalletTypeEnum walletType,
-                                            LocalDateTime start, LocalDateTime end, Integer page, Integer pageSize) {
-        LambdaQueryWrapper<PlayerActionDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PlayerActionDO::getAdminUserId, adminUserId);
-        if (Objects.nonNull(userId)) {
-            wrapper.eq(PlayerActionDO::getUserId, userId);
-        }
-        if (Objects.nonNull(walletType)) {
-            wrapper.eq(PlayerActionDO::getWalletType, walletType.getCode());
-        }
-        if (Objects.nonNull(start)) {
-            wrapper.ge(PlayerActionDO::getCreateTime, start);
-        }
-        if(Objects.nonNull(end)) {
-            wrapper.lt(PlayerActionDO::getCreateTime, end);
-        }
+        wrapper.eq(Objects.nonNull(adminUserId), PlayerActionDO::getAdminUserId, adminUserId);
+        wrapper.eq(Objects.nonNull(tableAction), PlayerActionDO::getTableAction, tableAction.getCode());
+        wrapper.eq(Objects.nonNull(userId), PlayerActionDO::getUserId, userId);
+        wrapper.eq(Objects.nonNull(walletType), PlayerActionDO::getWalletType, walletType.getCode());
+        wrapper.ge(Objects.nonNull(start), PlayerActionDO::getCreateTime, start);
+        wrapper.lt(Objects.nonNull(end), PlayerActionDO::getCreateTime, end);
 
         IPage<PlayerActionDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);

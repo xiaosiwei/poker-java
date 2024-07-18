@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.TableAction;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
@@ -15,7 +16,6 @@ import com.nt.repository.admin.domain.AdminSummaryDO;
 import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
-import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.user.AppUserDividendDayRepository;
 import com.nt.repository.user.AppUserRepository;
@@ -62,7 +62,7 @@ public class SummaryFacade {
 
         // 会员人数
         // 会员总数
-        result.setNewMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserId, null, null));
+        result.setTotalMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserId, null, null));
         // 新增会员数
         result.setNewMemberCount(appUserRepository.countByAdminUserIdAndCreateTime(adminUserId, start, end));
 
@@ -72,7 +72,7 @@ public class SummaryFacade {
         // 金币兑入
         result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.USDT_2_COIN_4_C, userId, start, end));
         // 美元兑入
-        result.setTotalCoinExchange(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.USDT_2_COIN_4_U, userId, start, end));
+        result.setTotalUsdtExchange(appUserWalletLogRepository.sumLogAmount(adminUserId, WalletBizTypeEnum.COIN_2_USDT_4_U, userId, start, end));
 
         // 游戏汇总 (金币)
         // 游戏场次
@@ -122,7 +122,8 @@ public class SummaryFacade {
         // 分页获取PlayerAction数据
         Integer pageSize = 1000;
         for (Integer page = 0; ;page++) {
-            IPage<PlayerActionDO> actionPage = playerActionRepository.pageByTime(adminUserId, userId, walletType, start, end, page, pageSize);
+            IPage<PlayerActionDO> actionPage = playerActionRepository.pageByTimeAndTableAction(adminUserId, userId, walletType,
+                    start, end, TableAction.GAME, page, pageSize);
             if (CollectionUtils.isEmpty(actionPage.getRecords())) {
                 break;
             }
