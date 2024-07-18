@@ -48,6 +48,15 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
         if (null != reqVO.getWalletType()) {
             wrapper.eq(TableDO::getWalletType, reqVO.getWalletType());
         }
+
+        if (null != reqVO.getTableType()) {
+            wrapper.eq(TableDO::getTableType, reqVO.getTableType());
+        }
+
+        if (null != reqVO.getGameScale()) {
+            wrapper.eq(TableDO::getTableScale, reqVO.getGameScale());
+        }
+
         wrapper.ne(TableDO::getStatus, TableStatus.CLOSE.getCode()); //非关闭状态下的桌子
         wrapper.eq(TableDO::getIsSelfDefinition, 0); //只能查询非自定义的桌子
         return list(wrapper);

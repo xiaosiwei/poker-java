@@ -129,7 +129,7 @@ public class GamingDataServiceImpl implements GamingDataService {
     @Override
     public void refresh(HoldemActionHandlerBO handlerBO, Boolean dbRefresh) {
         long begin = System.currentTimeMillis();
-        handlerBO.getTableDO().setBizValue(JSON.toJSONString(handlerBO.getTableBO()));
+//        handlerBO.getTableDO().setBizValue(JSON.toJSONString(handlerBO.getTableBO()));
         handlerBO.getGameDO().setBizValue(JSON.toJSONString(handlerBO.getGameBO()));
         handlerBO.getRelationDO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
         ActionHandlerBO resultBO = new ActionHandlerBO();
@@ -217,7 +217,7 @@ public class GamingDataServiceImpl implements GamingDataService {
     private HoldemActionHandlerBO toHoldem(ActionHandlerBO handlerBO, Long playerId) {
         HoldemActionHandlerBO resultBO = new HoldemActionHandlerBO();
         BeanUtils.copyProperties(handlerBO, resultBO);
-        resultBO.setTableBO(JSON.parseObject(resultBO.getTableDO().getBizValue(), HoldemTableBO.class));
+//        resultBO.setTableBO(JSON.parseObject(resultBO.getTableDO().getBizValue(), HoldemTableBO.class));
         resultBO.setTableRuleBO(JSON.parseObject(resultBO.getTableRuleDO().getBizValue(), HoldemTableRuleBO.class));
         resultBO.setGameBO(JSON.parseObject(resultBO.getGameDO().getBizValue(), HoldemGameBO.class));
         if (null != playerId) {

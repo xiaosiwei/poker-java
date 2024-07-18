@@ -47,10 +47,17 @@ public class TableDO extends BaseDO {
     @ApiModelProperty("桌子状态")
     private Integer status;
 
+    @ApiModelProperty("桌子类型（极速/松浪/暴击/经典）")
+    private Integer tableType;
+    /**
+     * @see com.nt.common.enums.game.TableScale
+     */
+    @ApiModelProperty("级别(规模)")
+    private Integer tableScale;
+
     public String toSimpleString() {
         return "TableDO{" +
                 ", gameRound=" + gameRound +
-                ", bizValue='" + bizValue + '\'' +
                 ", curPlayerNum=" + curPlayerNum +
                 ", tablePlayerNumLimit=" + tablePlayerNumLimit +
                 ", status=" + status +

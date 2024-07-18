@@ -625,13 +625,11 @@ public class AdminCommonFacade {
 
         result.setTotal(Long.valueOf(tableDOS.size()));
         List<TableDO> subTableDOs = tableDOS.stream().filter(o -> {
-                    HoldemTableBO holdemTableBO = JacksonUtils.parseObject(o.getBizValue(), HoldemTableBO.class);
                     if (Objects.nonNull(param.getTableType())) {
-                        return param.getTableType().equals(holdemTableBO.getTableType());
+                        return param.getTableType().equals(o.getTableType());
                     }
-
                     if (Objects.nonNull(param.getTableScale())) {
-                        return param.getTableScale().equals(holdemTableBO.getTableScale());
+                        return param.getTableScale().equals(o.getTableScale());
                     }
                     return true;
                 }).skip((request.getPage() - 1)  * request.getPageSize())
@@ -712,9 +710,9 @@ public class AdminCommonFacade {
 
             // 模式、级别、大盲、小盲、枪口、前注
             TableDO tableDO = tableDOMap.get(gameDO.getTableId());
-            HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
-            resVO.setTableType(tableBO.getTableType());
-            resVO.setTableScale(tableBO.getTableScale());
+//            HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
+            resVO.setTableType(tableDO.getTableType());
+            resVO.setTableScale(tableDO.getTableScale());
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
             HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
             resVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());

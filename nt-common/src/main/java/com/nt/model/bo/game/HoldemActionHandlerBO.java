@@ -42,7 +42,7 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
     private HoldemActionRuntimeBO runningData;
 
     public void clearBiz() {
-        this.tableBO = null;
+//        this.tableBO = null;
         this.tableRuleBO = null;
         this.gameBO = null;
         this.playerDO = null;

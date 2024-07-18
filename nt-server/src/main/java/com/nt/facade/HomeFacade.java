@@ -73,18 +73,7 @@ public class HomeFacade {
             return new ArrayList<>();
         }
 
-        if (null != reqVO.getTableType()) {
-            tableDOList = tableDOList.stream().filter(rule -> {
-                HoldemTableBO tableBO = JacksonUtils.parseObject(rule.getBizValue(), HoldemTableBO.class);
-                return tableBO.getTableType().equals(reqVO.getTableType());
-            }).collect(Collectors.toList());
-        }
-
         List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(tableDOList.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
-        if (null != reqVO.getGameScale()) {
-            ruleDOList = ruleDOList.stream().filter(rule -> reqVO.getGameScale().equals(rule.getTableScale()))
-                    .collect(Collectors.toList());
-        }
 
         if (CollectionUtils.isEmpty(ruleDOList)) {
             return new ArrayList<>();

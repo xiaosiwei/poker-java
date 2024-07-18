@@ -324,22 +324,13 @@ public class AgentFacade {
         if (Objects.isNull(request.getTablePlayerNumLimit()) || request.getTablePlayerNumLimit() < 2 || request.getTablePlayerNumLimit() > 8) {
             tableDO.setTablePlayerNumLimit(8);
         }
-
         // 状态
         tableDO.setStatus(TableStatus.OPEN.getCode());
-
-        // 庄家、大小盲位置
-        HoldemTableBO holdemTableBO = new HoldemTableBO();
         // 先捞出holdem规则模板
         HoldemTableRuleTemplateDO templateDO = holdemTableRuleTemplateRepository.getById(request.getRuleTemplateId());
         AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
-        holdemTableBO.setTableType(templateDO.getTableType());
-        holdemTableBO.setDealerPosition(1);
-        holdemTableBO.setSmallBlindPosition(2);
-        holdemTableBO.setBigBlindPosition(3);
-        holdemTableBO.setTableScale(templateDO.getTableScale());
-        tableDO.setBizValue(JacksonUtils.toJsonString(holdemTableBO));
-
+        tableDO.setTableType(templateDO.getTableType());
+        tableDO.setTableScale(templateDO.getTableScale());
         // 保存并返回
         tableRepository.save(tableDO);
         return tableDO;

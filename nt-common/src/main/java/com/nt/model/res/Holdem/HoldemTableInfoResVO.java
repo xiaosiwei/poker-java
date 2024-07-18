@@ -10,12 +10,12 @@ import java.util.List;
 @Data
 @ApiModel(value = "HoldemTableInfoResVO", description = "桌子返回信息实体")
 public class HoldemTableInfoResVO extends TableInfoResVO {
-    @ApiModelProperty("庄家位置")
-    private Integer dealerPosition;
-    @ApiModelProperty("小盲位置")
-    private Integer smallBlindPosition;
-    @ApiModelProperty("大盲位置")
-    private Integer bigBlindPosition;
+//    @ApiModelProperty("庄家位置")
+//    private Integer dealerPosition;
+//    @ApiModelProperty("小盲位置")
+//    private Integer smallBlindPosition;
+//    @ApiModelProperty("大盲位置")
+//    private Integer bigBlindPosition;
     @ApiModelProperty("桌子上的玩家")
     private List<HoldemPlayerResVO> players = new ArrayList<>();
     @ApiModelProperty("观战玩家")

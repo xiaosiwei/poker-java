@@ -25,4 +25,5 @@ public class BuyInReqVO extends TableActionReqVO {
 
     @ApiModelProperty("纬度")
     private Double lng;
+
 }
