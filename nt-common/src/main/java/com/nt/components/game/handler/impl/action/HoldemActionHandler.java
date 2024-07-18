@@ -370,6 +370,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         } else {
             buildNextAction = HoldemPlayerAction.BET_BIG_BLIND.equals(curAction);
         }
+        log.info("Init Game -> pre act, gameId={}, curAct={}, gameBo={}", handlerBO.getGameDO().getId(), curAction, JSON.toJSONString(handlerBO.getGameBO()));
         if (buildNextAction) {
             HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
             long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
