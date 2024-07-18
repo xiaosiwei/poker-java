@@ -70,28 +70,19 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
+        //基础数据合法性校验
+        this.baseGameDataCheck(handlerBO);
+        //实际需要下注的金额
         BigDecimal realAmt = this.calAmount(handlerBO);
-
         if (realAmt.compareTo(handlerBO.getPlayerDO().getChipAmount()) > 0) {
             log.warn("op fail, balance not enough，gameId={}, playerId={}, act={}",
                     handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ERROR_BET_AMOUNT);
         }
-
         if (null != handlerBO.getRunningData().getAmount() && handlerBO.getRunningData().getPlayerAction().isRaise()) {
             this.checkRaise(handlerBO);
-            // TODO: 18/7/2024 虽然放的地方不合理，但是最好理解 更新当前加注金额
             handlerBO.getGameBO().setCurrentRaise(handlerBO.getRunningData().getAmount());
         }
-        // TODO: 18/7/2024 虽然放的地方不合理，但是最好理解  纠正用户实际下注金额(必须放在raise校验逻辑之后)
-        handlerBO.getRunningData().setAmount(realAmt);
-        //前注不进行状态校验，直接完成
-        if (handlerBO.getRunningData().getPlayerAction().isPreAct()) {
-            return true;
-        }
-        //基础数据合法性校验
-        this.baseGameDataCheck(handlerBO);
-
         return true;
     }
 
@@ -379,7 +370,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         } else {
             buildNextAction = HoldemPlayerAction.BET_BIG_BLIND.equals(curAction);
         }
-
         if (buildNextAction) {
             HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
             long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());

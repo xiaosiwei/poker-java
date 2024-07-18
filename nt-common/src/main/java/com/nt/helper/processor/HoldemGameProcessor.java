@@ -175,7 +175,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         //有枪口必下则枪口下一位为首位,否则下一行动位为枪口位
         if (null != tableRuleResVO.getGunAmount() && BigDecimal.ZERO.compareTo(tableRuleResVO.getGunAmount()) >= 0) {
             gameBO.setCurSeatNo(nextAvailableSeatNo(existSeatNos, gameBO.getGunPosition()));
-            gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为枪口位
+            gameBO.setNextRoundStartSeatNo(gameBO.getGunPosition()); //默认下轮开始位置为枪口位
         } else {
             gameBO.setCurSeatNo(gameBO.getGunPosition());
             gameBO.setNextRoundStartSeatNo(gameBO.getBigBlindPosition()); //默认下轮开始位置为大盲位
