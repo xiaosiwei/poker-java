@@ -111,7 +111,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 this.bet(handlerBO);
         }
         HoldemPlayerAction curAction = handlerBO.getRunningData().getPlayerAction();
-        if (null != curAction && !curAction.isPreAct()) {
+        if (null != curAction && curAction.isPreAct()) {
             //前注逻辑，无需找下一个行动者。
             this.handlePreAct(handlerBO, curAction);
         } else {
