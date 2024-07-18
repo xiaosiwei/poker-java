@@ -1,6 +1,5 @@
 package com.nt.common.enums.game;
 
-import com.nt.common.enums.LockType;
 import com.nt.utils.CompareUtils;
 
 import java.util.Arrays;
@@ -10,7 +9,8 @@ import java.util.Arrays;
  */
 public enum RoomType {
 
-    HOLDEM(1, "德州"),
+    HOLDEM_NORMAL(1, "德州-拼桌"),
+    HOLDEM_QUICK(2, "德州-快速"),
     ;
 
     private Integer code;

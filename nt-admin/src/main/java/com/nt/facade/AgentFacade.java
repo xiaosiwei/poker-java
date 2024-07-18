@@ -276,7 +276,7 @@ public class AgentFacade {
         holdemTableRuleBO.setAnte(request.getAnte());
 
         TableRuleDO tableRuleDO = new TableRuleDO();
-        tableRuleDO.setRoomType(RoomType.HOLDEM.getCode());
+        tableRuleDO.setRoomType(RoomType.HOLDEM_NORMAL.getCode());
         tableRuleDO.setWalletType(templateDO.getWalletType());
         tableRuleDO.setTableScale(templateDO.getTableScale());
         tableRuleDO.setMinBuyInAmount(templateDO.getMinBuyInAmount());

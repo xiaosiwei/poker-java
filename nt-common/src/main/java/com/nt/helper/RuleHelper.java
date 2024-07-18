@@ -24,7 +24,7 @@ public class RuleHelper {
 
     @PostConstruct
     public void initRuleProcessorMap() {
-        ruleProcessorMap.put(RoomType.HOLDEM, holdemTableRuleProcessor);
+        ruleProcessorMap.put(RoomType.HOLDEM_NORMAL, holdemTableRuleProcessor);
     }
 
     public TableRuleDO createTableRule(TableRuleReqVO tableRuleReqVO, TableDO tableDO) {

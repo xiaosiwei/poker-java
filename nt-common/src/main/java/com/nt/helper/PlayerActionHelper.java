@@ -1,7 +1,6 @@
 package com.nt.helper;
 
 import com.google.common.collect.Maps;
-import com.google.common.collect.Table;
 import com.nt.common.enums.game.PlayerActionStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableAction;
@@ -32,7 +31,7 @@ public class PlayerActionHelper {
 
     @PostConstruct
     public void initProcessorMap() {
-        playerActionProcessorMap.put(RoomType.HOLDEM, holdemPlayerActionProcessor);
+        playerActionProcessorMap.put(RoomType.HOLDEM_NORMAL, holdemPlayerActionProcessor);
     }
 
     @Transactional(rollbackFor = Throwable.class)

@@ -32,4 +32,7 @@ public class HoldemActionRuntimeBO {
 
     private Integer incrStatus;
 
+    //前动作位置
+    private Integer preActSeatNo;
+
 }

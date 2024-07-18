@@ -1,6 +1,5 @@
 package com.nt.helper;
 
-import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.helper.processor.HoldemTableProcessor;
@@ -9,13 +8,10 @@ import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.game.TableRuleReqVO;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
@@ -38,7 +34,7 @@ public class TableHelper {
 
     @PostConstruct
     public void initTableProcessorMap() {
-        tableProcessorMap.put(RoomType.HOLDEM, holdemTableProcessor);
+        tableProcessorMap.put(RoomType.HOLDEM_NORMAL, holdemTableProcessor);
     }
 
     public TableDO createTable(Long adminUserId, Long userId, String password, TableRuleReqVO tableRuleReqVO) {

@@ -386,7 +386,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 .collect(Collectors.toList());
         Integer nextSeatNo = this.nextAvailableSeatNo(activePlayers.stream().map(GamePlayerRelationDO::getSeatNo).collect(Collectors.toList()),
                 handlerBO.getGameBO().getCurSeatNo());
-        log.info("to next stage, gameId={}, nextSeatNo={}", handlerBO.getGameDO().getId(), nextSeatNo);
+        //保存当前用户的动作座位
+        handlerBO.getRunningData().setPreActSeatNo(handlerBO.getGameBO().getCurSeatNo());
+        log.info("jump to next player seat no, gameId={}, curSeatNo={}, nextSeatNo={}", handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurSeatNo(), nextSeatNo);
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
 
         HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);

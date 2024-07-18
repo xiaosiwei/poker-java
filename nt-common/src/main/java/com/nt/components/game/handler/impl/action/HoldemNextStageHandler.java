@@ -22,17 +22,28 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
             return false;
         }
 
+        Integer preSeatNo = handlerBO.getRunningData().getPreActSeatNo();
+        Integer nextSeatNo = handlerBO.getGameBO().getCurSeatNo();
+        Integer nextRoundStartSeatNo = handlerBO.getGameBO().getNextRoundStartSeatNo();
+
         // 1.如果有用户 RAISE 或 ALL-IN 导致最大注额增加
         // 2.当前用户轮转还没有走完一圈(到达本轮起点)
-        if (handlerBO.getRunningData().getChangeNextRoundStart() || !handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getGameBO().getNextRoundStartSeatNo()) ) {
-            log.info("to next stage -> this stage is not completed， gameId={}", handlerBO.getGameDO().getId());
-            return false;
+        if (handlerBO.getRunningData().getChangeNextRoundStart() || nextSeatNo.compareTo(nextRoundStartSeatNo) != 0) {
+            if (preSeatNo.compareTo(nextRoundStartSeatNo) < 0 && nextSeatNo.compareTo(nextRoundStartSeatNo) > 0) {
+                log.info("to next stage -> next player is cross to round start，gameId={}, preSeatNo={}, nextRoundStartSeatNo={}, nextSeatNo={}",
+                        handlerBO.getGameDO().getId(), preSeatNo, nextRoundStartSeatNo, nextSeatNo);
+                return true;
+            } else {
+                log.info("to next stage -> this stage is not completed， gameId={}", handlerBO.getGameDO().getId());
+                return false;
+            }
         }
 
         if (HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             log.info("to next stage -> already in river stage， gameId={}", handlerBO.getGameDO().getId());
             return false;
         }
+
         return true;
     }
 
