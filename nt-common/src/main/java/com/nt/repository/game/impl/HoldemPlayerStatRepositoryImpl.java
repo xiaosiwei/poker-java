@@ -60,10 +60,10 @@ public class HoldemPlayerStatRepositoryImpl extends ServiceImpl<HoldemPlayerStat
         HoldemPlayerStatDO statDO = this.getByPlayer(adminUserId, tableId, playerId, userId, walletType);
         HoldemPlayerStatDO update = new HoldemPlayerStatDO();
         update.setId(statDO.getId());
-        update.setSmallBlandTimes(update.getSmallBlandTimes() + addSmallBind);
-        update.setBigBlandTimes(update.getBigBlandTimes() + addBigBind);
-        update.setAllInNum(update.getAllInNum() + allInNum);
-        update.setRaiseNum(update.getRaiseNum() + raiseNum);
+        update.setSmallBlandTimes(statDO.getSmallBlandTimes() + addSmallBind);
+        update.setBigBlandTimes(statDO.getBigBlandTimes() + addBigBind);
+        update.setAllInNum(statDO.getAllInNum() + allInNum);
+        update.setRaiseNum(statDO.getRaiseNum() + raiseNum);
         this.updateById(update);
         log.info("Game Stat -> GameAct: playerId={}, tableId={}, allIn={}, raise={}, smallBind={}, bigBind={}",
                 playerId, tableId, allInNum, raiseNum, addSmallBind, addBigBind);
