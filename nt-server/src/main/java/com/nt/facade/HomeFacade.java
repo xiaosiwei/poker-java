@@ -126,7 +126,11 @@ public class HomeFacade {
                 Lists.transform(tableDOList, TableDO::getId), PlayerStatus.statusCodeOnTable());
 
         List<HoldemTableListResVO> resList = new ArrayList<>();
-        resList.addAll(this.listFastTableList(userDO, reqVO)); //添加返回快速场数据
+
+        List<HoldemTableListResVO> fastList = this.listFastTableList(userDO, reqVO);
+        if (CollectionUtils.isNotEmpty(fastList)) {
+            resList.addAll(fastList); //添加返回快速场数据
+        }
         Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
         for (TableDO tableDO : tableDOList) {
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
