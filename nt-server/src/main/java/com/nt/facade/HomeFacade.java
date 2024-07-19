@@ -103,15 +103,22 @@ public class HomeFacade {
 
     public List<HoldemTableListResVO> tableList(AppUserDO userDO, TableListReqVO reqVO) {
 
+        List<HoldemTableListResVO> resList = new ArrayList<>();
+
+        List<HoldemTableListResVO> fastList = this.listFastTableList(userDO, reqVO);
+        if (CollectionUtils.isNotEmpty(fastList)) {
+            resList.addAll(fastList); //添加返回快速场数据
+        }
+
         List<TableDO> tableDOList = tableRepository.list4Home(userDO.getAdminUserId(), reqVO);
         if (CollectionUtils.isEmpty(tableDOList)) {
-            return new ArrayList<>();
+            return resList;
         }
 
         List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(tableDOList.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
 
         if (CollectionUtils.isEmpty(ruleDOList)) {
-            return new ArrayList<>();
+            return resList;
         }
 
         List<Long> ownerUserIds = tableDOList.stream().map(TableDO::getOwnerUserId).collect(Collectors.toList());
@@ -125,12 +132,6 @@ public class HomeFacade {
         Map<Long, List<PlayerDO>> tablePlayerNumMap = playerRepository.mapByTableIdsAndStatus(
                 Lists.transform(tableDOList, TableDO::getId), PlayerStatus.statusCodeOnTable());
 
-        List<HoldemTableListResVO> resList = new ArrayList<>();
-
-        List<HoldemTableListResVO> fastList = this.listFastTableList(userDO, reqVO);
-        if (CollectionUtils.isNotEmpty(fastList)) {
-            resList.addAll(fastList); //添加返回快速场数据
-        }
         Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
         for (TableDO tableDO : tableDOList) {
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
