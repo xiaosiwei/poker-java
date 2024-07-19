@@ -3,6 +3,9 @@ package com.nt.repository.game.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.game.holdem.TableType;
+import com.nt.model.bo.game.GroupQueueKeyResBO;
+import com.nt.model.bo.game.GroupQueueKeySumPlayerResBO;
 import com.nt.model.query.TableQueryParam;
 import com.nt.model.req.game.QuickJoinParamVO;
 import com.nt.model.req.game.TableListReqVO;
@@ -13,8 +16,10 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.mapper.TableMapper;
 import com.nt.repository.game.mapper.TableRuleMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,6 +51,7 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(TableDO::getRoomType, reqVO.getRoomType());
         wrapper.eq(TableDO::getAdminUserId, adminUserId);
+        wrapper.ne(TableDO::getTableType, TableType.TURBO_DOLLAR.getCode()); //基础查询不查询快速场桌子
         if (null != reqVO.getWalletType()) {
             wrapper.eq(TableDO::getWalletType, reqVO.getWalletType());
         }
@@ -67,6 +73,20 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
     public List<TableDO> listByParam(TableQueryParam queryParam) {
         LambdaQueryWrapper<TableDO> wrapper = buildWrapperByParam(queryParam);
         return list(wrapper);
+    }
+
+    @Override
+    public List<TableDO> listFast4First(Long adminUserId, TableListReqVO reqVO) {
+        List<GroupQueueKeyResBO> resList = baseMapper.getOneIdGroupByQueueKey(adminUserId, reqVO.getRoomType(), reqVO.getWalletType(), reqVO.getGameScale());
+        if (CollectionUtils.isEmpty(resList)) {
+            return new ArrayList<>();
+        }
+        return listByIds(resList.stream().map(GroupQueueKeyResBO::getTableId).collect(Collectors.toList()));
+    }
+
+    @Override
+    public List<GroupQueueKeySumPlayerResBO> countPlayersByQueueKeys(List<String> queueKeys) {
+        return baseMapper.countPlayersByQueueKeys(queueKeys);
     }
 
     @Override

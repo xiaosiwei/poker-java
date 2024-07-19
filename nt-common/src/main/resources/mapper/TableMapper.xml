@@ -14,4 +14,27 @@
         WHERE id = #{id} AND cur_player_num &gt;= #{num};
     </update>
 
+    <select id="countPlayersByQueueKeys" resultType="com.nt.model.bo.game.GroupQueueKeySumPlayerResBO">
+        SELECT sum(cur_player_num) AS playerCount, queue_key AS queueKey FROM nt_game_table
+        WHERE queue_key IN
+        <foreach collection="queueKeys" item="queueKey" open="(" separator="," close=")">
+            #{queueKey}
+        </foreach>
+        GROUP BY queue_key;
+    </select>
+
+    <select id="getOneIdGroupByQueueKey" resultType="com.nt.model.bo.game.GroupQueueKeyResBO">
+        SELECT queue_key AS queueKey, min(id) AS tableId FROM nt_game_table
+        WHERE deleted = 0 AND status = 0 AND table_type = 3 AND admin_user_id = #{adminUserId}
+        <if test="roomType != null">
+            AND room_type = #{roomType}
+        </if>
+        <if test="gameScale != null">
+            AND game_scale = #{gameScale}
+        </if>
+        <if test="walletType != null">
+            AND wallet_type = #{walletType}
+        </if>
+        group by queue_key
+    </select>
 </mapper>
