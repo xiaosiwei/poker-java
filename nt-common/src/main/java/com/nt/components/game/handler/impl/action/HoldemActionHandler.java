@@ -8,6 +8,7 @@ import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
@@ -22,6 +23,7 @@ import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
+import com.nt.model.res.Holdem.FastJoinNewGameInVO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
@@ -117,8 +119,12 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
             this.doSettlement(handlerBO);
         } else {
-            //游戏未结束之前数据不入库
-            gamingDataService.refresh(handlerBO);
+            if (HoldemPlayerAction.FOLD.equals(handlerBO.getRunningData().getPlayerAction())) { //如果有用户弃牌，则强制刷DB
+                gamingDataService.refresh(handlerBO, true);
+            } else {
+                gamingDataService.refresh(handlerBO, false);
+            }
+
         }
         //WSS消息处理
         if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
@@ -131,9 +137,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         transactionTemplate.executeWithoutResult(transactionStatus -> {
             // 游戏结束 && 结算
             GameSettlementBO settlementBO = handlerBO.getRunningData().getWssVO().getSettlementBO();
-
             Map<Long, PlayerDO> playerDOMap = handlerBO.getPlayerList().stream().collect(Collectors.toMap(PlayerDO::getId, ply -> ply));
-
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
             this.doWinner(playerDOMap, winners);
             this.doIncr(handlerBO, playerDOMap, winners);

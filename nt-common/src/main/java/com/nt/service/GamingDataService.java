@@ -17,10 +17,6 @@ public interface GamingDataService {
 
     Boolean isUseCache();
 
-    void refresh(ActionHandlerBO handlerBO);
-
-    void refresh(HoldemActionHandlerBO handlerBO);
-
     void refresh(ActionHandlerBO handlerBO, Boolean dbRefresh);
 
     void refresh(HoldemActionHandlerBO handlerBO, Boolean dbRefresh);

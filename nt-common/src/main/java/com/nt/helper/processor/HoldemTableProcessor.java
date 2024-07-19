@@ -58,33 +58,17 @@ public class HoldemTableProcessor implements ITableProcessor {
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
+    public void startGame(TableDO tableDO, List<PlayerDO> playerList) {
         // 判断桌上有两人以上处理准备状态
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
-        List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
 
-        Set<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
-
-        if (CollectionUtils.isEmpty(playerList) || CollectionUtils.isEmpty(readyPlayerIds)) {
-            log.warn("Game Start -> this tab has no users，table:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
-            return;
-        }
-        //就绪玩家列表
-        List<PlayerDO> readyPlayerList = playerList.stream().filter(player -> readyPlayerIds.contains(player.getId()))
-                .collect(Collectors.toList());
-        if (readyPlayerList.size() < 2) {
-            log.warn("Game Start -> this table user num less 2，table:{}", JSON.toJSONString(tableDO));
-            return;
-        }
-        gameProcessor.startGame(tableDO, tableRuleResVO, readyPlayerList);
+        gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
         //删除就绪缓存
         playerReadyCache.remove(tableDO.getId().toString());
         //发送游戏开始消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);
         wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
-
-
     }
 
 

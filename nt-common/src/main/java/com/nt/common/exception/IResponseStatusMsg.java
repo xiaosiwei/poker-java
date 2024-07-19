@@ -133,6 +133,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         DATA_TIME_OUT(5029, "user auth is timeout!"),
 
+        NO_FREE_TABLES(5030, "There are no free tables!!!!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

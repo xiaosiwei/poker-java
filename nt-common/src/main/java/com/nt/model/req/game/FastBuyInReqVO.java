@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "QuickReadyReqVO", description = "快速场就绪请求")
-public class QuickReadyReqVO {
+@ApiModel(value = "FastBuyInReqVO", description = "快速场就绪请求")
+public class FastBuyInReqVO {
     @ApiModelProperty("加入桌子用的KEY")
     private String queueKey;
 

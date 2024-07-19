@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nt.repository.game.mapper.TableMapper">
+
+    <update id="addCurrentPlayerNum">
+        UPDATE nt_game_table
+        SET cur_player_num = cur_player_num + #{num}
+        WHERE id = #{id};
+    </update>
+
+    <update id="subCurrentPlayerNum">
+        UPDATE nt_game_table
+        SET cur_player_num = cur_player_num - #{num}
+        WHERE id = #{id} AND cur_player_num &gt;= #{num};
+    </update>
+
+</mapper>

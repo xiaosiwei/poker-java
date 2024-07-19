@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.common.enums.game.GameStatus;
 import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.mapper.GamePlayerRelationMapper;
@@ -67,6 +68,14 @@ public class GamePlayerRelationRepositoryImpl extends ServiceImpl<GamePlayerRela
         LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(GamePlayerRelationDO::getPlayerId, playerId);
         wrapper.eq(GamePlayerRelationDO::getGameId, gameId);
+        return getOne(wrapper);
+    }
+
+    @Override
+    public GamePlayerRelationDO getGamingByPlayerId(Long playerId) {
+        LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(GamePlayerRelationDO::getPlayerId, playerId);
+        wrapper.eq(GamePlayerRelationDO::getGameStatus, GameStatus.RUNNING.getCode());
         return getOne(wrapper);
     }
 

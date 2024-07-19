@@ -22,4 +22,6 @@ public class JoinResVO {
     @ApiModelProperty("已经加入的桌子ID，当 success=false时，需要使用该ID跳转到对应的桌子")
     private Long alreadyJoinTableId;
 
+
+
 }

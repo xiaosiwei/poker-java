@@ -3,7 +3,7 @@ package com.nt.controller;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.HoldemPlayerFacade;
-import com.nt.facade.HoldemPlayerQuickFacade;
+import com.nt.facade.HoldemPlayerFastFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
@@ -32,7 +32,7 @@ public class HoldemPlayerController {
     private HoldemPlayerFacade playerFacade;
 
     @Resource
-    private HoldemPlayerQuickFacade playerQuickFacade;
+    private HoldemPlayerFastFacade playerQuickFacade;
 
     @Resource
     private HoldemTableProcessor tableProcessor;
@@ -46,20 +46,12 @@ public class HoldemPlayerController {
         return playerFacade.ready(ServletUtils.getUserLogin(), request);
     }
 
-    @PostMapping("/quick/ready")
-    @ApiOperation(value = "用户行为-就绪请求开始游戏（快速场）")
+    @PostMapping("/table/buyIn/fast")
+    @ApiOperation(value = "用户行为-坐下(快速场)")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemReadyResVO quickReady(@RequestBody QuickReadyReqVO reqVO) {
-        return playerQuickFacade.quickReady(ServletUtils.getUserLogin(), reqVO);
+    public JoinResVO buyInFast(@RequestBody FastBuyInReqVO reqVO) {
+        return playerQuickFacade.buyInFast(ServletUtils.getUserLogin(), reqVO);
     }
-
-    @PostMapping("/quick/status")
-    @ApiOperation(value = "用户行为-查询就绪状态（快速场）")
-    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public HoldemReadyResVO quickStatus(@RequestBody QuickReadyReqVO reqVO) {
-        return playerQuickFacade.quickReady(ServletUtils.getUserLogin(), reqVO);
-    }
-
 
     @PostMapping("/action")
     @ApiOperation(value = "用户行为-对局行为")
@@ -90,7 +82,7 @@ public class HoldemPlayerController {
     public JoinResVO buyIn(@RequestBody BuyInReqVO request) {
         CreateTableReqVO reqVO = new CreateTableReqVO();
         BeanUtils.copyProperties(request, reqVO);
-        return playerFacade.buyIn(reqVO);
+        return playerFacade.buyIn(ServletUtils.getUserLogin(), reqVO);
     }
 
     @PostMapping("/table/leave")
@@ -100,21 +92,21 @@ public class HoldemPlayerController {
         return playerFacade.leaveTable(ServletUtils.getUserLogin(), reqVO.getTableId());
     }
 
-    @PostMapping("/table/create")
-    @ApiOperation(value = "用户行为-创建桌子")
-    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public JoinResVO createTable(@RequestBody CreateTableReqVO request) {
-        return playerFacade.buyIn(request);
-    }
+//    @PostMapping("/table/create")
+//    @ApiOperation(value = "用户行为-创建桌子")
+//    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+//    public JoinResVO createTable(@RequestBody CreateTableReqVO request) {
+//        return playerFacade.buyIn(ServletUtils.getUserLogin(), request);
+//    }
 
-    @PostMapping("/table/buyInWithPwd")
-    @ApiOperation(value = "用户行为-通过密码加入对局")
-    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public JoinResVO buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
-        CreateTableReqVO reqVO = new CreateTableReqVO();
-        BeanUtils.copyProperties(request, reqVO);
-        return playerFacade.buyIn(reqVO);
-    }
+//    @PostMapping("/table/buyInWithPwd")
+//    @ApiOperation(value = "用户行为-通过密码加入对局")
+//    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+//    public JoinResVO buyInWithPwd(@RequestBody PwdBuyInReqVO request) {
+//        CreateTableReqVO reqVO = new CreateTableReqVO();
+//        BeanUtils.copyProperties(request, reqVO);
+//        return playerFacade.buyIn(ServletUtils.getUserLogin(), reqVO);
+//    }
 
     @PostMapping("/tableInfo")
     @ApiOperation(value = "用户行为-桌子信息")
