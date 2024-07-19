@@ -49,20 +49,12 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
     @Override
     public List<TableDO> list4Home(Long adminUserId, TableListReqVO reqVO) {
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(TableDO::getRoomType, reqVO.getRoomType());
-        wrapper.eq(TableDO::getAdminUserId, adminUserId);
-        wrapper.ne(TableDO::getTableType, TableType.TURBO_DOLLAR.getCode()); //基础查询不查询快速场桌子
-        if (null != reqVO.getWalletType()) {
-            wrapper.eq(TableDO::getWalletType, reqVO.getWalletType());
-        }
-
-        if (null != reqVO.getTableType()) {
-            wrapper.eq(TableDO::getTableType, reqVO.getTableType());
-        }
-
-        if (null != reqVO.getGameScale()) {
-            wrapper.eq(TableDO::getTableScale, reqVO.getGameScale());
-        }
+        wrapper.eq(Objects.nonNull(reqVO.getRoomType()), TableDO::getRoomType, reqVO.getRoomType());
+        wrapper.eq(Objects.nonNull(adminUserId), TableDO::getAdminUserId, adminUserId);
+        wrapper.eq(Objects.nonNull(reqVO.getWalletType()), TableDO::getWalletType, reqVO.getWalletType());
+        wrapper.eq(Objects.nonNull(reqVO.getTableType()), TableDO::getTableType, reqVO.getTableType());
+        wrapper.eq(Objects.nonNull(reqVO.getGameScale()), TableDO::getTableScale, reqVO.getGameScale());
+        wrapper.in(CollectionUtils.isNotEmpty(reqVO.getTableTypes()), TableDO::getTableType, reqVO.getTableTypes());
 
         wrapper.ne(TableDO::getStatus, TableStatus.CLOSE.getCode()); //非关闭状态下的桌子
         wrapper.eq(TableDO::getIsSelfDefinition, 0); //只能查询非自定义的桌子
