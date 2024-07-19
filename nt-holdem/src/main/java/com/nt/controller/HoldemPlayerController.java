@@ -3,6 +3,7 @@ package com.nt.controller;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.HoldemPlayerFacade;
+import com.nt.facade.HoldemPlayerQuickFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.model.req.game.*;
@@ -29,6 +30,10 @@ import javax.annotation.Resource;
 public class HoldemPlayerController {
     @Resource
     private HoldemPlayerFacade playerFacade;
+
+    @Resource
+    private HoldemPlayerQuickFacade playerQuickFacade;
+
     @Resource
     private HoldemTableProcessor tableProcessor;
     @Resource
@@ -40,6 +45,21 @@ public class HoldemPlayerController {
     public HoldemReadyResVO ready(@RequestBody TableInfoReqVO request) {
         return playerFacade.ready(ServletUtils.getUserLogin(), request);
     }
+
+    @PostMapping("/quick/ready")
+    @ApiOperation(value = "用户行为-就绪请求开始游戏（快速场）")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public HoldemReadyResVO quickReady(@RequestBody QuickReadyReqVO reqVO) {
+        return playerQuickFacade.quickReady(ServletUtils.getUserLogin(), reqVO);
+    }
+
+    @PostMapping("/quick/status")
+    @ApiOperation(value = "用户行为-查询就绪状态（快速场）")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public HoldemReadyResVO quickStatus(@RequestBody QuickReadyReqVO reqVO) {
+        return playerQuickFacade.quickReady(ServletUtils.getUserLogin(), reqVO);
+    }
+
 
     @PostMapping("/action")
     @ApiOperation(value = "用户行为-对局行为")

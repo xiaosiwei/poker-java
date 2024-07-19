@@ -391,8 +391,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         log.info("jump to next player seat no, gameId={}, curSeatNo={}, nextSeatNo={}", handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurSeatNo(), nextSeatNo);
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
 
-        HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
         if (nextSeatNo != -1) {
+            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
             long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
             nextActionVO.setExpireMills(expireMills);
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
