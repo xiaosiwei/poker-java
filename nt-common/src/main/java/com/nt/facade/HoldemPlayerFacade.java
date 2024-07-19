@@ -27,10 +27,13 @@ import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.repository.user.domain.AppUserDO;
-import com.nt.service.RiskControlService;
 import com.nt.service.AppUserWalletService;
 import com.nt.service.GamingDataService;
-import com.nt.utils.*;
+import com.nt.service.RiskControlService;
+import com.nt.utils.AssertUtils;
+import com.nt.utils.AsyncUtils;
+import com.nt.utils.JacksonUtils;
+import com.nt.utils.RequestContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.logging.log4j.util.Strings;
@@ -361,9 +364,10 @@ public class HoldemPlayerFacade {
 
     public JoinResVO alreadyJoinTableId(AppUserDO userLogin) {
         GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByUserIdAndGameStatus(userLogin.getId(), GameStatus.RUNNING.getCode());
+        boolean isPlaying = null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus());
         JoinResVO joinResVO = new JoinResVO();
         joinResVO.setSuccess(true);
-        joinResVO.setAlreadyJoinTableId(null == relationDO ? null : relationDO.getTableId());
+        joinResVO.setAlreadyJoinTableId(isPlaying ? relationDO.getTableId() : null);
         return joinResVO;
     }
 
