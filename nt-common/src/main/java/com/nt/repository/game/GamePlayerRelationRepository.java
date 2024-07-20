@@ -2,7 +2,6 @@ package com.nt.repository.game;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.common.enums.WalletTypeEnum;
-import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 
 import java.time.LocalDateTime;
@@ -17,6 +16,8 @@ public interface GamePlayerRelationRepository extends IService<GamePlayerRelatio
     Map<Long, Long> countByGameIds(List<Long> gameIds);
 
     GamePlayerRelationDO getByPlayerIdAndGameId(Long playerId, Long gameId);
+
+    GamePlayerRelationDO getGamingByPlayerId(Long playerId);
 
     GamePlayerRelationDO getByUserIdAndGameStatus(Long userId, Integer gameStatus);
 

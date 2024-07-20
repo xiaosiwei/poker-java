@@ -1,5 +1,6 @@
 package com.nt.model.bo.game.holdem;
 
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.model.bo.game.AbstractTableBO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -7,7 +8,7 @@ import lombok.Data;
 @Data
 public class HoldemTableBO extends AbstractTableBO {
     /**
-     * @see com.nt.common.enums.game.holdem.HoldemTableType
+     * @see TableType
      */
     @ApiModelProperty("桌子类型")
     private Integer tableType;

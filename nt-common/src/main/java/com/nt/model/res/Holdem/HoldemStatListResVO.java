@@ -1,6 +1,7 @@
 package com.nt.model.res.Holdem;
 
 import com.nt.common.enums.game.TableScale;
+import com.nt.common.enums.game.holdem.TableType;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -49,7 +50,7 @@ public class HoldemStatListResVO {
     private BigDecimal winAmount;
 
     /**
-     * @see com.nt.common.enums.game.holdem.HoldemTableType
+     * @see TableType
      */
     @ApiModelProperty("桌子类型")
     private Integer tableType;

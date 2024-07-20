@@ -8,6 +8,8 @@ public enum RedisLockTypeEnum {
     USER_ID(2, "nt:user:id:%s", "用户维度-锁"),
 
     GAME_CACHE(3, "nt:user:game:cache:%s", "游戏缓存初始化锁"),
+
+    FAST_GAME_QUEUE(4, "nt:game:fast:%s", "快速场坐下锁"),
     ;
 
     private final Integer code;

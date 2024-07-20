@@ -21,7 +21,7 @@ public class HoldemPreActionHandler extends HoldemActionHandler {
 
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
-        gamingDataService.refresh(handlerBO);
+        gamingDataService.refresh(handlerBO, false);
     }
 
 

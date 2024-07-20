@@ -3,6 +3,7 @@ package com.nt.facade;
 import com.google.common.collect.Lists;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.RoomType;
+import com.nt.model.bo.game.GroupQueueKeySumPlayerResBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.req.game.TableListReqVO;
 import com.nt.model.res.GameInfoVO;
@@ -18,6 +19,7 @@ import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AppUserService;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.TableQueueUtils;
 import com.nt.utils.TableUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -25,10 +27,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -66,17 +65,60 @@ public class HomeFacade {
         return resVO;
     }
 
+    public List<HoldemTableListResVO> listFastTableList(AppUserDO userDO, TableListReqVO reqVO) {
+
+        List<TableDO> tableDOList = tableRepository.listFast4First(userDO.getAdminUserId(), reqVO);
+        if (CollectionUtils.isEmpty(tableDOList)) {
+            return new ArrayList<>();
+        }
+        Map<String, TableDO> groupMap = tableDOList.stream()
+                .collect(Collectors.toMap(TableDO::getQueueKey, tab -> tab, (a, b) -> a));
+
+        List<GroupQueueKeySumPlayerResBO> playerCount = tableRepository.countPlayersByQueueKeys(new ArrayList<>(groupMap.keySet()));
+        Map<String, Long> playerCountMap = CollectionUtils.isEmpty(playerCount) ? new HashMap<>()
+                : playerCount.stream().collect(Collectors.toMap(GroupQueueKeySumPlayerResBO::getQueueKey, GroupQueueKeySumPlayerResBO::getPlayerCount));
+        List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(groupMap.values().stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
+        if (CollectionUtils.isEmpty(ruleDOList)) {
+            return new ArrayList<>();
+        }
+        Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
+
+        List<HoldemTableListResVO> resList = new ArrayList<>();
+        for (TableDO tableDO : tableDOList) {
+            TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
+            if (null == tableRuleDO) {
+                continue;
+            }
+            HoldemTableListResVO resVO = new HoldemTableListResVO();
+            BeanUtils.copyProperties(tableDO, resVO);
+            resVO.setRuleResVO(TableUtils.buildTableRuleRes(tableRuleDO));
+            Long curPlayerNum = playerCountMap.get(tableDO.getQueueKey());
+            resVO.setCurPlayerNum(null == curPlayerNum ? 0 : curPlayerNum.intValue());
+            resList.add(resVO);
+        }
+        //根据人数倒序
+        resList.sort(Comparator.comparing(HoldemTableListResVO::getCurPlayerNum).reversed());
+        return resList;
+    }
+
     public List<HoldemTableListResVO> tableList(AppUserDO userDO, TableListReqVO reqVO) {
+
+        List<HoldemTableListResVO> resList = new ArrayList<>();
+
+        List<HoldemTableListResVO> fastList = this.listFastTableList(userDO, reqVO);
+        if (CollectionUtils.isNotEmpty(fastList)) {
+            resList.addAll(fastList); //添加返回快速场数据
+        }
 
         List<TableDO> tableDOList = tableRepository.list4Home(userDO.getAdminUserId(), reqVO);
         if (CollectionUtils.isEmpty(tableDOList)) {
-            return new ArrayList<>();
+            return resList;
         }
 
         List<TableRuleDO> ruleDOList = tableRuleRepository.listByIds(tableDOList.stream().map(TableDO::getTableRuleId).collect(Collectors.toList()));
 
         if (CollectionUtils.isEmpty(ruleDOList)) {
-            return new ArrayList<>();
+            return resList;
         }
 
         List<Long> ownerUserIds = tableDOList.stream().map(TableDO::getOwnerUserId).collect(Collectors.toList());
@@ -90,7 +132,6 @@ public class HomeFacade {
         Map<Long, List<PlayerDO>> tablePlayerNumMap = playerRepository.mapByTableIdsAndStatus(
                 Lists.transform(tableDOList, TableDO::getId), PlayerStatus.statusCodeOnTable());
 
-        List<HoldemTableListResVO> resList = new ArrayList<>();
         Map<Long, TableRuleDO> tableRuleDOMap = ruleDOList.stream().collect(Collectors.toMap(TableRuleDO::getId, Function.identity()));
         for (TableDO tableDO : tableDOList) {
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());

@@ -16,10 +16,10 @@ import java.util.concurrent.TimeUnit;
 public abstract class ZSetCache {
 
     @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
+    protected RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
-    ZSetOperations<String, String> zSetOperations;
+    protected ZSetOperations<String, String> zSetOperations;
 
     protected abstract Long timeout();
 

@@ -105,16 +105,6 @@ public class GamingDataServiceImpl implements GamingDataService {
     }
 
     @Override
-    public void refresh(ActionHandlerBO handlerBO) {
-        this.refresh(handlerBO, false);
-    }
-
-    @Override
-    public void refresh(HoldemActionHandlerBO handlerBO) {
-        this.refresh(handlerBO, false);
-    }
-
-    @Override
     public void refresh(ActionHandlerBO handlerBO, Boolean dbRefresh) {
         if (useCache) {
             if (dbRefresh) {
@@ -129,7 +119,6 @@ public class GamingDataServiceImpl implements GamingDataService {
     @Override
     public void refresh(HoldemActionHandlerBO handlerBO, Boolean dbRefresh) {
         long begin = System.currentTimeMillis();
-//        handlerBO.getTableDO().setBizValue(JSON.toJSONString(handlerBO.getTableBO()));
         handlerBO.getGameDO().setBizValue(JSON.toJSONString(handlerBO.getGameBO()));
         handlerBO.getRelationDO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
         ActionHandlerBO resultBO = new ActionHandlerBO();

@@ -9,11 +9,13 @@ import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.facade.WssFacade;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
 import com.nt.repository.game.HoldemPlayerStatRepository;
 import com.nt.repository.game.PlayerRepository;
+import com.nt.repository.game.TableRepository;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
@@ -42,6 +44,12 @@ public class HoldemPlayerProcessor {
 
     @Resource
     private HoldemPlayerStatRepository holdemPlayerStatRepository;
+
+    @Resource
+    private WssFacade wssFacade;
+
+    @Resource
+    private TableRepository tableRepository;
 
     public void maskPlayerCards(List<HoldemPlayerResVO> players, Long userId) {
         if (CollectionUtils.isEmpty(players)) {
@@ -74,7 +82,10 @@ public class HoldemPlayerProcessor {
         return result;
     }
 
-    public HoldemWssMsgVO playerLeave(TableDO tableDO, PlayerDO playerDO) {
+    public void playerLeave(TableDO tableDO, PlayerDO playerDO) {
+        if (playerDO.getTableId() != null) {
+            tableRepository.subCurrentPlayerNum(playerDO.getTableId(), 1);
+        }
         PlayerDO updated = new PlayerDO();
         updated.setId(playerDO.getId());
         //有剩余带入金额
@@ -105,7 +116,8 @@ public class HoldemPlayerProcessor {
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.getTableActList().add(tableAct);
-        return msgVO;
+        //发送离场wss消息
+        wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
     }
 
     public HoldemTableActionMsgVO playerLeave4CloseGame(TableDO tableDO, PlayerDO playerDO) {

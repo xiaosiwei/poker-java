@@ -34,10 +34,7 @@ import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AdminConfigService;
 import com.nt.service.ChainGatherService;
-import com.nt.utils.AdminServletUtils;
-import com.nt.utils.AssertUtils;
-import com.nt.utils.JacksonUtils;
-import com.nt.utils.PasswordEncryptor;
+import com.nt.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -331,6 +328,7 @@ public class AgentFacade {
         AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
         tableDO.setTableType(templateDO.getTableType());
         tableDO.setTableScale(templateDO.getTableScale());
+        tableDO.setQueueKey(TableQueueUtils.buildQueueKey(tableDO.getWalletType(), tableDO.getTableType(), tableDO.getTableScale(), tableDO.getTablePlayerNumLimit()));
         // 保存并返回
         tableRepository.save(tableDO);
         return tableDO;

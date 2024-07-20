@@ -16,6 +16,10 @@ import lombok.NoArgsConstructor;
 @Builder
 @TableName("nt_game_table")
 public class TableDO extends BaseDO {
+
+    @ApiModelProperty("快速桌-桌子队列KEY")
+    private String queueKey;
+
     @ApiModelProperty("冗余roomType")
     private Integer roomType;
     @ApiModelProperty("钱包类型")
@@ -58,7 +62,6 @@ public class TableDO extends BaseDO {
     public String toSimpleString() {
         return "TableDO{" +
                 ", gameRound=" + gameRound +
-                ", curPlayerNum=" + curPlayerNum +
                 ", tablePlayerNumLimit=" + tablePlayerNumLimit +
                 ", status=" + status +
                 '}';

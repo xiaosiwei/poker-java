@@ -121,11 +121,16 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         otherCards.sort(Comparator.reverseOrder());
         actionVO.setOtherCards(otherCards);
         actionVO.setOtherCards4Out(otherCards4Out);
-        //设置赔率
-        actionVO.setOdds(BigDecimal.valueOf(gameBO.getDeck().size())
-                .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
-                .multiply(BigDecimal.valueOf(0.95))
-                .subtract(BigDecimal.ONE));
+
+        if (outs.size() == 0) {
+            actionVO.setOdds(BigDecimal.ZERO);
+        } else {
+            //设置赔率
+            actionVO.setOdds(BigDecimal.valueOf(gameBO.getDeck().size())
+                    .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
+                    .multiply(BigDecimal.valueOf(0.95))
+                    .subtract(BigDecimal.ONE));
+        }
         //整数返回，向上取整
         actionVO.setIncrAmount(curWinner.getCurrentBet().divide(actionVO.getOdds(), 0, RoundingMode.UP));
         return actionVO;
