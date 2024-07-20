@@ -17,7 +17,7 @@ public class AppTelegramPushTemplateDO extends BaseDO {
     @ApiModelProperty("模板名称")
     private String name;
     @ApiModelProperty("图片地址")
-    private String fileId;
+    private String photoUrl;
     @ApiModelProperty("内容")
     private String text;
     @ApiModelProperty("推送状态: 0-关闭;1-开启")

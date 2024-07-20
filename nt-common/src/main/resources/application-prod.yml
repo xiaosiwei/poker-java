@@ -52,3 +52,7 @@ telegram:
 
 currency:
   url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny
+
+newtoken:
+  app:
+    url: https://www.swordsartist001.digital?botUsername=%s

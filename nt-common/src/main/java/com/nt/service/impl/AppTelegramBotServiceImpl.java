@@ -110,6 +110,6 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
 
     @Override
     public AppTelegramBotDO getByAdminUserId(Long adminUserId) {
-        return appTelegramBotRepository.getByTelegramUserId(adminUserId);
+        return appTelegramBotRepository.getByAdminUserId(adminUserId);
     }
 }
