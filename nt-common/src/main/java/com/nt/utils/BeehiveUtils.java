@@ -33,14 +33,13 @@ public class BeehiveUtils {
     }
 
     public static Long getTableSerialNo(TableSerialNoReqVO reqVO) {
-//        String url = BASE_URL.concat("/table/serialNo");
-//        String res = HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
-//        if (StringUtils.isNotBlank(res)) {
-//            JSONObject resJSON = JSON.parseObject(res);
-//            return resJSON.getLong("data");
-//        }
-//        throw new RuntimeException("invoke beehive error!!!");
-        return 1L;
+        String url = BASE_URL.concat("/table/serialNo");
+        String res = HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
+        if (StringUtils.isNotBlank(res)) {
+            JSONObject resJSON = JSON.parseObject(res);
+            return resJSON.getLong("data");
+        }
+        throw new RuntimeException("invoke beehive error!!!");
     }
 
     public static Boolean isLive(Long userId) {
