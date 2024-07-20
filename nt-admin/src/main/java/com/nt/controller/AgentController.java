@@ -128,14 +128,14 @@ public class AgentController {
 
     @PostMapping("/member/chainWallet/list")
     @ApiOperation(value = "会员链上钱包列表")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public PageResponseVO<AdminChainUserWalletListResVO> memberChainWalletList(@RequestBody PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         return adminCommonFacade.getMemberChainWalletList(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/member/chainWallet/gather/list")
     @ApiOperation(value = "会员链上钱包归集记录列表")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public PageResponseVO<AdminGatherOrderListResVO> memberGatherOrderList(@RequestBody PageRequestVO<AdminGatherOrderListRequestVO> request) {
         return adminCommonFacade.getMemberGatherOrderList(AdminServletUtils.getUserLogin(), request);
     }
@@ -156,7 +156,7 @@ public class AgentController {
 
     @PostMapping("/member/chainWallet/gather/batchGather")
     @ApiOperation(value = "批量归集")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public Boolean batchGather(@RequestBody List<AdminGatherBatchRequestVO> request) {
         return agentFacade.batchGather(AdminServletUtils.getUserLogin(), request);
     }
@@ -170,7 +170,7 @@ public class AgentController {
 
     @PostMapping("/withdraw/config/detail")
     @ApiOperation(value = "代理提现配置详情")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public AdminWithdrawConfigResVO withdrawConfigDetail() {
         AdminTokenDTO tokenDTO = AdminServletUtils.getUserLogin();
         Long adminUserId = UserTypeEnum.AGENT.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
@@ -186,7 +186,7 @@ public class AgentController {
 
     @PostMapping("/charge/config/detail")
     @ApiOperation(value = "代理充值配置详情")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public AdminChargeConfigResVO chargeConfigDetail() {
         AdminTokenDTO tokenDTO = AdminServletUtils.getUserLogin();
         Long adminUserId = UserTypeEnum.AGENT.equalByCode(tokenDTO.getUserType()) ? tokenDTO.getId() : tokenDTO.getAdminUserId();
@@ -231,14 +231,14 @@ public class AgentController {
 
     @PostMapping("/setCustomConfig")
     @ApiOperation(value = "代理客服配置")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public void setCustomConfig(@RequestBody AdminCustomRequestVO requestVO) {
         agentFacade.setCustomConfig(AdminServletUtils.getAdminUserId(), requestVO);
     }
 
     @PostMapping("/getCustomConfig")
     @ApiOperation(value = "获取代理客服配置信息")
-    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT})
     public AdminCustomResVO getCustomConfig() {
         return agentFacade.getCustomConfig(AdminServletUtils.getAdminUserId());
     }
