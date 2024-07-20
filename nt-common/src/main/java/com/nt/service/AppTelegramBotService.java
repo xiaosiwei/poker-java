@@ -1,6 +1,6 @@
 package com.nt.service;
 
-import com.nt.common.enums.TelegramBotStatusEnum;
+import com.nt.common.enums.telegram.TelegramBotStatusEnum;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 
 import java.util.List;

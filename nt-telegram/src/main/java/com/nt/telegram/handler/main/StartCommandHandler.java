@@ -2,7 +2,7 @@ package com.nt.telegram.handler.main;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Maps;
-import com.nt.common.enums.TelegramTextEnum;
+import com.nt.common.enums.telegram.TelegramTextEnum;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.service.AppTelegramService;
@@ -13,6 +13,7 @@ import com.nt.telegram.context.BotContext;
 import com.nt.telegram.handler.ITelegramHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
@@ -36,7 +37,8 @@ public class StartCommandHandler extends ITelegramHandler {
 
     private static final Map<String, Integer> homeMsgIdMap = new ConcurrentHashMap<>();
 
-    private static final String APP_URL = "https://www.swordsartist001.digital?botUsername=%s";
+    @Value("${newtoken.app.url}")
+    private String APP_URL;
 
     @Resource
     private AppTelegramService telegramService;
@@ -69,7 +71,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
-        AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, nick, invitedCode);
+        AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
         Message message = sendHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
         //删除旧的消息
         Integer preHomeMsgId = getHomeMsg(update);

@@ -1,22 +1,25 @@
 package com.nt.facade;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.google.common.collect.Lists;
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.common.enums.UserConfigType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.telegram.TelegramPushTaskStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.TableHelper;
-import com.nt.model.bo.game.holdem.HoldemTableBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.AdminSubUserQueryParam;
 import com.nt.model.query.AdminUserQueryParam;
+import com.nt.model.query.TelegramPushTaskQueryParam;
+import com.nt.model.query.TelegramPushTemplateQueryParam;
+import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
-import com.nt.model.res.admin.AdminChargeConfigResVO;
-import com.nt.model.res.admin.AdminCustomResVO;
-import com.nt.model.res.admin.AdminGatherConfigResVO;
-import com.nt.model.res.admin.AdminWithdrawConfigResVO;
+import com.nt.model.res.PageResponseVO;
+import com.nt.model.res.admin.*;
 import com.nt.repository.admin.AdminChargeConfigRepository;
 import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
@@ -30,6 +33,10 @@ import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
+import com.nt.repository.telegram.AppTelegramPushTaskRepository;
+import com.nt.repository.telegram.AppTelegramPushTemplateRepository;
+import com.nt.repository.telegram.domain.AppTelegramPushTaskDO;
+import com.nt.repository.telegram.domain.AppTelegramPushTemplateDO;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.AdminConfigService;
@@ -80,6 +87,12 @@ public class AgentFacade {
 
     @Resource
     private AdminConfigService userConfigService;
+    @Resource
+    private AdminCommonFacade adminCommonFacade;
+    @Resource
+    private AppTelegramPushTemplateRepository appTelegramPushTemplateRepository;
+    @Resource
+    private AppTelegramPushTaskRepository appTelegramPushTaskRepository;
 
     public Boolean createOperator(CreateSubAdminRequestVO request) {
         AssertUtils.notBlank(request.getName(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Name mustn't be blank!");
@@ -392,5 +405,127 @@ public class AgentFacade {
         AdminCustomResVO resVO = new AdminCustomResVO();
         resVO.setTgAccount(result);
         return resVO;
+    }
+
+    public PageResponseVO<AppTelegramPushTemplateResVO> listPushTemplate(PageRequestVO<AppTelegramPushTemplateRequestVO> request) {
+        adminCommonFacade.pageParamValidate(request);
+        TelegramPushTemplateQueryParam queryParam = new TelegramPushTemplateQueryParam();
+        BeanUtils.copyProperties(request.getParam(), queryParam);
+        IPage<AppTelegramPushTemplateDO> pushDOIPage = appTelegramPushTemplateRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
+        PageResponseVO<AppTelegramPushTemplateResVO> result = new PageResponseVO<>();
+        result.setTotal(pushDOIPage.getTotal());
+        result.setRecords(CollectionUtils.isEmpty(pushDOIPage.getRecords()) ? Lists.newArrayList()
+                : pushDOIPage.getRecords().stream().map(AppTelegramPushTemplateResVO::new).collect(Collectors.toList()));
+        return result;
+    }
+
+    public Boolean createPushTemplate(AppTelegramPushTemplateRequestVO request) {
+        AssertUtils.notBlank(request.getFileId(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Picture is null!");
+        AssertUtils.notBlank(request.getText(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Text is null!");
+
+        AppTelegramPushTemplateDO templateDO = new AppTelegramPushTemplateDO();
+        BeanUtils.copyProperties(request, templateDO);
+        templateDO.setTaskCount(0);
+        templateDO.setStatus(1);
+        templateDO.setVerifyUserName(AdminServletUtils.getUserLogin().getName());
+        return appTelegramPushTemplateRepository.save(templateDO);
+    }
+
+    public Boolean switchPushTemplateStatus(AppTelegramPushTemplateRequestVO request) {
+        AppTelegramPushTemplateDO templateDO = appTelegramPushTemplateRepository.getById(request.getId());
+        // 如果没找到，或者越权
+        if (Objects.isNull(templateDO) || !templateDO.getAdminUserId().equals(request.getAdminUserId())) {
+            return false;
+        }
+
+        AppTelegramPushTemplateDO updateDO = new AppTelegramPushTemplateDO();
+        updateDO.setId(request.getId());
+        updateDO.setStatus(BooleanUtils.toInteger(!BooleanUtils.toBoolean(templateDO.getStatus())));
+        updateDO.setVerifyUserName(AdminServletUtils.getUserLogin().getName());
+        return appTelegramPushTemplateRepository.updateById(updateDO);
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public Boolean deletePushTemplate(AppTelegramPushTemplateRequestVO request) {
+        AppTelegramPushTemplateDO templateDO = appTelegramPushTemplateRepository.getById(request.getId());
+        // 如果没找到，或者越权
+        if (Objects.isNull(templateDO) || !templateDO.getAdminUserId().equals(request.getAdminUserId())) {
+            return false;
+        }
+
+        // 如果还有进行中的任务
+        TelegramPushTaskQueryParam taskQueryParam = new TelegramPushTaskQueryParam();
+        taskQueryParam.setTemplateId(templateDO.getId());
+        taskQueryParam.setStatus(TelegramPushTaskStatus.PUSHING.getCode());
+        List<AppTelegramPushTaskDO> taskDOS = appTelegramPushTaskRepository.listByParam(taskQueryParam);
+        AssertUtils.isEmpty(taskDOS, IResponseStatusMsg.APIEnum.STATUS_ERROR, "PUSHING task remind.");
+
+        // 先删除task
+        appTelegramPushTaskRepository.removeByTemplateId(templateDO.getId());
+
+        // 再删除template
+        return appTelegramPushTemplateRepository.removeById(templateDO.getId());
+    }
+
+    public Boolean createPushTask(AppTelegramPushTaskRequestVO request) {
+        AppTelegramPushTaskDO taskDO = new AppTelegramPushTaskDO();
+        BeanUtils.copyProperties(request, taskDO);
+
+        // 获得模板信息(名称)
+        AppTelegramPushTemplateDO templateDO = appTelegramPushTemplateRepository.getById(request.getTemplateId());
+        taskDO.setTemplateName(templateDO.getName());
+        taskDO.setVerifyUserName(AdminServletUtils.getUserLogin().getName());
+        taskDO.setStatus(TelegramPushTaskStatus.WAITING.getCode());
+        taskDO.setTouchUserCount(0L);
+
+        return appTelegramPushTaskRepository.save(taskDO);
+    }
+
+    public PageResponseVO<AppTelegramPushTaskResVO> listPushTask(PageRequestVO<AppTelegramPushTaskRequestVO> request) {
+        adminCommonFacade.pageParamValidate(request);
+
+        TelegramPushTaskQueryParam queryParam = new TelegramPushTaskQueryParam();
+        BeanUtils.copyProperties(request.getParam(), queryParam);
+        IPage<AppTelegramPushTaskDO> taskDOIPage = appTelegramPushTaskRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
+        PageResponseVO<AppTelegramPushTaskResVO> result = new PageResponseVO<>();
+        result.setTotal(taskDOIPage.getTotal());
+        if (CollectionUtils.isEmpty(taskDOIPage.getRecords())) {
+            return result;
+        }
+
+        // 封装返回结果
+        Map<Long, AppTelegramPushTemplateDO> templateDOMap =
+                appTelegramPushTemplateRepository.mapByIds(Lists.transform(taskDOIPage.getRecords(), AppTelegramPushTaskDO::getTemplateId));
+        List<AppTelegramPushTaskResVO> records = Lists.newArrayList();
+        for (AppTelegramPushTaskDO taskDO : taskDOIPage.getRecords()) {
+            AppTelegramPushTaskResVO resVO = new AppTelegramPushTaskResVO();
+            BeanUtils.copyProperties(taskDO, resVO);
+
+            AppTelegramPushTemplateDO templateDO = templateDOMap.getOrDefault(taskDO.getTemplateId(), new AppTelegramPushTemplateDO());
+            resVO.setPicUrl(templateDO.getFileId());
+            resVO.setText(templateDO.getText());
+            records.add(resVO);
+        }
+        result.setRecords(records);
+
+        return result;
+    }
+
+    public Boolean closeTelegramPushTask(AppTelegramPushTaskRequestVO request) {
+        AppTelegramPushTaskDO oldTaskDO = appTelegramPushTaskRepository.getById(request.getId());
+        // 如果没找到，或者越权
+        if (Objects.isNull(oldTaskDO) || !oldTaskDO.getAdminUserId().equals(request.getAdminUserId())) {
+            return false;
+        }
+
+        // 推送中的任务不能关闭
+        AssertUtils.isTrue(!TelegramPushTaskStatus.FINISH.equalByCode(oldTaskDO.getStatus()), IResponseStatusMsg.APIEnum.STATUS_ERROR,
+                "Task is running!");
+
+        AppTelegramPushTaskDO updateDO = new AppTelegramPushTaskDO();
+        updateDO.setId(oldTaskDO.getId());
+        updateDO.setStatus(TelegramPushTaskStatus.CLOSE.getCode());
+
+        return appTelegramPushTaskRepository.updateById(updateDO);
     }
 }

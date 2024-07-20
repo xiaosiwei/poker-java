@@ -1,7 +1,7 @@
 package com.nt.repository.telegram.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.nt.common.enums.TelegramLanguageTypeEnum;
+import com.nt.common.enums.telegram.TelegramLanguageTypeEnum;
 import com.nt.repository.base.BaseDO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 public class AppTelegramConfigDO extends BaseDO {
     @ApiModelProperty("Telegram用户ID")
     private Long telegramUserId;
+    @ApiModelProperty("Telegram会话ID")
+    private String telegramChatId;
     /**
      * @see TelegramLanguageTypeEnum
      */

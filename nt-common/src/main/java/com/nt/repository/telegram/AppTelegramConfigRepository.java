@@ -1,5 +1,6 @@
 package com.nt.repository.telegram;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 
@@ -11,7 +12,5 @@ public interface AppTelegramConfigRepository extends IService<AppTelegramConfigD
 
     void updateByTelegramUserId(AppTelegramConfigDO updateDO);
 
-    void updateDefaultUserId(Long id, Long defaultUserId);
-
-    Long countByReferUserIds(List<Long> userIds);
+    IPage<AppTelegramConfigDO> pageByAdminUserId(Long adminUserId, Integer page, Integer pageSize);
 }
