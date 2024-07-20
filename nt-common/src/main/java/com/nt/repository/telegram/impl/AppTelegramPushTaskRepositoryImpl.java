@@ -55,7 +55,7 @@ public class AppTelegramPushTaskRepositoryImpl extends ServiceImpl<AppTelegramPu
     public List<AppTelegramPushTaskDO> listWaiting() {
         LambdaQueryWrapper<AppTelegramPushTaskDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AppTelegramPushTaskDO::getStatus, TelegramPushTaskStatus.WAITING.getCode());
-        wrapper.ge(AppTelegramPushTaskDO::getTaskTime, LocalDateTime.now());
+        wrapper.le(AppTelegramPushTaskDO::getTaskTime, LocalDateTime.now());
 
         return list(wrapper);
     }

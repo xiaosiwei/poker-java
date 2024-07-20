@@ -1,15 +1,15 @@
-package com.nt.job.telegram;
+package com.nt.components;
 
 import org.telegram.telegrambots.bots.DefaultAbsSender;
 import org.telegram.telegrambots.bots.DefaultBotOptions;
-import org.telegram.telegrambots.meta.api.methods.BotApiMethod;
-import org.telegram.telegrambots.meta.api.objects.Message;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
-public class TelegramSender4Job extends DefaultAbsSender {
+/**
+ * 通用common，可随时实例化
+ */
+public class TelegramSenderCommon extends DefaultAbsSender {
     private String token;
     private String username;
-    protected TelegramSender4Job(String token, String username) {
+    public TelegramSenderCommon(String token, String username) {
         super(new DefaultBotOptions());
         this.token = token;
         this.username = username;
