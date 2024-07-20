@@ -1,6 +1,7 @@
 package com.nt.controller;
 
 import com.nt.job.admin.AdminSummaryJob;
+import com.nt.job.telegram.TelegramPushJob;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -21,8 +22,10 @@ import javax.annotation.Resource;
 public class TestEventLogController {
 //    @Resource
 //    private CryptoJob cryptoJob;
+//    @Resource
+//    private AdminSummaryJob adminSummaryJob;
     @Resource
-    private AdminSummaryJob adminSummaryJob;
+    private TelegramPushJob telegramPushJob;
 //    @Resource
 //    private ErcUsdtEventLogHandler ercUsdtEventLogHandler;
 //
@@ -48,10 +51,14 @@ public class TestEventLogController {
 //        tronUsdtEventLogHandler.syncLogFromChain();
 //    }
 
-    @GetMapping("/summaryJob")
-    @ApiOperation(value = "测试代理汇总")
-    public void summaryJob() {
-        adminSummaryJob.doJob();
+//    @GetMapping("/summaryJob")
+//    @ApiOperation(value = "测试代理汇总")
+//    public void summaryJob() {
+//        adminSummaryJob.doJob();
+//    }
+    @GetMapping("/push")
+    public void push() {
+        telegramPushJob.doJob();
     }
 //
 //    @GetMapping("/consumeEvent")

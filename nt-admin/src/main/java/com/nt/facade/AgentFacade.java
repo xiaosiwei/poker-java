@@ -420,7 +420,7 @@ public class AgentFacade {
     }
 
     public Boolean createPushTemplate(AppTelegramPushTemplateRequestVO request) {
-        AssertUtils.notBlank(request.getFileId(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Picture is null!");
+        AssertUtils.notBlank(request.getPhotoUrl(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Picture is null!");
         AssertUtils.notBlank(request.getText(), IResponseStatusMsg.APIEnum.PARAM_ERROR, "Text is null!");
 
         AppTelegramPushTemplateDO templateDO = new AppTelegramPushTemplateDO();
@@ -502,7 +502,7 @@ public class AgentFacade {
             BeanUtils.copyProperties(taskDO, resVO);
 
             AppTelegramPushTemplateDO templateDO = templateDOMap.getOrDefault(taskDO.getTemplateId(), new AppTelegramPushTemplateDO());
-            resVO.setPicUrl(templateDO.getFileId());
+            resVO.setPicUrl(templateDO.getPhotoUrl());
             resVO.setText(templateDO.getText());
             records.add(resVO);
         }

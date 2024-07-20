@@ -54,23 +54,23 @@ public class AppTelegramBotRepositoryImpl extends ServiceImpl<AppTelegramBotMapp
 
         LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.in(AppTelegramBotDO::getAdminUserId, adminUserIds);
-        List<AppTelegramBotDO> appTelegramBotDOS =list(wrapper);
+        List<AppTelegramBotDO> appTelegramBotDOS = list(wrapper);
 
         return appTelegramBotDOS.stream().collect(Collectors.toMap(AppTelegramBotDO::getAdminUserId, Function.identity()));
     }
 
     @Override
-    public  boolean updateByUserId(Long userId,String token,String name,String username){
+    public boolean updateByUserId(Long userId, String token, String name, String username) {
         LambdaUpdateWrapper<AppTelegramBotDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(AppTelegramBotDO::getId, userId)
-                .set(AppTelegramBotDO::getToken,token )
+                .set(AppTelegramBotDO::getToken, token)
                 .set(AppTelegramBotDO::getName, name)
                 .set(AppTelegramBotDO::getUsername, username);
         return update(wrapper);
     }
 
     @Override
-    public AppTelegramBotDO getByTelegramUserId(Long adminUserId) {
+    public AppTelegramBotDO getByAdminUserId(Long adminUserId) {
         LambdaQueryWrapper<AppTelegramBotDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AppTelegramBotDO::getAdminUserId, adminUserId);
         return getOne(wrapper);

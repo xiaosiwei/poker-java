@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Maps;
 import com.nt.common.enums.telegram.TelegramPushTaskStatus;
 import com.nt.common.enums.telegram.TelegramTextEnum;
-import com.nt.model.query.AppUserQueryParam;
+import com.nt.components.TelegramSenderCommon;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.AppTelegramPushTaskRepository;
@@ -14,14 +14,10 @@ import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.telegram.domain.AppTelegramPushTaskDO;
 import com.nt.repository.telegram.domain.AppTelegramPushTemplateDO;
-import com.nt.repository.user.AppUserRepository;
-import com.nt.repository.user.domain.AppUserDO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -38,7 +34,7 @@ import java.util.stream.Collectors;
 
 @Component
 @Slf4j
-@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class TelegramPushJob {
     @Resource
     private AppTelegramPushTaskRepository taskRepository;
@@ -54,7 +50,7 @@ public class TelegramPushJob {
     /**
      * 5秒跑一次
      */
-    @Scheduled(cron = "0/5 * * * * ?")
+//    @Scheduled(cron = "0/5 * * * * ?")
     public void doJob() {
         log.info("【TelegramPushJob】Start!");
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
@@ -62,7 +58,7 @@ public class TelegramPushJob {
             return;
         }
 
-        Map<Long, TelegramSender4Job> senderMap = buildSenderMap(taskDOS);
+        Map<Long, TelegramSenderCommon> senderMap = buildSenderMap(taskDOS);
         for (AppTelegramPushTaskDO taskDO : taskDOS) {
             // 如果模板关闭，则不推送
             AppTelegramPushTemplateDO templateDO = templateRepository.getById(taskDO.getTemplateId());
@@ -74,7 +70,7 @@ public class TelegramPushJob {
             taskRepository.updateStatus(taskDO.getId(), TelegramPushTaskStatus.PUSHING.getCode());
 
             // 获取admin telegramBot
-            TelegramSender4Job sender = senderMap.get(taskDO.getAdminUserId());
+            TelegramSenderCommon sender = senderMap.get(taskDO.getAdminUserId());
 
             // 更新触达人数，并更新为已完成
             Long touchUserCount = doTask(taskDO, templateDO, sender);
@@ -87,7 +83,7 @@ public class TelegramPushJob {
         log.info("【TelegramPushJob】Finish!");
     }
 
-    private Long doTask(AppTelegramPushTaskDO taskDO, AppTelegramPushTemplateDO templateDO, TelegramSender4Job sender) {
+    private Long doTask(AppTelegramPushTaskDO taskDO, AppTelegramPushTemplateDO templateDO, TelegramSenderCommon sender) {
         Integer pageSize = 200;
         Long touchUserCount = 0L;
 
@@ -112,7 +108,7 @@ public class TelegramPushJob {
         return touchUserCount;
     }
 
-    private void doSend(AppTelegramConfigDO telegramConfigDO, AppTelegramPushTemplateDO templateDO, TelegramSender4Job sender) throws TelegramApiException {
+    private void doSend(AppTelegramConfigDO telegramConfigDO, AppTelegramPushTemplateDO templateDO, TelegramSenderCommon sender) throws TelegramApiException {
         if (StringUtils.isBlank(telegramConfigDO.getTelegramChatId())) {
             return;
         }
@@ -124,7 +120,7 @@ public class TelegramPushJob {
         SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                 .replyMarkup(buildUrlKeyboard(row))
                 .chatId(telegramConfigDO.getTelegramChatId())
-                .photo(new InputFile(templateDO.getFileId()))
+                .photo(new InputFile(templateDO.getPhotoUrl()))
                 .build();
         log.info("build start message，the content is:{}", JSON.toJSONString(sendPhoto));
 
@@ -132,13 +128,13 @@ public class TelegramPushJob {
     }
 
 
-    private Map<Long, TelegramSender4Job> buildSenderMap(List<AppTelegramPushTaskDO> taskDOS ) {
+    private Map<Long, TelegramSenderCommon> buildSenderMap(List<AppTelegramPushTaskDO> taskDOS ) {
         // 获得所有的bot配置，并构造senderMap
         List<Long> adminUserIds = taskDOS.stream().map(AppTelegramPushTaskDO::getAdminUserId).distinct().collect(Collectors.toList());
-        List<AppTelegramBotDO> botDOS = telegramBotRepository.listByIds(adminUserIds);
-        Map<Long, TelegramSender4Job> result = Maps.newHashMap();
-        for (AppTelegramBotDO botDO : botDOS) {
-            result.put(botDO.getAdminUserId(), new TelegramSender4Job(botDO.getToken(), botDO.getUsername()));
+        Map<Long, AppTelegramBotDO> botDOMap = telegramBotRepository.mapByAdminUserIds(adminUserIds);
+        Map<Long, TelegramSenderCommon> result = Maps.newHashMap();
+        for (AppTelegramBotDO botDO : botDOMap.values()) {
+            result.put(botDO.getAdminUserId(), new TelegramSenderCommon(botDO.getToken(), botDO.getUsername()));
         }
         return result;
     }

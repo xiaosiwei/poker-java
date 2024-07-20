@@ -52,3 +52,13 @@ telegram:
 
 currency:
   url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny
+
+newtoken:
+  app:
+    url: https://www.swordsartist001.digital?botUsername=%s
+
+huawei:
+  endPoint: obs.ap-southeast-1.myhuaweicloud.com
+  ak: VA2EZURYVODBKANWFKVI
+  sk: aGCMn2WW8Psh9gEeCBQYQizFJumfi6vQ6fY2b3ZX
+  bucketName: sword-test
