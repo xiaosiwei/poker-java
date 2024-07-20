@@ -58,6 +58,19 @@ public class PokerHand implements Comparable<PokerHand> {
         List<Card.Rank> thisRanks = getSortedRanks(thisCards);
         List<Card.Rank> otherRanks = getSortedRanks(otherCards);
 
+        Boolean thisA2345 = HandEvaluator.isA2345(thisRanks);
+        Boolean otherA2345 = HandEvaluator.isA2345(otherRanks);
+
+        if (thisA2345 || otherA2345) {
+            if (!otherA2345) {
+                return -1;
+            }
+            if (!thisA2345) {
+                return 1;
+            }
+            return 0;
+        }
+
         for (int i = 0; i < thisRanks.size(); i++) {
             int rankComparison = thisRanks.get(i).compareTo(otherRanks.get(i));
             if (rankComparison != 0) {

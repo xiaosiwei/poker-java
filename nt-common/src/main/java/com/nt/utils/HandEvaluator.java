@@ -3,6 +3,7 @@ package com.nt.utils;
 import com.nt.model.bo.game.Card;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -53,7 +54,11 @@ public class HandEvaluator {
     }
 
     private static boolean isRoyalFlush(List<Card> cards) {
-        return isStraightFlush(cards) && cards.stream().anyMatch(card -> card.getRank() == Card.Rank.ACE);
+        if (isStraightFlush(cards)) {
+            List<Card.Rank> ranks = cards.stream().map(Card::getRank).collect(Collectors.toList());
+            return ranks.contains(Card.Rank.ACE) && ranks.contains(Card.Rank.KING);
+        }
+        return false;
     }
 
     private static boolean isStraightFlush(List<Card> cards) {
@@ -82,10 +87,24 @@ public class HandEvaluator {
         }
         for (int i = 0; i < ranks.size() - 1; i++) {
             if (ranks.get(i).ordinal() + 1 != ranks.get(i + 1).ordinal()) {
-                return false;
+                return isA2345(ranks);
             }
         }
         return true;
+    }
+    public static boolean isA2345(List<Card.Rank> ranks){
+        //排序
+        ranks.sort(Comparator.comparing(Card.Rank::ordinal));
+        //头=2，尾=A，
+        if (ranks.get(0).equals(Card.Rank.TWO) && ranks.get(ranks.size() - 1).equals(Card.Rank.ACE)) {
+            for (int i = 0; i < ranks.size() - 2; i++) {
+                if (ranks.get(i).ordinal() + 1 != ranks.get(i + 1).ordinal()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private static boolean isThreeOfAKind(List<Card> cards) {
