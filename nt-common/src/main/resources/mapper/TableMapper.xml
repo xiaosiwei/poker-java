@@ -30,7 +30,7 @@
             AND room_type = #{roomType}
         </if>
         <if test="gameScale != null">
-            AND game_scale = #{gameScale}
+            AND table_scale = #{gameScale}
         </if>
         <if test="walletType != null">
             AND wallet_type = #{walletType}
