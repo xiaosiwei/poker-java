@@ -49,11 +49,14 @@ public class HoldemPlayerActionProcessor implements IPlayerActionProcessor {
     public String createPlayerActionBO(PlayerDO playerDO, GameDO gameDO, Integer playerAction, BigDecimal opAmount) {
         HoldemPlayerActionBO playerActionBO = new HoldemPlayerActionBO();
         playerActionBO.setAction(playerAction);
+
+        BigDecimal opAmt = opAmount == null ? BigDecimal.ZERO : opAmount;
+
         if (null != gameDO) {
             HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
             playerActionBO.setGameStage(gameBO.getCurrentStage());
-            playerActionBO.setBeforeGameBet(gameBO.getPot());
-            playerActionBO.setAfterGameBet(null == opAmount ? gameBO.getPot() : gameBO.getPot().add(opAmount));
+            playerActionBO.setBeforeGameBet(gameBO.getPot().subtract(opAmt));
+            playerActionBO.setAfterGameBet(gameBO.getPot());
         } else {
             playerActionBO.setGameStage(-1);
             playerActionBO.setBeforeGameBet(BigDecimal.ZERO);

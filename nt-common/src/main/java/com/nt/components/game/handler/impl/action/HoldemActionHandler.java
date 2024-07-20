@@ -426,6 +426,10 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (!handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getPlayerDO().getSeatNo())) {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.NOT_YOUR_ROUND);
         }
+
+        if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INCUR_ROUND);
+        }
     }
 
     private void checkRaise(HoldemActionHandlerBO handlerBO) {

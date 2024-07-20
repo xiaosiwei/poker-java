@@ -68,8 +68,8 @@ public class PlayerActionHelper {
         IPlayerActionProcessor processor = playerActionProcessorMap.get(RoomType.byCode(playerDO.getRoomType()));
         if (Objects.nonNull(playerAction)) {
             if (Objects.nonNull(opAmount)) {
-                playerActionDO.setBeforePlayerChipAmount(playerDO.getChipAmount());
-                playerActionDO.setAfterPlayerChipAmount(playerDO.getChipAmount().subtract(opAmount));
+                playerActionDO.setBeforePlayerChipAmount(playerDO.getChipAmount().add(opAmount));
+                playerActionDO.setAfterPlayerChipAmount(playerDO.getChipAmount());
             }
             playerActionDO.setBizValue(processor.createPlayerActionBO(playerDO, gameDO, playerAction, opAmount));
         }

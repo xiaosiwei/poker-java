@@ -135,6 +135,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         NO_FREE_TABLES(5030, "There are no free tables!!!!"),
 
+        INCUR_ROUND(5031, "is incur round, can not do action"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 
