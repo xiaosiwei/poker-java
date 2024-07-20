@@ -1,10 +1,13 @@
 package com.nt.repository.telegram.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.telegram.mapper.AppTelegramConfigMapper;
+import com.nt.repository.user.domain.AppUserDO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
@@ -37,14 +40,10 @@ public class AppTelegramConfigRepositoryImpl extends ServiceImpl<AppTelegramConf
     }
 
     @Override
-    public void updateDefaultUserId(Long id, Long defaultUserId) {
-        baseMapper.updateDefaultUserId(id, defaultUserId);
-    }
-
-    @Override
-    public Long countByReferUserIds(List<Long> userIds) {
+    public IPage<AppTelegramConfigDO> pageByAdminUserId(Long adminUserId, Integer page, Integer pageSize) {
         LambdaQueryWrapper<AppTelegramConfigDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(AppTelegramConfigDO::getReferUserId, userIds);
-        return count(wrapper);
+        wrapper.eq(AppTelegramConfigDO::getAdminUserId, adminUserId);
+        IPage<AppTelegramConfigDO> paramPage = new Page<>(page, pageSize);
+        return this.page(paramPage, wrapper);
     }
 }

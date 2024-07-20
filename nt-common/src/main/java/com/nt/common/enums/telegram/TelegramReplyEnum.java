@@ -1,4 +1,4 @@
-package com.nt.common.enums;
+package com.nt.common.enums.telegram;
 
 import lombok.Getter;
 

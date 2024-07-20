@@ -1,7 +1,8 @@
 // All rights reserved
-package com.nt.common.enums;
+package com.nt.common.enums.telegram;
 
 
+import com.nt.common.enums.IEnumItem;
 import com.nt.utils.CompareUtils;
 
 /**

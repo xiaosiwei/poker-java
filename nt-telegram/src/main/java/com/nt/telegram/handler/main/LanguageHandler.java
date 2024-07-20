@@ -1,8 +1,8 @@
 package com.nt.telegram.handler.main;
 
-import com.nt.common.enums.TelegramBtnEnum;
-import com.nt.common.enums.TelegramLanguageTypeEnum;
-import com.nt.common.enums.TelegramTextEnum;
+import com.nt.common.enums.telegram.TelegramBtnEnum;
+import com.nt.common.enums.telegram.TelegramLanguageTypeEnum;
+import com.nt.common.enums.telegram.TelegramTextEnum;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.service.AppTelegramService;
 import com.nt.telegram.TelegramBotSender;
@@ -10,8 +10,6 @@ import com.nt.telegram.TelegramConst;
 import com.nt.telegram.handler.ITelegramHandler;
 import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Update;

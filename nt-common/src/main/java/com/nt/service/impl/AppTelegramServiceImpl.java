@@ -1,10 +1,8 @@
 package com.nt.service.impl;
 
 import com.nt.common.enums.AppConfigType;
-import com.nt.common.enums.TelegramLanguageTypeEnum;
-import com.nt.common.enums.UserConfigType;
+import com.nt.common.enums.telegram.TelegramLanguageTypeEnum;
 import com.nt.repository.game.PlayerRepository;
-import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
@@ -17,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Objects;
 
 @Slf4j
@@ -40,7 +37,8 @@ public class AppTelegramServiceImpl implements AppTelegramService {
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public AppTelegramConfigDO initAndReturn(AppTelegramBotDO botDO, Long telegramUserId, String nick, String referCode) {
+    public AppTelegramConfigDO initAndReturn(AppTelegramBotDO botDO, Long telegramUserId, String telegramChatId,
+                                             String nick, String referCode) {
         AppTelegramConfigDO result = telegramConfigRepository.getByTelegramUserId(telegramUserId);
         log.info("【START】Telegram Config is :{}", result);
         if (Objects.isNull(result)) {
@@ -63,8 +61,18 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             saveConfigDO.setLanguage(TelegramLanguageTypeEnum.CHINESE.getCode());
             saveConfigDO.setUserId(userDO.getId());
             saveConfigDO.setAdminUserId(userDO.getAdminUserId());
+            saveConfigDO.setTelegramChatId(telegramChatId);
             telegramConfigRepository.save(saveConfigDO);
             result = saveConfigDO;
+        } else {
+            log.info("【START】Telegram chatId diff, update it! Origin chatId:{}, New chatId: {}",
+                    result.getTelegramChatId(), telegramChatId);
+            if (StringUtils.isNotBlank(telegramChatId) && !telegramChatId.equals(result.getTelegramChatId())) {
+                AppTelegramConfigDO updateConfigDO = new AppTelegramConfigDO();
+                updateConfigDO.setId(result.getId());
+                updateConfigDO.setTelegramChatId(telegramChatId);
+                telegramConfigRepository.updateById(updateConfigDO);
+            }
         }
         return result;
     }
@@ -86,23 +94,5 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     @Override
     public void update(AppTelegramConfigDO configDO) {
         telegramConfigRepository.updateById(configDO);
-    }
-
-    @Override
-    public void updateDefaultUserId(Long id, Long defaultUserId) {
-        telegramConfigRepository.updateDefaultUserId(id, defaultUserId);
-    }
-
-    @Override
-    public void updateReferUserId(Long id, Long referUserId) {
-        AppTelegramConfigDO updateDO = new AppTelegramConfigDO();
-        updateDO.setId(id);
-        updateDO.setReferUserId(referUserId);
-        telegramConfigRepository.updateById(updateDO);
-    }
-
-    @Override
-    public Long countByReferUserIds(List<Long> userIds) {
-        return telegramConfigRepository.countByReferUserIds(userIds);
     }
 }

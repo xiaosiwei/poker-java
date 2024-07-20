@@ -10,11 +10,9 @@ import com.nt.filter.AdminAuthRequired;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
-import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
-import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -241,5 +239,61 @@ public class AgentController {
     @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
     public AdminCustomResVO getCustomConfig() {
         return agentFacade.getCustomConfig(AdminServletUtils.getAdminUserId());
+    }
+
+    @PostMapping("/push/template/list")
+    @ApiOperation(value = "推送模板列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AppTelegramPushTemplateResVO> telegramPushTemplateList(@RequestBody PageRequestVO<AppTelegramPushTemplateRequestVO> request) {
+        request.getParam().setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.listPushTemplate(request);
+    }
+
+    @PostMapping("/push/template/create")
+    @ApiOperation(value = "创建推送模板")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean telegramPushTemplateCreate(@RequestBody AppTelegramPushTemplateRequestVO request) {
+        request.setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.createPushTemplate(request);
+    }
+
+    @PostMapping("/push/template/status/switch")
+    @ApiOperation(value = "改变推送模板状态 - 只传ID即可")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean telegramPushTemplateStatusSwitch(@RequestBody AppTelegramPushTemplateRequestVO request) {
+        request.setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.switchPushTemplateStatus(request);
+    }
+
+    @PostMapping("/push/template/status/delete")
+    @ApiOperation(value = "删除推送模板 - 只传ID即可")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean telegramPushTemplateDelete(@RequestBody AppTelegramPushTemplateRequestVO request) {
+        request.setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.deletePushTemplate(request);
+    }
+
+    @PostMapping("/push/task/create")
+    @ApiOperation(value = "创建推送任务")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean telegramPushTaskCreate(@RequestBody AppTelegramPushTaskRequestVO request) {
+        request.setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.createPushTask(request);
+    }
+
+    @PostMapping("/push/task/list")
+    @ApiOperation(value = "推送任务列表")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public PageResponseVO<AppTelegramPushTaskResVO> telegramPushTaskList(@RequestBody PageRequestVO<AppTelegramPushTaskRequestVO> request) {
+        request.getParam().setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.listPushTask(request);
+    }
+
+    @PostMapping("/push/task/close")
+    @ApiOperation(value = "关闭推送任务 - 只传ID即可")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.AGENT, UserTypeEnum.AGENT_OPERATOR})
+    public Boolean telegramPushTaskClose(@RequestBody AppTelegramPushTaskRequestVO request) {
+        request.setAdminUserId(AdminServletUtils.getAdminUserId());
+        return agentFacade.closeTelegramPushTask(request);
     }
 }

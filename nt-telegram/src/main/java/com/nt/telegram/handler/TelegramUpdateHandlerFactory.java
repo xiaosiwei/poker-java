@@ -2,7 +2,7 @@ package com.nt.telegram.handler;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.RedisLockTypeEnum;
-import com.nt.common.enums.TelegramBotStatusEnum;
+import com.nt.common.enums.telegram.TelegramBotStatusEnum;
 import com.nt.common.lock.AutoReleaseLock;
 import com.nt.common.lock.RedisLock;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;

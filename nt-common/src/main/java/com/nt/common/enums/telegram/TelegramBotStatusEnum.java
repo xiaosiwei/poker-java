@@ -1,4 +1,4 @@
-package com.nt.common.enums;
+package com.nt.common.enums.telegram;
 
 /**
  * 链路类型枚举

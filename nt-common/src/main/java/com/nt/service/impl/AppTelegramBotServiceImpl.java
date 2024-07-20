@@ -1,6 +1,6 @@
 package com.nt.service.impl;
 
-import com.nt.common.enums.TelegramBotStatusEnum;
+import com.nt.common.enums.telegram.TelegramBotStatusEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.components.TelegramRequest;

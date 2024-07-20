@@ -432,7 +432,7 @@ public class AdminCommonFacade {
         return result;
     }
 
-    private void pageParamValidate(PageRequestVO<?> request) {
+    public void pageParamValidate(PageRequestVO<?> request) {
         AssertUtils.isTrue(Objects.nonNull(request.getParam()) && Objects.nonNull(request.getPage())
                 && Objects.nonNull(request.getPageSize()), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.isTrue(request.getPageSize() <= 50, IResponseStatusMsg.APIEnum.PARAM_ERROR);

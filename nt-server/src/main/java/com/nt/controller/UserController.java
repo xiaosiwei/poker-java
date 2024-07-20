@@ -2,7 +2,7 @@ package com.nt.controller;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import com.nt.common.enums.TelegramLanguageTypeEnum;
+import com.nt.common.enums.telegram.TelegramLanguageTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.UserFacade;
 import com.nt.model.req.ChangeLanguageReqVO;
