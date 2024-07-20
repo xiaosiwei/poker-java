@@ -414,7 +414,7 @@ public class HoldemPlayerFacade {
         BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
         minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
 
-        if (minAmt.compareTo(playerDO.getChipAmount()) >= 0) { //玩家剩余带入金额未达到最低支付标准，带入金额
+        if (minAmt.compareTo(playerDO.getChipAmount()) >= 0 || !TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { //玩家剩余带入金额未达到最低支付标准，带入金额
             // 最小带入和最大带入判断
             AssertUtils.isTrue(tableRuleDO.getMinBuyInAmount().compareTo(buyInAmount) <= 0
                             && tableRuleDO.getMaxBuyInAmount().compareTo(buyInAmount) >= 0
