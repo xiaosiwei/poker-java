@@ -231,6 +231,7 @@ public class HoldemPlayerFacade {
                         return true;
                     } else {
                         handlerBO.getPlayerDO().setMarkStatus(PlayerMarkStatus.LEAVE.getCode());
+                        gamingDataService.refresh(handlerBO, false);
                         return false;
                     }
                 } else {
