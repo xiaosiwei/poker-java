@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -34,7 +36,7 @@ import java.util.stream.Collectors;
 
 @Component
 @Slf4j
-//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class TelegramPushJob {
     @Resource
     private AppTelegramPushTaskRepository taskRepository;
@@ -50,7 +52,7 @@ public class TelegramPushJob {
     /**
      * 5秒跑一次
      */
-//    @Scheduled(cron = "0/5 * * * * ?")
+    @Scheduled(cron = "0/5 * * * * ?")
     public void doJob() {
         log.info("【TelegramPushJob】Start!");
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
