@@ -282,7 +282,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             acts.add(HoldemPlayerAction.CHECK.getCode());
             if (needRaise.compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) <= 0) {
                 acts.add(HoldemPlayerAction.RAISE.getCode());
-            } else {
+            }
+            if (chipAmount.compareTo(needRaise.add(needBet)) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
             }
         } else {
