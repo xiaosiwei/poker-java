@@ -39,6 +39,9 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     @Resource
     private TelegramRequest telegramRequest;
 
+    @Resource
+    private FileService fileService;
+
     @Override
     @Transactional(rollbackFor = Throwable.class)
     public AppTelegramConfigDO initAndReturn(AppTelegramBotDO botDO, Long telegramUserId, String telegramChatId,
@@ -54,13 +57,18 @@ public class AppTelegramServiceImpl implements AppTelegramService {
                 }
             }
 
+            String myUrl = null;
             String tgAvatarUrl = telegramRequest.getAvatar(botDO.getToken(), telegramUserId);
             if (StringUtils.isNotBlank(tgAvatarUrl)) {
                 File file = HttpUtil.downloadImage(tgAvatarUrl);
+                if (null != file) {
+                    myUrl = fileService.upload(file);
+                    log.info("Avatar Upload -> fileName={}, url={}", file.getName(), myUrl);
+                }
             }
 
             //创建用户
-            AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick);
+            AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick, myUrl);
             //创建用户分红配置
             BigDecimal defRate = configService.getBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE);
             userDividendConfService.create(userDO, null == defRate ? BigDecimal.ZERO : defRate);

@@ -32,7 +32,7 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     @Override
-    public AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name) {
+    public AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name, String avatar) {
         AppUserDO userDO = new AppUserDO();
 
         AppUserDO referUserDO = userRepository.getById(referUserId);
@@ -41,6 +41,7 @@ public class AppUserServiceImpl implements AppUserService {
             throw new IllegalArgumentException("invalid referUserId!!!!!");
         }
 
+        userDO.setAvatar(avatar);
         userDO.setReferUserId(referUserId);
         userDO.setReferChain(ReferUserUtils.buildReferChain(referUserDO));
         userDO.setTelegramUserId(telegramUserId);
