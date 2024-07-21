@@ -298,10 +298,10 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             BigDecimal maxTotalNeed = maxRaise.add(needBet);
             if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(maxTotalNeed) <= 0) { //所有的带入余额不足以跟注或最大加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
-                if (chipAmount.compareTo(needBet) > 0) {
-                    acts.add(HoldemPlayerAction.CALL.getCode());
-                    acts.add(HoldemPlayerAction.RAISE.getCode());
-                }
+            }
+            if (chipAmount.compareTo(needBet) > 0) {
+                acts.add(HoldemPlayerAction.CALL.getCode());
+                acts.add(HoldemPlayerAction.RAISE.getCode());
             }
         }
         if (acts.contains(HoldemPlayerAction.RAISE.getCode())) {
