@@ -453,6 +453,7 @@ public class HoldemPlayerFacade {
 
         //更新桌子当前用户信息
         Long newTableId = tableDO.getId();
+        log.info("BuyIn -> currentPalyerNum, oldTableId={}, newTableId={}", oldTableId, newTableId);
         if (oldTableId.compareTo(newTableId) > 0) {
             tableRepository.subCurrentPlayerNum(oldTableId, 1);
             tableRepository.addCurrentPlayerNum(newTableId, 1);
