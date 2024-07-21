@@ -444,8 +444,9 @@ public class HoldemPlayerFacade {
                 //新增带入统计
                 AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getAdminUserId(), tableDO.getId(),
                         playerDO.getId(), playerDO.getUserId(), tableDO.getWalletType(), buyInAmount, BigDecimal.ZERO));
+            } else {
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_OP_FAIL);
             }
-            return success;
         } else {
             //布置Player的位置等初始化信息
             playerHelper.updatePlayerInfo(playerDO, tableDO, null, seatNo, false);
