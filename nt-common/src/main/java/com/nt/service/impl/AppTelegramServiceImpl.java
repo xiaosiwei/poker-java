@@ -65,9 +65,9 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             telegramConfigRepository.save(saveConfigDO);
             result = saveConfigDO;
         } else {
-            log.info("【START】Telegram chatId diff, update it! Origin chatId:{}, New chatId: {}",
-                    result.getTelegramChatId(), telegramChatId);
             if (StringUtils.isNotBlank(telegramChatId) && !telegramChatId.equals(result.getTelegramChatId())) {
+                log.info("【START】Telegram chatId diff, update it! Origin chatId:{}, New chatId: {}",
+                        result.getTelegramChatId(), telegramChatId);
                 AppTelegramConfigDO updateConfigDO = new AppTelegramConfigDO();
                 updateConfigDO.setId(result.getId());
                 updateConfigDO.setTelegramChatId(telegramChatId);
