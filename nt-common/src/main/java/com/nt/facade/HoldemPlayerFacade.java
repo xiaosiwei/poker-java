@@ -337,21 +337,23 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.PLAYING_GAME);
                 }
 
-                Long joinedTableId = playerDO.getJoinedTableId();
-                if (null != joinedTableId && joinedTableId.compareTo(request.getTableId()) != 0) {
+                GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getGamingByPlayerId(playerDO.getId());
+                //判断是否已经存在进行中的其他对局(正在游戏中，未弃牌，则认定为在游戏中)
+                if (null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus())) {
+                    Long joinedTableId = relationDO.getTableId();
                     return new JoinResVO(false, joinedTableId);
                 }
-                TableDO tableDO = tableRepository.getById(request.getTableId());
 
+                TableDO tableDO = tableRepository.getById(request.getTableId());
                 if (!tableDO.getAdminUserId().equals(userLogin.getAdminUserId())) {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_EXIST);
                 }
-
                 PlayerDO updated = new PlayerDO();
                 updated.setId(playerDO.getId());
                 updated.setTableId(tableDO.getId());
                 updated.setStatus(PlayerStatus.VIEW.getCode());
                 updated.setRoomType(tableDO.getRoomType());
+                playerRepository.updateById(updated);
                 return new JoinResVO(true, null);
             }
         } catch (Throwable t) {
