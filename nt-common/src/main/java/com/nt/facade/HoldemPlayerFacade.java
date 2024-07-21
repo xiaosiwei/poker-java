@@ -435,18 +435,6 @@ public class HoldemPlayerFacade {
             }
             boolean success = walletService.op(playerDO.getUserId(), walletType, WalletBizTypeEnum.BUY_IN, Strings.EMPTY, buyInAmount);
             if (success) {
-                //更新桌子当前用户信息
-                Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
-                Long newTableId = tableDO.getId();
-                if (oldTableId.compareTo(newTableId) > 0) {
-                    tableRepository.subCurrentPlayerNum(oldTableId, 1);
-                    tableRepository.addCurrentPlayerNum(newTableId, 1);
-                } else {
-                    tableRepository.addCurrentPlayerNum(newTableId, 1);
-                    if (oldTableId > 0) {
-                        tableRepository.subCurrentPlayerNum(oldTableId, 1);
-                    }
-                }
                 //布置Player的位置等初始化信息
                 playerHelper.updatePlayerInfo(playerDO, tableDO, buyInAmount, seatNo, false);
                 // 新增 Player动作
@@ -456,7 +444,25 @@ public class HoldemPlayerFacade {
                         playerDO.getId(), playerDO.getUserId(), tableDO.getWalletType(), buyInAmount, BigDecimal.ZERO));
             }
             return success;
+        } else {
+            //布置Player的位置等初始化信息
+            playerHelper.updatePlayerInfo(playerDO, tableDO, null, seatNo, false);
         }
+
+        //更新桌子当前用户信息
+        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
+        Long newTableId = tableDO.getId();
+        if (oldTableId.compareTo(newTableId) > 0) {
+            tableRepository.subCurrentPlayerNum(oldTableId, 1);
+            tableRepository.addCurrentPlayerNum(newTableId, 1);
+        } else {
+            tableRepository.addCurrentPlayerNum(newTableId, 1);
+            if (oldTableId > 0) {
+                tableRepository.subCurrentPlayerNum(oldTableId, 1);
+            }
+        }
+
+
         return true;
     }
 }
