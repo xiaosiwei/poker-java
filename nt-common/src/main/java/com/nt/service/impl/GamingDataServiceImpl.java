@@ -160,9 +160,7 @@ public class GamingDataServiceImpl implements GamingDataService {
         if (CollectionUtils.isNotEmpty(updateList)) {
             playerRepository.updateBatchById(updateList);
             for (PlayerDO playerDO : updateList) {
-                log.info("强制刷DB -> playerId={}, player={}", playerDO.getId(), JSON.toJSONString(playerDO));
                 playerDO.setDataMd5(HexUtils.md5Hex(playerDO.toSimpleString()));
-                log.info("强制刷DB -> playerId={}, 新的MD5={}", playerDO.getId(), playerDO.getDataMd5());
             }
         }
         //更新relation
