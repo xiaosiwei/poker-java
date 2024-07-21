@@ -10,7 +10,7 @@ public interface AppUserService {
 
     AppUserDO getById(Long userId);
 
-    AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name);
+    AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name, String avatar);
 
     AppUserDO createAdminUser(Long adminUserId, UserTypeEnum userType, Long telegramUserId, String name);
 

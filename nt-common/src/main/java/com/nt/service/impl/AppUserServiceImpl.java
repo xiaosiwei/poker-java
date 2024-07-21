@@ -32,7 +32,7 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     @Override
-    public AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name) {
+    public AppUserDO createUser(Long adminUserId, Long referUserId, Long telegramUserId, String name, String avatar) {
         AppUserDO userDO = new AppUserDO();
 
         AppUserDO referUserDO = userRepository.getById(referUserId);
@@ -41,6 +41,7 @@ public class AppUserServiceImpl implements AppUserService {
             throw new IllegalArgumentException("invalid referUserId!!!!!");
         }
 
+        userDO.setAvatar(null == avatar ? "" : avatar);
         userDO.setReferUserId(referUserId);
         userDO.setReferChain(ReferUserUtils.buildReferChain(referUserDO));
         userDO.setTelegramUserId(telegramUserId);
@@ -48,7 +49,6 @@ public class AppUserServiceImpl implements AppUserService {
         userDO.setReferCode(getReferCode());
         userDO.setStatus(UserStatusEnum.NORMAL.code());
         userDO.setAdminUserId(adminUserId);
-        userDO.setAvatar("");
         userDO.setName(name);
         userDO.setSalt(PasswordEncryptor.generateSalt());
         userDO.setVipLevel(1); //暂时默认都是一级会员

@@ -2,12 +2,12 @@ package com.nt.utils;
 
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
+import okhttp3.*;
 import org.apache.commons.collections4.MapUtils;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +66,33 @@ public class HttpUtil {
         } catch (Exception e) {
             log.error("internet request exception", e);
             throw new RuntimeException("internet request exception!!!");
+        }
+    }
+
+    public static File downloadImage(String imageUrl) {
+        Request request = new Request.Builder()
+                .url(imageUrl)
+                .build();
+        try (okhttp3.Response response = getClient().newCall(request).execute()) {
+            log.info("internet request completed，URL={}, response={}", imageUrl, response.code());
+            if (!response.isSuccessful()) {
+                return null;
+            }
+            File tempFile = File.createTempFile("image", ".jpg");
+            try (ResponseBody body = response.body();
+                 InputStream inputStream = body.byteStream();
+                 FileOutputStream outputStream = new FileOutputStream(tempFile)) {
+                byte[] buffer = new byte[4096];
+                int bytesRead;
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+                outputStream.flush();
+            }
+            return tempFile;
+        } catch (Exception e) {
+            log.error("internet request exception", e);
+            return null;
         }
     }
 
