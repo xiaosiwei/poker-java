@@ -86,6 +86,6 @@ public class PlayerDO extends BaseDO {
     }
 
     public boolean hasChanged() {
-        return !HexUtils.md5Hex(this.toSimpleString()).equals(getDataMd5());
+        return !HexUtils.md5Hex(this.toSimpleString()).equals(this.getDataMd5());
     }
 }

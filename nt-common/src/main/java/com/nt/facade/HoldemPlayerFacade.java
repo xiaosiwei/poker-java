@@ -461,8 +461,6 @@ public class HoldemPlayerFacade {
                 tableRepository.subCurrentPlayerNum(oldTableId, 1);
             }
         }
-
-
         return true;
     }
 }
