@@ -2,18 +2,22 @@ package com.nt.service.impl;
 
 import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.telegram.TelegramLanguageTypeEnum;
+import com.nt.components.TelegramRequest;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.telegram.AppTelegramConfigRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.telegram.domain.AppTelegramConfigDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.service.*;
+import com.nt.utils.HttpUtil;
+import com.obs.services.internal.service.ObsFileService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.io.File;
 import java.math.BigDecimal;
 import java.util.Objects;
 
@@ -33,7 +37,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     private AppUserDividendConfService userDividendConfService;
 
     @Resource
-    private PlayerRepository playerRepository;
+    private TelegramRequest telegramRequest;
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
@@ -49,6 +53,12 @@ public class AppTelegramServiceImpl implements AppTelegramService {
                     referUserId = referUser.getId();
                 }
             }
+
+            String tgAvatarUrl = telegramRequest.getAvatar(botDO.getToken(), telegramUserId);
+            if (StringUtils.isNotBlank(tgAvatarUrl)) {
+                File file = HttpUtil.downloadImage(tgAvatarUrl);
+            }
+
             //创建用户
             AppUserDO userDO = appUserService.createUser(botDO.getAdminUserId(), referUserId, telegramUserId, nick);
             //创建用户分红配置
