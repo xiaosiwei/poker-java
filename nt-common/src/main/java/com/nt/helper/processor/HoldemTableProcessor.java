@@ -5,12 +5,11 @@ import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.components.game.handler.impl.action.HoldemIncrHandler;
 import com.nt.facade.WssFacade;
-import com.nt.model.bo.game.ActionHandlerBO;
+import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemTableBO;
-import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.GameRepository;
@@ -21,7 +20,6 @@ import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.GamingDataService;
 import com.nt.utils.BeehiveUtils;
-import com.nt.utils.JacksonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
@@ -31,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -90,7 +87,7 @@ public class HoldemTableProcessor implements ITableProcessor {
 
         if (null != gameDO && GameStatus.RUNNING.equalByCode(gameDO.getStatus())) {
 
-            ActionHandlerBO handlerBO = gamingDataService.getByGameId(gameDO.getId());
+            HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(gameDO.getId(), null);
 
             result.setGameResVO(gameProcessor.buildGameRes(handlerBO.getGameDO()));
 
@@ -103,12 +100,7 @@ public class HoldemTableProcessor implements ITableProcessor {
                 result.setIncrAction(incrActionVO);
             } else {
                 if (gameBO.getCurSeatNo() != -1 && CollectionUtils.isNotEmpty(gameBO.getCurActs())) {
-                    HoldemNextActionVO nextActionVO = new HoldemNextActionVO();
-                    nextActionVO.setSeatNo(gameBO.getCurSeatNo());
-                    nextActionVO.setActs(gameBO.getCurActs());
-                    nextActionVO.setPlayerId(handlerBO.getPlayerList().stream().filter(play ->
-                            play.getSeatNo().equals(gameBO.getCurSeatNo())).findFirst().get().getId());
-                    nextActionVO.setExpireMills(gameBO.getCurActExpireMills());
+                    HoldemNextActionVO nextActionVO = HoldemActionHandler.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
                     result.setCurAction(nextActionVO);
                 }
             }
