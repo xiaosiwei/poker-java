@@ -185,13 +185,14 @@ public class HoldemPlayerFacade {
                 }
 
                 if (TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) {//快速场必须满座
-                    if (readyDTO.getPlayerIds().size() >= tableDO.getTablePlayerNumLimit()) {
+
+                    if (null != readyDTO && readyDTO.getPlayerIds().size() >= tableDO.getTablePlayerNumLimit()) {
                         //开始游戏
                         tableHelper.startGame(tableDO, readyDTO);
                     }
                 } else {
                     long sitNum = playerRepository.countByStatus(tableId, PlayerStatus.SIT_DOWN.getCode());
-                    if (readyDTO.getPlayerIds().size() >= sitNum) {
+                    if (null != readyDTO && readyDTO.getPlayerIds().size() >= sitNum) {
                         //开始游戏
                         tableHelper.startGame(tableDO, readyDTO);
                     }
