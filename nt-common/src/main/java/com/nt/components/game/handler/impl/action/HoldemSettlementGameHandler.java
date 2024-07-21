@@ -12,6 +12,7 @@ import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerResBO;
 import com.nt.model.bo.game.holdem.HoldemGameRewardPoolBO;
+import com.nt.model.res.Holdem.HoldemWssStageMsgVO;
 import com.nt.model.res.Holdem.HoldemWssWinnerMsgVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
@@ -44,13 +45,20 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
 
+        HoldemGameStage nextStage = null;
         //如果还没有到达河牌阶段，要先翻转才能进行结算
         while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
-            HoldemNextStageHandler.toNextStage(handlerBO);
+            nextStage = HoldemNextStageHandler.toNextStage(handlerBO);
             log.info("settlement -> auto jump to next stage，gameId={}, stage:{}",
                     handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
         }
-
+        //构建轮次消息
+        if (null != nextStage) {
+            HoldemWssStageMsgVO msgVO = new HoldemWssStageMsgVO();
+            msgVO.setStage(nextStage.getCode());
+            msgVO.setCommunityCards(handlerBO.getGameBO().getCommunityCards());
+            handlerBO.getRunningData().getWssVO().setStageAct(msgVO);
+        }
         log.info("settlement, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
