@@ -11,6 +11,7 @@ import com.nt.repository.game.mapper.HoldemTableRuleTemplateMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Objects;
 
 @Repository
@@ -26,5 +27,13 @@ public class HoldemTableRuleTemplateRepositoryImpl extends ServiceImpl<HoldemTab
 
         IPage<HoldemTableRuleTemplateDO> pageParam = new Page<>(page, pageSize);
         return page(pageParam, wrapper);
+    }
+
+    @Override
+    public List<HoldemTableRuleTemplateDO> listByTableTypeAndScale(Integer tableType, Integer tableScale) {
+        LambdaQueryWrapper<HoldemTableRuleTemplateDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(HoldemTableRuleTemplateDO::getTableType, tableType);
+        wrapper.eq(HoldemTableRuleTemplateDO::getTableScale, tableScale);
+        return list(wrapper);
     }
 }

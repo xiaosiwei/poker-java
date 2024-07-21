@@ -6,6 +6,7 @@ import com.google.common.collect.Maps;
 import com.nt.common.enums.AppConfigType;
 import com.nt.common.enums.UserStatusEnum;
 import com.nt.common.enums.UserTypeEnum;
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.AdminSubUserQueryParam;
@@ -215,6 +216,14 @@ public class AdminFacade {
 
         // 参数判断
         holdemTableRuleTemplateParamValidate(request);
+
+        // 如果是快速场，只能有一种规模的
+        if (TableType.TURBO_DOLLAR.equals(request.getTableType())) {
+
+            List<HoldemTableRuleTemplateDO> oldTurboDOs = holdemTableRuleTemplateRepository.listByTableTypeAndScale(
+                    request.getTableType(), request.getTableScale());
+            AssertUtils.notEmpty(oldTurboDOs, IResponseStatusMsg.APIEnum.STATUS_ERROR, "快速场每种规模只能有一个模板");
+        }
 
         // 直接使用Map
         Map<Integer, BigDecimal> maxDividendMap = Maps.newHashMap();
