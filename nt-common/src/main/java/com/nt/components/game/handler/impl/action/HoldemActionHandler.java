@@ -39,6 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -83,7 +84,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         }
         if (null != handlerBO.getRunningData().getAmount() && handlerBO.getRunningData().getPlayerAction().isRaise()) {
             this.checkRaise(handlerBO);
-            handlerBO.getGameBO().setCurrentRaise(handlerBO.getRunningData().getAmount());
         }
         return true;
     }
@@ -205,11 +205,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     protected void bet(HoldemActionHandlerBO handlerBO) {
         BigDecimal amount = this.calAmount(handlerBO);
-        if (handlerBO.getRunningData().getPlayerAction().isRaise()) {
-            handlerBO.getGameBO().setCurrentRaise(handlerBO.getRunningData().getAmount());
-        }
         handlerBO.getRunningData().setAmount(amount);
-
         if (HoldemPlayerAction.ALL_IN.equals(handlerBO.getRunningData().getPlayerAction())) {
             handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.ALL_IN.getCode());
         }
@@ -245,6 +241,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 break;
             case RAISE:
                 BigDecimal baseAmt = handlerBO.getGameBO().getCurrentBetAmount().subtract(handlerBO.getPlayerBO().getCurrentBet());
+                if (baseAmt.compareTo(BigDecimal.ZERO) < 0) {
+                    baseAmt = BigDecimal.ZERO;
+                }
                 amount = baseAmt.add(amount);
                 break;
             case ALL_IN:
@@ -279,31 +278,58 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         BigDecimal chipAmount = nextPlayer.getChipAmount();
         HoldemGamePlayerBO playerBO = JSON.parseObject(nextPlayerRelation.getBizValue(), HoldemGamePlayerBO.class);
         BigDecimal needBet = handlerBO.getGameBO().getCurrentBetAmount().subtract(playerBO.getCurrentBet());
-
-        BigDecimal needRaise = handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2)); //用户加注必须是前一用户加注金额的两倍
+        //最小加注
+        BigDecimal minRaise = handlerBO.getTableRuleBO().getMinRaiseAmount();
+        //最大加注
+        BigDecimal maxRaise = handlerBO.getTableRuleBO().getMaxRaiseAmount();
+        if (maxRaise.compareTo(handlerBO.getGameBO().getPot()) > 0) {
+            maxRaise = handlerBO.getGameBO().getPot();
+        }
 
         List<Integer> acts = new ArrayList<>();
         acts.add(HoldemPlayerAction.FOLD.getCode());
         if (needBet.compareTo(BigDecimal.ZERO) <= 0) { //玩家当前注额足够
             acts.add(HoldemPlayerAction.CHECK.getCode());
-            if (needRaise.compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) <= 0) {
-                acts.add(HoldemPlayerAction.RAISE.getCode());
-            }
-            if (chipAmount.compareTo(needRaise.add(needBet)) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
+            acts.add(HoldemPlayerAction.RAISE.getCode());
+            if (chipAmount.compareTo(maxRaise) <= 0) { //所有的带入余额不足以跟注或最大加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
             }
         } else {
-            if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(needRaise.add(needBet)) <= 0) { //所有的带入余额不足以跟注或加注，则需要ALL_IN
+            BigDecimal maxTotalNeed = maxRaise.add(needBet);
+            if (chipAmount.compareTo(needBet) <= 0 || chipAmount.compareTo(maxTotalNeed) <= 0) { //所有的带入余额不足以跟注或最大加注，则需要ALL_IN
                 acts.add(HoldemPlayerAction.ALL_IN.getCode());
-            } else {
-                acts.add(HoldemPlayerAction.CALL.getCode());
-                if (needRaise.compareTo(handlerBO.getTableRuleBO().getMaxRaiseAmount()) <= 0) {
+                if (chipAmount.compareTo(needBet) > 0) {
+                    acts.add(HoldemPlayerAction.CALL.getCode());
                     acts.add(HoldemPlayerAction.RAISE.getCode());
                 }
             }
         }
+        if (acts.contains(HoldemPlayerAction.RAISE.getCode())) {
+            nextActionVO.setRaises(buildRaiseItem(chipAmount, needBet, minRaise, maxRaise, handlerBO.getGameBO().getPot()));
+        }
         nextActionVO.setActs(acts);
         return nextActionVO;
+    }
+
+    private static List<HoldemNextActionVO.RaiseItem> buildRaiseItem(BigDecimal chipAmount, BigDecimal needBet, BigDecimal minRaise, BigDecimal maxRaise, BigDecimal pot) {
+        List<HoldemNextActionVO.RaiseItem> resList = new ArrayList<>();
+        BigDecimal leftAmt = chipAmount.subtract(needBet);
+        BigDecimal raise1_3 = pot.multiply(BigDecimal.valueOf(0.33));
+        resList.add(buildItem("1/3", leftAmt, raise1_3, minRaise, maxRaise));
+        BigDecimal raise1_2 = pot.multiply(BigDecimal.valueOf(0.5));
+        resList.add(buildItem("1/2", leftAmt, raise1_2, minRaise, maxRaise));
+        BigDecimal raise2_3 = pot.multiply(BigDecimal.valueOf(0.66));
+        resList.add(buildItem("2/3", leftAmt, raise2_3, minRaise, maxRaise));
+        resList.add(buildItem("1", leftAmt, pot, minRaise, maxRaise));
+        return resList;
+    }
+
+    private static HoldemNextActionVO.RaiseItem buildItem(String title, BigDecimal leftAmt, BigDecimal raiseAmt, BigDecimal minRaise, BigDecimal maxRaise) {
+        HoldemNextActionVO.RaiseItem raiseItem = new HoldemNextActionVO.RaiseItem();
+        raiseItem.setTitle(title);
+        raiseItem.setAmt(raiseAmt);
+        raiseItem.setEnable(leftAmt.compareTo(raiseAmt) > 0 && raiseAmt.compareTo(minRaise) >= 0 && raiseAmt.compareTo(maxRaise) <= 0);
+        return raiseItem;
     }
 
     private HoldemWssGameActionMsgVO buildHoldemWssGameActionMsgVO(HoldemActionHandlerBO handlerBO) {
@@ -446,9 +472,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     private void checkRaise(HoldemActionHandlerBO handlerBO) {
-        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getCurrentRaise().multiply(BigDecimal.valueOf(2))) < 0) {
-            log.warn("op fail, op amount is to less then double of min raise，gameId={}, playerId={}, act={}",
-                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getPlayerAction());
+        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getPot()) > 0) {
+            log.warn("op fail, raise amount can not gather than pot amount，gameId={}, playerId={}, raise={}, pot={}",
+                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getAmount(), handlerBO.getGameBO().getPot());
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
         }
 

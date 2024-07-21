@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -19,5 +20,22 @@ public class HoldemNextActionVO extends BaseActionVO {
 
     @ApiModelProperty("可选的动作列表")
     private List<Integer> acts;
+
+    @ApiModelProperty("加注金额推荐列表")
+    private List<RaiseItem> raises;
+
+    @Data
+    public static class RaiseItem {
+
+        @ApiModelProperty("标题")
+        private String title;
+
+        @ApiModelProperty("实际金额")
+        private BigDecimal amt;
+
+        @ApiModelProperty("是否启用")
+        private boolean enable;
+
+    }
 
 }

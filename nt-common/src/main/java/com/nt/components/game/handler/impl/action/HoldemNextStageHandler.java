@@ -94,8 +94,6 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
                 handlerBO.getGameBO().getCommunityCards().add(handlerBO.getGameBO().getDeck().remove(0));
                 break;
         }
-        //每个回合：加注金额清零
-        handlerBO.getGameBO().setCurrentRaise(BigDecimal.ZERO);
         return nextStage;
     }
 
