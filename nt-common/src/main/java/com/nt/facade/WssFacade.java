@@ -11,9 +11,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -25,19 +23,31 @@ public class WssFacade {
     @Resource
     private HoldemPlayerProcessor playerProcessor;
 
-    public void send4HoldemByTableId(Long tableId, HoldemWssMsgVO message) {
+    public void send4HoldemWithExtUsers(Long tableId, List<Long> extUserIds, HoldemWssMsgVO message) {
         List<PlayerDO> playerList = playerProcessor.listAllByTableId(tableId);
-        this.send4Holdem(tableId, playerList, message);
+        this.send4Holdem(tableId, playerList, extUserIds, message);
     }
 
-    public void send4Holdem(Long tableId, List<PlayerDO> playerList, HoldemWssMsgVO message) {
-        if (CollectionUtils.isNotEmpty(playerList)) {
+    public void send4HoldemByTableId(Long tableId, HoldemWssMsgVO message) {
+        List<PlayerDO> playerList = playerProcessor.listAllByTableId(tableId);
+        this.send4Holdem(tableId, playerList, null, message);
+    }
+
+    public void send4Holdem(Long tableId, List<PlayerDO> playerList, List<Long> extUserIds, HoldemWssMsgVO message) {
+        if (CollectionUtils.isNotEmpty(playerList) || CollectionUtils.isNotEmpty(extUserIds)) {
             SendMessageReqVO reqVO = new SendMessageReqVO();
             reqVO.setTableId(tableId);
             reqVO.setMsgType(MsgTypeEnum.GAME_HOLDEM);
             reqVO.setBody(message);
-            List<Long> toUserIds = playerList.stream().map(PlayerDO::getUserId).collect(Collectors.toList());
-            reqVO.setToUserIds(toUserIds);
+
+            Set<Long> toUserIds = new HashSet<>();
+            if (CollectionUtils.isNotEmpty(playerList)) {
+                toUserIds.addAll(playerList.stream().map(PlayerDO::getUserId).collect(Collectors.toList()));
+            }
+            if (CollectionUtils.isNotEmpty(extUserIds)) {
+                toUserIds.addAll(extUserIds);
+            }
+            reqVO.setToUserIds(new ArrayList<>(toUserIds));
             BeehiveUtils.sendMsg(reqVO);
         }
     }

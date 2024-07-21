@@ -10,12 +10,16 @@ import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.res.Holdem.HoldemIncrActionVO;
+import com.nt.repository.game.domain.PlayerDO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -69,15 +73,20 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
 
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
+
+        List<PlayerDO> leavePlayers;
         //游戏结算
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
-            this.doSettlement(handlerBO);
+            leavePlayers = this.doSettlement(handlerBO);
         } else {
             throw new RuntimeException("惊天大BUG -> 都买完保险了，还不结束游戏!!!!!!!!!");
         }
-        if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
+
+        if (null != handlerBO.getRunningData().getWssVO()) {
+            List<Long> extUserIds = CollectionUtils.isEmpty(leavePlayers) ? new ArrayList<>()
+                    : leavePlayers.stream().map(PlayerDO::getUserId).collect(Collectors.toList());
             // 发送基础消息
-            wssFacade.send4HoldemByTableId(handlerBO.getTableDO().getId(), handlerBO.getRunningData().getWssVO());
+            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, handlerBO.getRunningData().getWssVO());
         }
     }
 

@@ -116,38 +116,44 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
+
+        List<PlayerDO> leavePlayers = null;
+
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
-            this.doSettlement(handlerBO);
+            leavePlayers = this.doSettlement(handlerBO);
         } else {
             if (HoldemPlayerAction.FOLD.equals(handlerBO.getRunningData().getPlayerAction())) { //如果有用户弃牌，则强制刷DB
                 gamingDataService.refresh(handlerBO, true);
             } else {
                 gamingDataService.refresh(handlerBO, false);
             }
-
         }
         //WSS消息处理
         if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
+            List<Long> extUserIds = CollectionUtils.isEmpty(leavePlayers) ? new ArrayList<>()
+                    : leavePlayers.stream().map(PlayerDO::getUserId).collect(Collectors.toList());
             // 发送基础消息
-            wssFacade.send4HoldemByTableId(handlerBO.getTableDO().getId(), handlerBO.getRunningData().getWssVO());
+            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, handlerBO.getRunningData().getWssVO());
         }
     }
 
-    protected void doSettlement(HoldemActionHandlerBO handlerBO) {
-        transactionTemplate.executeWithoutResult(transactionStatus -> {
+    protected List<PlayerDO> doSettlement(HoldemActionHandlerBO handlerBO) {
+        List<PlayerDO> leaveList = transactionTemplate.execute(transactionStatus -> {
             // 游戏结束 && 结算
             GameSettlementBO settlementBO = handlerBO.getRunningData().getWssVO().getSettlementBO();
             Map<Long, PlayerDO> playerDOMap = handlerBO.getPlayerList().stream().collect(Collectors.toMap(PlayerDO::getId, ply -> ply));
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
             this.doWinner(playerDOMap, winners);
             this.doIncr(handlerBO, playerDOMap, winners);
-            this.clearLeavePlayer(handlerBO);
+            List<PlayerDO> leavePlayers = this.clearLeavePlayer(handlerBO);
             this.doDividend(handlerBO.getRunningData());
             playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
             gamingDataService.refresh(handlerBO, true);
+            return leavePlayers;
         });
         //统计
         AsyncUtils.execute(() -> this.doStat(handlerBO));
+        return leaveList;
     }
 
     protected void doStat(HoldemActionHandlerBO handlerBO) {
@@ -348,16 +354,19 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         }
     }
 
-    private void clearLeavePlayer(HoldemActionHandlerBO handlerBO) {
+    private List<PlayerDO> clearLeavePlayer(HoldemActionHandlerBO handlerBO) {
         List<PlayerDO> playerList = handlerBO.getPlayerList();
         //清理离场的player
+        List<PlayerDO> leavePlayers = new ArrayList<>();
         for (PlayerDO player : playerList) {
             if (!PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
                 continue;
             }
             HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeave4CloseGame(handlerBO.getTableDO(), player);
             handlerBO.getRunningData().getWssVO().getTableActList().add(leaveMsg);
+            leavePlayers.add(player);
         }
+        return leavePlayers;
     }
 
     private void doDividend(HoldemActionRuntimeBO runningData) {
