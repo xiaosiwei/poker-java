@@ -3,10 +3,7 @@ package com.nt.components.game.handler.impl.action;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
-import com.nt.common.enums.game.BizPlayerStatus;
-import com.nt.common.enums.game.GameStatus;
-import com.nt.common.enums.game.PlayerMarkStatus;
-import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.enums.game.holdem.IncrStatus;
@@ -123,6 +120,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             leavePlayers = this.doSettlement(handlerBO);
         } else {
             if (HoldemPlayerAction.FOLD.equals(handlerBO.getRunningData().getPlayerAction())) { //如果有用户弃牌，则强制刷DB
+                handlerBO.getPlayerDO().setStatus(PlayerStatus.SIT_DOWN.getCode());
                 gamingDataService.refresh(handlerBO, true);
             } else {
                 gamingDataService.refresh(handlerBO, false);
