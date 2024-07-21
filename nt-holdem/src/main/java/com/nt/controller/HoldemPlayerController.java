@@ -113,7 +113,7 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public HoldemTableInfoResVO tableInfo(@RequestBody TableInfoReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        HoldemTableInfoResVO commonRes = tableProcessor.buildTableRes(request.getTableId(), userDO.getId());
+        HoldemTableInfoResVO commonRes = tableProcessor.buildTableRes(request.getTableId());
         if (CollectionUtils.isNotEmpty(commonRes.getPlayers())) {
             //隐藏其他玩家手牌
             playerProcessor.maskPlayerCards(commonRes.getPlayers(), userDO.getId());
