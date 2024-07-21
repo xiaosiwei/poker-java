@@ -5,6 +5,7 @@ import com.nt.components.TelegramSenderCommon;
 import com.nt.filter.AdminAuthRequired;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.service.FileService;
 import com.nt.utils.AdminServletUtils;
 import com.obs.services.ObsClient;
 import com.obs.services.model.CreateBucketRequest;
@@ -31,9 +32,7 @@ import java.io.IOException;
 @Api(value = "Notice相关接口", tags = "Admin")
 public class AdminFileController {
     @Resource
-    private ObsClient obsClient;
-    @Value("${huawei.bucketName}")
-    private String bucketName;
+    private FileService fileService;
 
     @PostMapping("/upload")
     @ApiOperation(value = "上传文件，并返回url")
@@ -42,13 +41,7 @@ public class AdminFileController {
         try {
             // 将 MultipartFile 转换为 File
             File file = convertMultiPartToFile(photo);
-
-            PutObjectRequest request = new PutObjectRequest();
-            request.setBucketName(bucketName);
-            request.setObjectKey(String.valueOf(System.currentTimeMillis()));
-            request.setFile(file);
-            PutObjectResult result = obsClient.putObject(request);
-            return result.getObjectUrl();
+            return fileService.upload(file);
         } catch (Exception e) {
             log.error("Upload file error. ", e);
         }
