@@ -256,7 +256,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         return amount;
     }
 
-    public HoldemNextActionVO buildHoldemNextActionVO(HoldemActionHandlerBO handlerBO, Integer nextSeatNo) {
+    public static HoldemNextActionVO buildHoldemNextActionVO(HoldemActionHandlerBO handlerBO, Integer nextSeatNo) {
 
         List<GamePlayerRelationDO> activePlayers = handlerBO.activityRelationList();
 
@@ -388,10 +388,11 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         }
         log.info("Init Game -> pre act, gameId={}, curAct={}, gameBo={}", handlerBO.getGameDO().getId(), curAction, JSON.toJSONString(handlerBO.getGameBO()));
         if (buildNextAction) {
-            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
+            HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
             long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
             handlerBO.getGameBO().setCurActExpireMills(expireMills);
+            handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         }
 
     }
@@ -408,7 +409,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         handlerBO.getGameBO().setCurSeatNo(nextSeatNo);
 
         if (nextSeatNo != -1) {
-            HoldemNextActionVO nextActionVO = this.buildHoldemNextActionVO(handlerBO, nextSeatNo);
+            HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, nextSeatNo);
             long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
             nextActionVO.setExpireMills(expireMills);
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());

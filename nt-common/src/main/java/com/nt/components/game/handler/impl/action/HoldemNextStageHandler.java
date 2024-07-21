@@ -1,18 +1,24 @@
 package com.nt.components.game.handler.impl.action;
 
+import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
+import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
+import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemWssStageMsgVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 
 @Component
 @Slf4j
 public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO> {
 
+    @Resource
+    private ActionExpireCache actionExpireCache;
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
@@ -50,6 +56,13 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
         HoldemGameStage nextStage = toNextStage(handlerBO);
+        //需要重新计算玩家的行为情况
+        HoldemNextActionVO nextActionVO = HoldemActionHandler.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
+        long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
+        nextActionVO.setExpireMills(expireMills);
+        handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
+        handlerBO.getGameBO().setCurActExpireMills(expireMills);
+        handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         //构建轮次消息
         HoldemWssStageMsgVO msgVO = new HoldemWssStageMsgVO();
         msgVO.setStage(nextStage.getCode());
