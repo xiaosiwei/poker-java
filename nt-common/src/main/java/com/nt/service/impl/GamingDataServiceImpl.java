@@ -151,7 +151,10 @@ public class GamingDataServiceImpl implements GamingDataService {
         }
         //更新table
         if (handlerBO.getTableDO().hasChanged()) {
-            tableRepository.updateById(handlerBO.getTableDO());
+            TableDO updated = new TableDO();
+            updated.setId(handlerBO.getTableDO().getId());
+            updated.setStatus(handlerBO.getTableDO().getStatus());
+            tableRepository.updateById(updated);
             handlerBO.getTableDO().setDataMd5(HexUtils.md5Hex(handlerBO.getTableDO().toSimpleString()));
         }
         //更新会员
