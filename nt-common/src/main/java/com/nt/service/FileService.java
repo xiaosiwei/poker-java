@@ -19,7 +19,7 @@ public class FileService {
     public String upload(File file) {
         PutObjectRequest request = new PutObjectRequest();
         request.setBucketName(bucketName);
-        request.setObjectKey(String.valueOf(System.currentTimeMillis()));
+        request.setObjectKey(System.currentTimeMillis() + file.getName());
         request.setFile(file);
         PutObjectResult result = obsClient.putObject(request);
         return result.getObjectUrl();
