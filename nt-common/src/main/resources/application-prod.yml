@@ -51,6 +51,8 @@ currency:
 newtoken:
   app:
     url: https://www.xbpk.org?botUsername=%s
+  beehive:
+    host: http://192.168.0.111:8761
 
 huawei:
   endPoint: obs.ap-southeast-3.myhuaweicloud.com

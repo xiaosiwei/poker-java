@@ -53,6 +53,8 @@ currency:
 newtoken:
   app:
     url: https://www.swordsartist001.digital?botUsername=%s
+    beehive:
+      host: http://127.0.0.1:8761
 
 huawei:
   endPoint: obs.ap-southeast-1.myhuaweicloud.com
