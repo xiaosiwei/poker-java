@@ -41,8 +41,15 @@ pipeline {
                     remote.allowAnyHosts = true
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
-                    sshCommand remote: remote, command: "pgrep -f 'java -jar' || true"
-                    sshCommand remote: remote, command: "pkill -f 'java -jar' || true"
+                    sshCommand remote: remote, command: """
+                        PIDS=\$(ps -ef | grep 'java -jar' | grep -v grep | awk '{print \$2}')
+                        if [ -n "\$PIDS" ]; then
+                            echo "Killing process IDs: \$PIDS"
+                            kill -9 \$PIDS
+                        else
+                            echo "No process found to kill"
+                        fi
+                    """
                     // Upload the jar file to the remote server
                     sshPut remote: remote, from: "${JAR_PATH}", into: "${DEPLOY_DIR}"
 
