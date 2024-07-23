@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @ApiModel(value = "AdminHoldemTableRuleTemplateListRequestVO", description = "德州规则模板列表请求实体")
 public class AdminHoldemTableRuleTemplateListRequestVO {
+    @ApiModelProperty("模板ID")
+    private Long id;
     @ApiModelProperty("桌子类型")
     private Integer tableType;
     @ApiModelProperty("本桌游戏规模")

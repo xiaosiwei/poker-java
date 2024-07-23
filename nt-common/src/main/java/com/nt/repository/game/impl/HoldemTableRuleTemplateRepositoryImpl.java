@@ -21,6 +21,7 @@ public class HoldemTableRuleTemplateRepositoryImpl extends ServiceImpl<HoldemTab
     @Override
     public IPage<HoldemTableRuleTemplateDO> pageByParam(HoldemTableRuleTemplateQueryParam param, Integer page, Integer pageSize) {
         LambdaQueryWrapper<HoldemTableRuleTemplateDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Objects.nonNull(param.getId()), HoldemTableRuleTemplateDO::getId, param.getId());
         wrapper.eq(Objects.nonNull(param.getWalletType()), HoldemTableRuleTemplateDO::getWalletType, param.getWalletType());
         wrapper.eq(Objects.nonNull(param.getTableType()), HoldemTableRuleTemplateDO::getTableType, param.getTableType());
         wrapper.eq(Objects.nonNull(param.getTableScale()), HoldemTableRuleTemplateDO::getTableScale, param.getTableScale());
