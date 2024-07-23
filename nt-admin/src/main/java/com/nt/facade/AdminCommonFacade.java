@@ -585,6 +585,7 @@ public class AdminCommonFacade {
         param.setTableType(request.getParam().getTableType());
         param.setTableScale(request.getParam().getTableScale());
         param.setWalletType(request.getParam().getWalletType());
+        param.setId(request.getParam().getId());
         IPage<HoldemTableRuleTemplateDO> templateDOIPage = holdemTableRuleTemplateRepository.pageByParam(param, request.getPage(), request.getPageSize());
 
         PageResponseVO<AdminHoldemTableRuleTemplateListResVO> result = new PageResponseVO<>();
