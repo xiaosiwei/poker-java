@@ -8,7 +8,7 @@ pipeline {
         JAR_PATH = 'nt-holdem/target/nt-holdem.jar'
         GIT_REPOSITORY = 'git@bitbucket.org:newtoken/newtoken.git'
         CREDENTIALS_ID = 'jenkinsman'
-        BRANCH = 'master'
+//         BRANCH = 'master'
         START_COMMAND = " -Xms5120m -Xmx5120m -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=50 -XX:G1MaxNewSizePercent=70  -XX:MaxGCPauseMillis=200 -XX:+AlwaysPreTouch -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError  -XX:+HeapDumpBeforeFullGC  -XX:HeapDumpPath=/root/server_workspace/ -Xlog:gc:/root/server_workspace/gc.log nt-holdem.jar 'nt-holdem' >/dev/null 2>&1 &"
     }
 
@@ -24,7 +24,7 @@ pipeline {
                 script {
                    // Navigate to the module1 directory and build
                    dir('nt-holdem') {
-                       sh 'clean package -P prod -Dmaven.test.skip=true'
+                       sh 'mvn clean package -P prod -Dmaven.test.skip=true'
                    }
                 }
             }
