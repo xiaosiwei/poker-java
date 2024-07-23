@@ -42,7 +42,9 @@ pipeline {
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
                     sshCommand remote: remote, command: """
-                        pkill -f 'java -jar' || true
+                        if pgrep -f 'java -jar'; then
+                            pkill -f 'java -jar' || true
+                        fi
                     """
                     // Upload the jar file to the remote server
                     sshPut remote: remote, from: "${JAR_PATH}", into: "${DEPLOY_DIR}"
