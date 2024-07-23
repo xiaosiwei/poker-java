@@ -43,6 +43,15 @@ pipeline {
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
                     sshCommand remote: remote, command: """
+                        if [ ! -d "${DEPLOY_DIR}" ]; then
+                            mkdir -p "${DEPLOY_DIR}"
+                            echo "Created directory ${DEPLOY_DIR}"
+                        else
+                            echo "Directory ${DEPLOY_DIR} already exists"
+                        fi
+                    """
+
+                    sshCommand remote: remote, command: """
                         PIDS=\$(ps -ef | grep 'java -jar' | grep -v grep | awk '{print \$2}')
                         if [ -n "\$PIDS" ]; then
                             echo "Killing process IDs: \$PIDS"
@@ -79,21 +88,21 @@ pipeline {
                         do
                             response=\$(/usr/bin/curl --write-out '%{http_code}' --silent --output /dev/null ${HEALTH_URL})
                             if [ \$? -ne 0 ]; then
-                                echo "[INFO] 服务启动中..."
+                                echo "[INFO] server starting..."
                                 sleep 2
                                 continue
                             fi
 
                             if [ \$response -eq 200 ]; then
-                                echo "[INFO] 服务启动成功!!!!!"
+                                echo "[INFO] server init success!!!!!"
                                 exit 0
                             else
-                                echo "[WARN] 检测状态为 \$response，系统可能正在启动中..."
+                                echo "[WARN] check status is \$response，this server may be starting..."
                                 sleep 2
                                 continue
                             fi
                         done
-                        echo "[ERROR] 服务启动失败!!!!!"
+                        echo "[ERROR] server init fail!!!!!"
                         exit 1
                     """
                 }

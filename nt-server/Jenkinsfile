@@ -1,0 +1,112 @@
+pipeline {
+    agent any
+
+    environment {
+        DEPLOY_SERVER = '192.168.0.130'
+        DEPLOY_USER = 'root'
+        DEPLOY_DIR = '/root/server_workspace/'
+        JAR_PATH = 'nt-server/target/nt-server.jar'
+        GIT_REPOSITORY = 'git@bitbucket.org:newtoken/newtoken.git'
+        CREDENTIALS_ID = 'jenkinsman'
+        HEALTH_URL = 'http://127.0.0.1:8765/nt-server/health/check'
+//         BRANCH = 'master'
+        START_COMMAND = " -Xms5120m -Xmx5120m -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=50 -XX:G1MaxNewSizePercent=70  -XX:MaxGCPauseMillis=200 -XX:+AlwaysPreTouch -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError  -XX:+HeapDumpBeforeFullGC  -XX:HeapDumpPath=/root/server_workspace/ -Xlog:gc:/root/server_workspace/gc.log nt-server.jar 'nt-server' >/dev/null 2>&1 &"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'master', credentialsId: "${CREDENTIALS_ID}", url: "${GIT_REPOSITORY}"
+            }
+        }
+
+        stage('Build') {
+            steps {
+                script {
+                   // Navigate to the module1 directory and build
+//                    dir('nt-server') {
+                       sh 'mvn clean package -P prod -Dmaven.test.skip=true'
+//                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    // Define the remote host details
+                    def remote = [:]
+                    remote.name = 'remoteHost'
+                    remote.host = "${DEPLOY_SERVER}"
+                    remote.user = "${DEPLOY_USER}"
+                    remote.allowAnyHosts = true
+                    remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
+
+                    sshCommand remote: remote, command: """
+                        if [ ! -d "${DEPLOY_DIR}" ]; then
+                            mkdir -p "${DEPLOY_DIR}"
+                            echo "Created directory ${DEPLOY_DIR}"
+                        else
+                            echo "Directory ${DEPLOY_DIR} already exists"
+                        fi
+                    """
+
+                    sshCommand remote: remote, command: """
+                        PIDS=\$(ps -ef | grep 'java -jar' | grep -v grep | awk '{print \$2}')
+                        if [ -n "\$PIDS" ]; then
+                            echo "Killing process IDs: \$PIDS"
+                            kill -9 \$PIDS
+                        else
+                            echo "No process found to kill"
+                        fi
+                    """
+                    // Upload the jar file to the remote server
+                    sshPut remote: remote, from: "${JAR_PATH}", into: "${DEPLOY_DIR}"
+
+                    // Execute commands on the remote server
+                    sshCommand remote: remote, command: """
+                        cd ${DEPLOY_DIR}
+                        BUILD_ID=dontKillMe nohup java -jar ${START_COMMAND}
+                    """
+                }
+            }
+        }
+
+        stage('Check') {
+            steps {
+                script {
+                    // Define the remote host details
+                    def remote = [:]
+                    remote.name = 'remoteHost'
+                    remote.host = "${DEPLOY_SERVER}"
+                    remote.user = "${DEPLOY_USER}"
+                    remote.allowAnyHosts = true
+                    remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
+
+                    sshCommand remote: remote, command: """
+                        for i in {1..100}
+                        do
+                            response=\$(/usr/bin/curl --write-out '%{http_code}' --silent --output /dev/null ${HEALTH_URL})
+                            if [ \$? -ne 0 ]; then
+                                echo "[INFO] server starting..."
+                                sleep 2
+                                continue
+                            fi
+
+                            if [ \$response -eq 200 ]; then
+                                echo "[INFO] server init success!!!!!"
+                                exit 0
+                            else
+                                echo "[WARN] check status is \$response，this server may be starting..."
+                                sleep 2
+                                continue
+                            fi
+                        done
+                        echo "[ERROR] server init fail!!!!!"
+                        exit 1
+                    """
+                }
+            }
+        }
+    }
+}
