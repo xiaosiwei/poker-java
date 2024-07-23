@@ -23,9 +23,9 @@ pipeline {
             steps {
                 script {
                    // Navigate to the module1 directory and build
-                   dir('nt-holdem') {
+//                    dir('nt-holdem') {
                        sh 'mvn clean package -P prod -Dmaven.test.skip=true'
-                   }
+//                    }
                 }
             }
         }
