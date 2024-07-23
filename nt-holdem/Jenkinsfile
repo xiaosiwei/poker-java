@@ -58,6 +58,7 @@ pipeline {
                         cd ${DEPLOY_DIR}
                         BUILD_ID=dontKillMe nohup java -jar ${START_COMMAND}
                     """
+                }
             }
         }
 
