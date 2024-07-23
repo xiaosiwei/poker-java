@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DEPLOY_SERVER = '192.168.0.130'
+        DEPLOY_SERVER = '192.168.0.177'
         DEPLOY_USER = 'root'
         DEPLOY_DIR = '/root/server_workspace/'
         JAR_PATH = 'nt-job/target/nt-job.jar'
