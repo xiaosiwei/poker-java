@@ -328,6 +328,7 @@ public class AgentFacade {
 
         // 规则相关
         tableDO.setTableRuleId(tableRuleDO.getId());
+        tableDO.setTableRuleTemplateId(request.getTableRuleTemplateId());
         tableDO.setCurPlayerNum(0);
         // 最大人数限制
         tableDO.setTablePlayerNumLimit(request.getTablePlayerNumLimit());

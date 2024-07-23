@@ -36,11 +36,8 @@ public class TableDO extends BaseDO {
     private Long ownerUserId;
     @ApiModelProperty("游戏规则ID")
     private Long tableRuleId;
-//    /**
-//     * @see com.nt.model.bo.game.AbstractTableBO
-//     */
-//    @ApiModelProperty("业务数据")
-//    private String bizValue;
+    @ApiModelProperty("创建时所用模板ID（需要回具体业务表）")
+    private Long tableRuleTemplateId;
     @ApiModelProperty("当前人数")
     private Integer curPlayerNum;
     @ApiModelProperty("桌子人数限制")
