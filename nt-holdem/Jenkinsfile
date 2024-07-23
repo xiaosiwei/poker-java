@@ -35,7 +35,7 @@ pipeline {
                 script {
                     // Define the remote host details
                     def remote = [:]
-                    remote.name = '${DEPLOY_SERVER}'
+                    remote.name = 'remoteHost'
                     remote.host = "${DEPLOY_SERVER}"
                     remote.user = "${DEPLOY_USER}"
                     remote.allowAnyHosts = true
