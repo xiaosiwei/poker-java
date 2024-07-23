@@ -73,7 +73,7 @@ pipeline {
                     remote.allowAnyHosts = true
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
-                    sshCommand remote: remote command: """
+                    sshCommand remote: remote, command: """
                         for i in {1..100}
                         do
                             response=\$(/usr/bin/curl --write-out '%{http_code}' --silent --output /dev/null ${HEALTH_URL})
