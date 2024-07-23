@@ -2,7 +2,7 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://a8b1a6f7c8b1403b91a65617a48a1778in01.internal.ap-southeast-3.mysql.rds.myhuaweicloud.com/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
-    username: root
+    username: newtoken_sto
     password: Uif%d.n#38d8$@
   druid:
     test-on-borrow: false
