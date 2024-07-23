@@ -35,21 +35,14 @@ pipeline {
                 script {
                     // Define the remote host details
                     def remote = [:]
-                    remote.name = 'remote'
+                    remote.name = '${DEPLOY_SERVER}'
                     remote.host = "${DEPLOY_SERVER}"
                     remote.user = "${DEPLOY_USER}"
                     remote.allowAnyHosts = true
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
                     sshCommand remote: remote, command: """
-                        PID=$(ps -ef | grep 'nt-admin' | grep -v grep | awk '{print $2}')
-                        if [ '$PID'x = 'x' ]; then
-                            echo '[INFO]当前服务进程尚未启动，无需处理.'
-                        else
-                            echo '[INFO]当前服务进程ID为:'$PID
-                            kill -9 ${PID}
-                            sleep 1
-                        fi
+                        pkill -f 'java -jar'
                     """
                     // Upload the jar file to the remote server
                     sshPut remote: remote, from: "${JAR_PATH}", into: "${DEPLOY_DIR}"
