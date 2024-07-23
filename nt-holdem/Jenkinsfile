@@ -22,7 +22,10 @@ pipeline {
         stage('Build') {
             steps {
                 script {
-                    sh 'clean package -P prod -Dmaven.test.skip=true'
+                   // Navigate to the module1 directory and build
+                   dir('nt-holdem') {
+                       sh 'clean package -P prod -Dmaven.test.skip=true'
+                   }
                 }
             }
         }
