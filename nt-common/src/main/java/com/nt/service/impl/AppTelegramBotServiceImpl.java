@@ -19,7 +19,7 @@ import java.util.List;
 @Service
 public class AppTelegramBotServiceImpl implements AppTelegramBotService {
 
-    @Value("${system.domain:https://www.swordsartist001.digital}")
+    @Value("${newtoken.app.domain:https://www.swordsartist001.digital}")
     private String domain;
 
     @Resource
