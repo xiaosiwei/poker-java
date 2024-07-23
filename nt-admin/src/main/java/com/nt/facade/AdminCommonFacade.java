@@ -7,6 +7,7 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemTableBO;
@@ -25,6 +26,7 @@ import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.GameDO;
+import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
@@ -90,6 +92,8 @@ public class AdminCommonFacade {
     private GameRepository gameRepository;
     @Resource
     private GamePlayerRelationRepository gamePlayerRelationRepository;
+    @Resource
+    private PlayerRepository playerRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         pageParamValidate(request);
@@ -667,6 +671,8 @@ public class AdminCommonFacade {
     public Boolean updateTable(AdminHoldemTableListRequestVO request) {
         AssertUtils.notNull(request.getTableId(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
         AssertUtils.notNull(request.getStatus(), IResponseStatusMsg.APIEnum.PARAM_ERROR);
+        List<PlayerDO> playerDOS = playerRepository.listAllByTableId(request.getTableId());
+        AssertUtils.isEmpty(playerDOS, IResponseStatusMsg.APIEnum.STATUS_ERROR, "Please wait for no one in table!");
 
         TableDO updateDO = new TableDO();
         updateDO.setId(request.getTableId());
