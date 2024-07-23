@@ -42,12 +42,13 @@ pipeline {
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
                     sshCommand remote: remote, command: """
+                        PID=$(ps -ef | grep 'nt-admin' | grep -v grep | awk '{print $2}')
                         if [ '$PID'x = 'x' ]; then
-                          echo '[INFO]当前服务进程尚未启动，无需处理.'
+                            echo '[INFO]当前服务进程尚未启动，无需处理.'
                         else
-                         echo '[INFO]当前服务进程ID为:'$PID
-                         kill -9 ${PID}
-                         sleep 1
+                            echo '[INFO]当前服务进程ID为:'$PID
+                            kill -9 ${PID}
+                            sleep 1
                         fi
                     """
                     // Upload the jar file to the remote server
