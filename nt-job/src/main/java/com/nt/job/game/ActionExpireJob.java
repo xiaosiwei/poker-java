@@ -69,15 +69,20 @@ public class ActionExpireJob {
             CountDownLatch countDownLatch = new CountDownLatch(expireList.size());
             for (ActionExpireBO expireBO : expireList) {
                 AsyncUtils.execute(() -> {
-                    PlayerDO playerDO = playerRepository.getById(expireBO.getPlayerId());
-                    if (PlayerExpireAction.FOLD.equals(expireBO.getAction())) {
-                        //弃牌
-                        PlayerActionReqVO reqVO = new PlayerActionReqVO(expireBO.getGameId(), HoldemPlayerAction.FOLD.getCode(), BigDecimal.ZERO);
-                        holdemPlayerFacade.playerAction(playerDO.getUserId(), reqVO);
-                    } else {
-                        //放弃保险
-                        BuyIncrReqVO reqVO = new BuyIncrReqVO(IncrStatus.GIVE_UP.getCode(), expireBO.getGameId(), BigDecimal.ZERO);
-                        holdemPlayerFacade.buyIncr(playerDO.getUserId(), reqVO);
+                    try {
+                        PlayerDO playerDO = playerRepository.getById(expireBO.getPlayerId());
+                        if (PlayerExpireAction.FOLD.equals(expireBO.getAction())) {
+                            //弃牌
+                            PlayerActionReqVO reqVO = new PlayerActionReqVO(expireBO.getGameId(), HoldemPlayerAction.FOLD.getCode(), BigDecimal.ZERO);
+                            holdemPlayerFacade.playerAction(playerDO.getUserId(), reqVO);
+                        } else {
+                            //放弃保险
+                            BuyIncrReqVO reqVO = new BuyIncrReqVO(IncrStatus.GIVE_UP.getCode(), expireBO.getGameId(), BigDecimal.ZERO);
+                            holdemPlayerFacade.buyIncr(playerDO.getUserId(), reqVO);
+                        }
+                    } finally {
+                        // TODO: 25/7/2024 临时解决
+                        actionExpireCache.remove(expireBO.getAction(), expireBO.getGameId(), expireBO.getPlayerId());
                     }
                 });
             }
