@@ -316,6 +316,18 @@ public class AdminFacade {
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "抽水上限必须大于0");
         AssertUtils.isTrue(request.getMaxDividendAmount58().compareTo(request.getMaxDividendAmount24()) > 0,
                 IResponseStatusMsg.APIEnum.PARAM_ERROR, "5-8人抽水上限必须大于2-4人抽水上限");
+
+        // 如果是经典局、快速局，则必须要有枪口配置
+        if (TableType.CLASSIC_DOLLAR.equalByCode(request.getTableType()) || TableType.TURBO_DOLLAR.equalByCode(request.getTableType())) {
+            AssertUtils.isTrue(Objects.nonNull(request.getGunAmount()) && request.getGunAmount().compareTo(BigDecimal.ZERO) > 0,
+                    IResponseStatusMsg.APIEnum.PARAM_ERROR, "经典局必须有枪口");
+        }
+
+        // 如果是松浪局，不能有枪口
+        if (TableType.LAG_DOLLAR.equalByCode(request.getTableType())) {
+            AssertUtils.isTrue(Objects.isNull(request.getGunAmount()) || request.getGunAmount().compareTo(BigDecimal.ZERO) == 0,
+                    IResponseStatusMsg.APIEnum.PARAM_ERROR, "松浪局不能有枪口");
+        }
     }
 
     public void setDirectDividendRate(AppUserDO userLogin, AdminDirectDividendRateRequestVO requestVO) {
