@@ -341,7 +341,6 @@ public class AgentFacade {
 
         // 规则相关
         tableDO.setTableRuleId(tableRuleDO.getId());
-        tableDO.setTableRuleTemplateId(request.getTableRuleTemplateId());
         tableDO.setCurPlayerNum(0);
         // 最大人数限制
         tableDO.setTablePlayerNumLimit(request.getTablePlayerNumLimit());
@@ -355,6 +354,7 @@ public class AgentFacade {
         AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
         tableDO.setTableType(templateDO.getTableType());
         tableDO.setTableScale(templateDO.getTableScale());
+        tableDO.setTableRuleTemplateId(templateDO.getId());
         tableDO.setQueueKey(TableQueueUtils.buildQueueKey(tableDO.getWalletType(), tableDO.getTableType(), tableDO.getTableScale(), tableDO.getTablePlayerNumLimit()));
         // 保存并返回
         tableRepository.save(tableDO);
