@@ -30,9 +30,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 动作超时处理
  */
-//@Component
+@Component
 @Slf4j
-//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class ActionExpireJob {
 
     private final AtomicBoolean running = new AtomicBoolean(false);
