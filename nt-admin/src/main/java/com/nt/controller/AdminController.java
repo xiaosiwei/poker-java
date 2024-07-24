@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -199,17 +200,24 @@ public class AdminController {
         return adminCommonFacade.getHoldemGameList(request);
     }
 
+    @PostMapping("/holdem/game/player/list")
+    @ApiOperation(value = "游戏玩家列表(已完成)")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public List<AdminHoldemGamePlayerListResVO> holdemGamePlayerList(@RequestBody AdminGameIdRequestVO request) {
+        return adminCommonFacade.getHoldemGamePlayerList(AdminServletUtils.getUserLogin(), request);
+    }
+
     @PostMapping("/setDirectDividendRate")
     @ApiOperation(value = "设置直推分成比例")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public void setDirectDividendRate(@RequestBody AdminDirectDividendRateRequestVO requestVO) {
-        adminFacade.setDirectDividendRate(ServletUtils.getUserLogin(), requestVO);
+        adminFacade.setDirectDividendRate(requestVO);
     }
 
     @PostMapping("/getDirectDividendRate")
     @ApiOperation(value = "获取直推分成比例")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public AdminDirectDividendRateResVO getDirectDividendRate() {
-        return adminFacade.getDirectDividendRate(ServletUtils.getUserLogin());
+        return adminFacade.getDirectDividendRate();
     }
 }

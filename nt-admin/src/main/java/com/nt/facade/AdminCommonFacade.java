@@ -2,6 +2,7 @@ package com.nt.facade;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.nt.common.enums.ProtocolTypeEnum;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
@@ -9,9 +10,7 @@ import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.exception.IResponseStatusMsg;
-import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemTableBO;
-import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
+import com.nt.model.bo.game.holdem.*;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
 import com.nt.model.req.PageRequestVO;
@@ -25,14 +24,13 @@ import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.chain.ChainUserWalletRepository;
 import com.nt.repository.chain.domain.ChainUserWalletDO;
 import com.nt.repository.game.*;
-import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.PlayerDO;
-import com.nt.repository.game.domain.TableDO;
-import com.nt.repository.game.domain.TableRuleDO;
+import com.nt.repository.game.domain.*;
 import com.nt.repository.game.domain.holdem.HoldemTableRuleTemplateDO;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.repository.user.AppUserDividendLogRepository;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.repository.user.domain.AppUserDividendLogDO;
 import com.nt.repository.wallet.AppOrderChainRepository;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
 import com.nt.repository.wallet.AppUserWalletRepository;
@@ -94,6 +92,8 @@ public class AdminCommonFacade {
     private GamePlayerRelationRepository gamePlayerRelationRepository;
     @Resource
     private PlayerRepository playerRepository;
+    @Resource
+    private AppUserDividendLogRepository appUserDividendLogRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         pageParamValidate(request);
@@ -733,6 +733,50 @@ public class AdminCommonFacade {
             resVOS.add(resVO);
         }
         result.setRecords(resVOS);
+
+        return result;
+    }
+
+    public List<AdminHoldemGamePlayerListResVO> getHoldemGamePlayerList(AdminTokenDTO userLogin, AdminGameIdRequestVO request) {
+        GameDO gameDO = gameRepository.getById(request.getGameId());
+        if (Objects.isNull(gameDO)
+                || (!UserTypeEnum.MANAGER.equalByCode(userLogin.getUserType())
+                && !UserTypeEnum.MANAGER_OPERATOR.equalByCode(userLogin.getUserType())
+                && !gameDO.getAdminUserId().equals(userLogin.getAdminUserId()))) {
+            return Lists.newArrayList();
+        }
+
+        List<GamePlayerRelationDO> relationDOS = gamePlayerRelationRepository.listByGameId(gameDO.getId());
+
+        // 获得直推、代理分润情况
+        List<AppUserDividendLogDO> dividendLogDOS = appUserDividendLogRepository.listByBizId(gameDO.getId().toString());
+        Map<String, BigDecimal> dividendLogMap = Maps.newHashMap();
+        for (AppUserDividendLogDO dividendLogDO : dividendLogDOS) {
+            String key = dividendLogDO.getFromUserId() + "_" + dividendLogDO.getUserType();
+            dividendLogMap.put(key, dividendLogDO.getAmount());
+        }
+
+        Map<Long, AppUserDO> appUserDOMap = appUserRepository.mapByIds(Lists.transform(relationDOS, GamePlayerRelationDO::getUserId));
+
+        List<AdminHoldemGamePlayerListResVO> result = Lists.newArrayList();
+        for (GamePlayerRelationDO relationDO : relationDOS) {
+            HoldemGamePlayerBO gamePlayerBO = new HoldemGamePlayerBO();
+            if (StringUtils.isNotBlank(relationDO.getBizValue())) {
+                gamePlayerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
+            }
+
+            AdminHoldemGamePlayerListResVO resVO = new AdminHoldemGamePlayerListResVO();
+            // 玩家基础信息
+            AppUserDO appUserDO = appUserDOMap.get(relationDO.getUserId());
+            resVO.setTelegramUserId(appUserDO.getTelegramUserId());
+            resVO.setName(appUserDO.getName());
+            resVO.setAvatar(appUserDO.getAvatar());
+
+            // 注额和保险
+            resVO.setCurrentBet();
+
+            result.add(resVO);
+        }
 
         return result;
     }
