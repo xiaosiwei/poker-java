@@ -110,7 +110,9 @@ public class StatFacade {
         previewResVO.setTotalWin(totalWin);
         previewResVO.setAvgBuyIn(totalBuyIn.divide(BigDecimal.valueOf(statList.size()), 4, RoundingMode.DOWN));
         previewResVO.setAvgWin(totalWin.divide(BigDecimal.valueOf(statList.size()), 4, RoundingMode.DOWN));
-        previewResVO.setWinRate(BigDecimal.valueOf(previewResVO.getWinGame()).divide(BigDecimal.valueOf(previewResVO.getTotalGame()), 2, RoundingMode.UP));
+        if (previewResVO.getTotalGame() > 0) {
+            previewResVO.setWinRate(BigDecimal.valueOf(previewResVO.getWinGame()).divide(BigDecimal.valueOf(previewResVO.getTotalGame()), 2, RoundingMode.UP));
+        }
         return resVO;
     }
 }
