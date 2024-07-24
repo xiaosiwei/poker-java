@@ -20,10 +20,16 @@ public class RequestContext {
         return null == context ? "" : context.getIp();
     }
 
-    public static void set(String ip, long mills) {
+    public static String getRequestId() {
+        ReqContext context = CONTEXT.get();
+        return null == context ? "" : context.getRequestId();
+    }
+
+    public static void set(String ip, long mills, String requestId) {
         ReqContext context = new ReqContext();
         context.setRequestTime(mills);
         context.setIp(ip);
+        context.setRequestId(requestId);
         CONTEXT.set(context);
     }
 
@@ -36,6 +42,8 @@ public class RequestContext {
         private Long requestTime;
 
         private String ip;
+
+        private String requestId;
     }
 
 }

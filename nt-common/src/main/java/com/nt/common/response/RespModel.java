@@ -21,6 +21,9 @@ public class RespModel {
     @ApiModelProperty(value = "业务数据")
     private Object data;
 
+    @ApiModelProperty(value = "请求ID")
+    private String requestId;
+
     public static RespModel error(String desc) {
         return error(AppConstant.UNKNOW_ERROR_CODE, desc);
     }

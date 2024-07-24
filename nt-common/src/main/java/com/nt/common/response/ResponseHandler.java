@@ -1,5 +1,6 @@
 package com.nt.common.response;
 
+import com.nt.utils.RequestContext;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -22,11 +23,19 @@ public class ResponseHandler implements ResponseBodyAdvice<Object> {
 
     @Override
     public Object beforeBodyWrite(Object body, MethodParameter methodParameter, MediaType mediaType, Class<? extends HttpMessageConverter<?>> aClass, ServerHttpRequest serverHttpRequest, ServerHttpResponse serverHttpResponse) {
-        return (isSwagger(serverHttpRequest)
+        if (isSwagger(serverHttpRequest)
                 || !mediaType.includes(MediaType.APPLICATION_JSON)
                 || body instanceof RespModel
-                || null != Objects.requireNonNull(methodParameter.getMethod()).getAnnotation(NormalResponse.class))
-                ? body : RespModel.success(body);
+                || null != Objects.requireNonNull(methodParameter.getMethod()).getAnnotation(NormalResponse.class)) {
+            if (body instanceof RespModel) {
+                ((RespModel)body).setRequestId(RequestContext.getRequestId());
+            }
+            return body;
+        } else {
+            RespModel respModel = RespModel.success(body);
+            respModel.setRequestId(RequestContext.getRequestId());
+            return respModel;
+        }
     }
 
     private Boolean isSwagger(ServerHttpRequest request) {

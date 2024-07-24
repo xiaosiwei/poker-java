@@ -1,6 +1,7 @@
 package com.nt.common.filter;
 
 
+import com.nt.utils.RandomCodeUtils;
 import com.nt.utils.RequestContext;
 import com.nt.utils.ServletUtils;
 import com.nt.utils.StringBizUtils;
@@ -19,9 +20,10 @@ public class MainInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        String requestId = RandomCodeUtils.genCode(20);
         //写入日志ID
-        ThreadContext.put("logId", StringBizUtils.simpleUUID());
-        RequestContext.set(ServletUtils.getClientIp(request), System.currentTimeMillis());
+        ThreadContext.put("logId", requestId);
+        RequestContext.set(ServletUtils.getClientIp(request), System.currentTimeMillis(), requestId);
         return true;
     }
 

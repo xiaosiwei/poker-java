@@ -1,5 +1,7 @@
 package com.nt.utils;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.ThreadContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,11 +22,15 @@ public abstract class AsyncUtils {
      * @param task 任务
      */
     public static void execute(Task task) {
+        String requestId = RequestContext.getRequestId();
         executorService.execute(() -> {
             try {
+                ThreadContext.put("logId", StringUtils.isBlank(requestId) ? RandomCodeUtils.genCode(20) : requestId);
                 task.doTask();
             } catch (Exception e) {
                 logger.error("[task execute error]", e);
+            } finally {
+                ThreadContext.remove("logId");
             }
         });
     }
