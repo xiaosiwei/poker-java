@@ -17,10 +17,13 @@ import com.nt.repository.game.GamePlayerRelationRepository;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerActionRepository;
 import com.nt.repository.game.domain.PlayerActionDO;
+import com.nt.repository.telegram.AppTelegramBotRepository;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.repository.user.AppUserDividendDayRepository;
 import com.nt.repository.user.AppUserRepository;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.wallet.AppUserWalletLogRepository;
+import com.nt.service.AppTelegramBotService;
 import com.nt.utils.AdminServletUtils;
 import com.nt.utils.AssertUtils;
 import com.nt.utils.JacksonUtils;
@@ -54,6 +57,8 @@ public class SummaryFacade {
     private PlayerActionRepository playerActionRepository;
     @Resource
     private GamePlayerRelationRepository gamePlayerRelationRepository;
+    @Resource
+    private AppTelegramBotService telegramBotService;
 
     public AdminSummaryDO summary(Long adminUserId, Long userId, LocalDateTime start, LocalDateTime end) {
         AdminSummaryDO result = new AdminSummaryDO();
@@ -157,6 +162,12 @@ public class SummaryFacade {
 
         AdminSummaryResVO result = new AdminSummaryResVO();
         BeanUtils.copyProperties(summaryDO, result);
+
+        // 推广链接
+        AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(userDO.getAdminUserId());
+        if (Objects.nonNull(botDO)) {
+            result.setReferLink("https://t.me/" + botDO.getUsername());
+        }
         return result;
     }
 
