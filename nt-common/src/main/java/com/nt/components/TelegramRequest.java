@@ -35,12 +35,17 @@ public class TelegramRequest {
     @Value("${newtoken.telegram.cert}")
     private String sslCert;
 
+    @Value("${project.env}")
+    private String env;
+
     public void bindCallback(String botToken, String domain, String username, String callbackKey) {
         String url = DOMAIN.concat(String.format(SET_WEBHOOK, botToken));
         String callback = domain.concat(String.format(CALL_BACK_PATH, username, callbackKey));
         Map<String, String> paramMap = new HashMap<>();
         paramMap.put("url", callback);
-        paramMap.put("certificate", sslCert);
+        if (!env.equals("prod")) {
+            paramMap.put("certificate", sslCert);
+        }
         String result = HttpUtil.doPostJSON(url, JSON.toJSONString(paramMap));
         log.info("request tg completed，url={}, param:{}, result={}", url, JSON.toJSONString(paramMap), result);
     }
