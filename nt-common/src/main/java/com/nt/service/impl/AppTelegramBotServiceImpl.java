@@ -49,6 +49,8 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
         telegramBotDO.setStatus(TelegramBotStatusEnum.ENABLE.code());
         telegramBotDO.setThreadNum(3); //默认三个线程处理
         appTelegramBotRepository.save(telegramBotDO);
+        //先带哦用telegram接口删除已经存在的回调
+        telegramRequest.removeCallback(telegramBotDO.getToken());
         //调用telegram接口进行绑定
         telegramRequest.bindCallback(telegramBotDO.getToken(), domain, telegramBotDO.getUsername(), telegramBotDO.getCallbackKey());
         return telegramBotDO;

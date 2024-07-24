@@ -21,6 +21,8 @@ public class TelegramRequest {
     private static final String DOMAIN = "https://api.telegram.org";
 
     private static final String SET_WEBHOOK = "/bot%s/setWebhook";
+
+    private static final String REMOVE_WEBHOOK = "/bot%s/deleteWebhook";
     private static final String GET_AVATAR_FIELD = "/bot%s/getUserProfilePhotos";
 
     private static final String GET_FILE = "/bot%s/getFile";
@@ -39,6 +41,12 @@ public class TelegramRequest {
         paramMap.put("certificate", SSL_CERT);
         String result = HttpUtil.doPostJSON(url, JSON.toJSONString(paramMap));
         log.info("request tg completed，url={}, param:{}, result={}", url, JSON.toJSONString(paramMap), result);
+    }
+
+    public void removeCallback(String botToken) {
+        String url = DOMAIN.concat(String.format(REMOVE_WEBHOOK, botToken));
+        String result = HttpUtil.doPostJSON(url, JSON.toJSONString(new HashMap<>()));
+        log.info("request tg completed，url={}, param:{}, result={}", url, JSON.toJSONString(new HashMap<>()), result);
     }
 
     public String getAvatar(String botToken, long tgUserId) {
