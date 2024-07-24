@@ -161,7 +161,6 @@ public class HoldemGameProcessor implements IGameProcessor {
         gameBO.setPot(BigDecimal.ZERO);
         gameBO.setCurrentStage(HoldemGameStage.PREFLOP.getCode());
         gameBO.setIncrStatus(IncrStatus.INIT.getCode());
-        gameBO.setWinnerPlayerId(-1L);
         List<Integer> existSeatNos = tablePlayers.stream().map(PlayerDO::getSeatNo).collect(Collectors.toList());
         gameBO.setDealerPosition(nextAvailableSeatNo(existSeatNos, 0));
         if (null != lastGame) {

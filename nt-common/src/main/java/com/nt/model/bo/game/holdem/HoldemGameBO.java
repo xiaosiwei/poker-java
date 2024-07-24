@@ -2,6 +2,7 @@ package com.nt.model.bo.game.holdem;
 
 import com.nt.model.bo.game.AbstractGameBO;
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.GameSettlementBO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -25,6 +26,11 @@ public class HoldemGameBO extends AbstractGameBO {
      * 保险赔率
      */
     private BigDecimal incrOdds;
+
+    /**
+     * 赔付金额
+     */
+    private BigDecimal oddsAmount;
     /**
      * 保险玩家ID
      */
@@ -62,8 +68,9 @@ public class HoldemGameBO extends AbstractGameBO {
     private BigDecimal currentBetAmount = BigDecimal.ZERO;
     @ApiModelProperty("当前加注金额")
     private BigDecimal currentRaise = BigDecimal.ZERO;
-    @ApiModelProperty("赢家playerId")
-    private Long winnerPlayerId;
+
+    @ApiModelProperty("胜者列表")
+    List<GameSettlementBO.GameWinnerInfo> winners;
     @ApiModelProperty("当前动作座位号")
     private Integer curSeatNo;
     @ApiModelProperty("当前可执行动作列表")

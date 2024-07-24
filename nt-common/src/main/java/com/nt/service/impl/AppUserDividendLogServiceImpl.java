@@ -1,5 +1,6 @@
 package com.nt.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.nt.common.enums.DividendLogStatus;
 import com.nt.repository.user.AppUserDividendLogRepository;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
@@ -30,5 +31,14 @@ public class AppUserDividendLogServiceImpl implements AppUserDividendLogService 
     @Override
     public void updateById(AppUserDividendLogDO updateLog) {
         dividendLogRepository.updateById(updateLog);
+    }
+
+    @Override
+    public List<AppUserDividendLogDO> listByBizId(Integer bizType, String bizId, Long userId) {
+        LambdaQueryWrapper<AppUserDividendLogDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppUserDividendLogDO::getBizType, bizType);
+        wrapper.eq(AppUserDividendLogDO::getBizId, bizId);
+        wrapper.eq(AppUserDividendLogDO::getFromUserId, userId);
+        return dividendLogRepository.list(wrapper);
     }
 }

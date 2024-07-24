@@ -3,6 +3,7 @@ package com.nt.service;
 import com.nt.common.enums.DividendLogStatus;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -17,4 +18,5 @@ public interface AppUserDividendLogService {
 
     void updateById(AppUserDividendLogDO updateLog);
 
+    List<AppUserDividendLogDO> listByBizId(Integer code, String bizId, Long userId);
 }

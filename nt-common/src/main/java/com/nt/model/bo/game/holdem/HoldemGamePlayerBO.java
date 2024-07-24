@@ -17,4 +17,10 @@ public class HoldemGamePlayerBO extends AbstractPlayerBO {
 
     @ApiModelProperty("当前总注额")
     private BigDecimal currentBet = BigDecimal.ZERO;
+
+    @ApiModelProperty("保险支付金额")
+    private BigDecimal incrPayAmount = BigDecimal.ZERO;
+
+    @ApiModelProperty("保险赔付金额")
+    private BigDecimal IncrOddsAmount = BigDecimal.ZERO;
 }

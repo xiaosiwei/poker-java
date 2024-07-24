@@ -3,6 +3,7 @@ package com.nt.components.game.handler.impl.action;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.TableType;
@@ -144,7 +145,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             this.doWinner(playerDOMap, winners);
             this.doIncr(handlerBO, playerDOMap, winners);
             List<PlayerDO> leavePlayers = this.clearLeavePlayer(handlerBO);
-            this.doDividend(handlerBO.getRunningData());
+            this.doDividend(handlerBO);
             playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
             gamingDataService.refresh(handlerBO, true);
             return leavePlayers;
@@ -353,6 +354,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             log.info("settlement，do incr，playerId={}, isWinner={}", handlerBO.getGameBO().getIncrPlayerId(), isWinner);
             PlayerDO playerDO = playerDOMap.get(handlerBO.getGameBO().getIncrPlayerId());
             BigDecimal incrAmount = handlerBO.getGameBO().getIncrAmount();
+            handlerBO.getPlayerBO().setIncrPayAmount(incrAmount);
             if (isWinner) {
                 log.info("settlement，do incr，user is winner，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}",
                         handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount);
@@ -362,8 +364,11 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 BigDecimal oddsAmt = incrAmount.multiply(odds);
                 log.info("settlement，do incr，user is loser，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}, oddsAmt={}",
                         handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount, oddsAmt);
+                //更新保险赔付金额
+                handlerBO.getGameBO().setOddsAmount(oddsAmt);
                 //买中，更新可用额度：剩余带入 = 当前带入 + 保险获利 - 保险成本
                 playerDO.setChipAmount(playerDO.getChipAmount().add(oddsAmt).subtract(incrAmount));
+                handlerBO.getPlayerBO().setIncrOddsAmount(oddsAmt);
             }
         }
     }
@@ -393,11 +398,13 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         return leavePlayers;
     }
 
-    private void doDividend(HoldemActionRuntimeBO runningData) {
+    private void doDividend(HoldemActionHandlerBO handlerBO) {
+        HoldemActionRuntimeBO runningData = handlerBO.getRunningData();
         List<GameSettlementBO.DividendInfo> dividends = runningData.getWssVO().getSettlementBO().getDividends();
         if (CollectionUtils.isNotEmpty(dividends)) {
             for (GameSettlementBO.DividendInfo dividend : dividends) {
-                dividendFacade.dividend(dividend.getWalletType(), dividend.getUserId(),
+                dividendFacade.dividend(DividendBizTypeEnum.GAME_HOLDEM,
+                        handlerBO.getGameDO().getId().toString(), dividend.getWalletType(), dividend.getUserId(),
                         dividend.getAmount(), dividend.getDividendRate());
             }
         }

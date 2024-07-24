@@ -63,6 +63,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
         handlerBO.getRunningData().getWssVO().setSettlementBO(settlementBO);
+        handlerBO.getGameBO().setWinners(settlementBO.getWinners());
 
         Map<Long, PlayerDO> playerMap = handlerBO.getPlayerList().stream()
                 .collect(Collectors.toMap(PlayerDO::getId, player -> player));

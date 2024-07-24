@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.DividendLogStatus;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
@@ -39,8 +40,13 @@ public class DividendFacade {
     private AppUserService userService;
 
     @Transactional(rollbackFor = Throwable.class)
-    public void dividend(WalletTypeEnum walletType, Long userId, BigDecimal amount, BigDecimal platRate) {
+    public void dividend(DividendBizTypeEnum bizType, String bizId, WalletTypeEnum walletType, Long userId, BigDecimal amount, BigDecimal platRate) {
         AppUserDO userDO = userService.getById(userId);
+
+        if (CollectionUtils.isNotEmpty(dividendLogService.listByBizId(bizType.getCode(), bizId, userId))) {
+            log.warn("已经进行过分成，无需再次执行, bizTyp={}, bizId={}, userId={}", bizType, bizId, userId);
+            return;
+        }
 
         List<Long> referUserIds = ReferUserUtils.getAllReferUserIds(userDO);
 
@@ -102,6 +108,8 @@ public class DividendFacade {
         if (null != directConf && directAmount.compareTo(BigDecimal.ZERO) > 0) {
             AppUserDividendLogDO dividendLogDO = new AppUserDividendLogDO();
             dividendLogDO.setWalletType(walletType.code());
+            dividendLogDO.setBizType(bizType.getCode());
+            dividendLogDO.setBizId(bizId);
             dividendLogDO.setUserType(directConf.getUserType());
             dividendLogDO.setDividendRate(directConf.getDividendRate());
             dividendLogDO.setStatus(DividendLogStatus.INIT.getCode());
@@ -114,6 +122,8 @@ public class DividendFacade {
 
         if (null != proxyConf && proxyAmount.compareTo(BigDecimal.ZERO) > 0) {
             AppUserDividendLogDO dividendLogDO = new AppUserDividendLogDO();
+            dividendLogDO.setBizType(bizType.getCode());
+            dividendLogDO.setBizId(bizId);
             dividendLogDO.setWalletType(walletType.code());
             dividendLogDO.setDividendRate(proxyRate); //PS 这里的比例可能扣除了用户的直推比例
             dividendLogDO.setStatus(DividendLogStatus.INIT.getCode());
