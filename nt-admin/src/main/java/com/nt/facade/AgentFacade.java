@@ -7,6 +7,7 @@ import com.nt.common.enums.UserConfigType;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.enums.telegram.TelegramPushTaskStatus;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.helper.TableHelper;
@@ -279,6 +280,18 @@ public class AgentFacade {
         // 先捞出holdem规则模板
         HoldemTableRuleTemplateDO templateDO = holdemTableRuleTemplateRepository.getById(request.getRuleTemplateId());
         AssertUtils.notNull(templateDO, IResponseStatusMsg.APIEnum.PARAM_ERROR, "规则模板不存在");
+
+        // 快速和松浪，必须有前注
+        if (TableType.LAG_DOLLAR.equalByCode(templateDO.getTableType()) || TableType.TURBO_DOLLAR.equalByCode(templateDO.getTableType())) {
+            AssertUtils.isTrue(Objects.nonNull(request.getAnte()) && request.getAnte().compareTo(BigDecimal.ZERO) > 0,
+                    IResponseStatusMsg.APIEnum.PARAM_ERROR, "松浪/快速局，必须有前注");
+        }
+
+        // 经典不能有前注
+        if (TableType.CLASSIC_DOLLAR.equalByCode(templateDO.getTableType())) {
+            AssertUtils.isTrue(Objects.isNull(request.getAnte()) || request.getAnte().compareTo(BigDecimal.ZERO) == 0,
+                    IResponseStatusMsg.APIEnum.PARAM_ERROR, "经典局不能有前注");
+        }
 
         // 不需校验大盲、小盲、最小、最大加注，能存入templateDO
         HoldemTableRuleBO holdemTableRuleBO = new HoldemTableRuleBO();
