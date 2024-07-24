@@ -164,7 +164,7 @@ public class SummaryFacade {
         BeanUtils.copyProperties(summaryDO, result);
 
         // 推广链接
-        AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(userDO.getAdminUserId());
+        AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(request.getAdminUserId());
         if (Objects.nonNull(botDO)) {
             result.setReferLink("https://t.me/" + botDO.getUsername());
         }
