@@ -2,7 +2,7 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://a8b1a6f7c8b1403b91a65617a48a1778in01.internal.ap-southeast-3.mysql.rds.myhuaweicloud.com/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
-    username: root
+    username: newtoken_sto
     password: Uif%d.n#38d8$@
   druid:
     test-on-borrow: false
@@ -48,12 +48,17 @@ project:
 currency:
   url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny
 
-newtoken:
-  app:
-    url: https://www.xbpk.org?botUsername=%s
-
 huawei:
   endPoint: obs.ap-southeast-3.myhuaweicloud.com
   ak: 50HNL8TFK7PFX1CRYZZG
   sk: qwAj2hLf6yzRc60jnCl28i4OsDNGVmYxSpI3a5BR
   bucketName: xbpk-common
+
+newtoken:
+  app:
+    domain: https://app.xbpk.org
+    url: https://www.xbpk.org?botUsername=%s
+  beehive:
+    host: http://192.168.0.111:8761
+  telegram:
+    cert: -----BEGIN CERTIFICATE----- \nMIIGhjCCBW6gAwIBAgIJAKgThnsds9ARMA0GCSqGSIb3DQEBCwUAMIG0MQswCQYD\nVQQGEwJVUzEQMA4GA1UECBMHQXJpem9uYTETMBEGA1UEBxMKU2NvdHRzZGFsZTEa\nMBgGA1UEChMRR29EYWRkeS5jb20sIEluYy4xLTArBgNVBAsTJGh0dHA6Ly9jZXJ0\ncy5nb2RhZGR5LmNvbS9yZXBvc2l0b3J5LzEzMDEGA1UEAxMqR28gRGFkZHkgU2Vj\ndXJlIENlcnRpZmljYXRlIEF1dGhvcml0eSAtIEcyMB4XDTI0MDcyMzEyMzczOVoX\nDTI1MDcyMzEyMzczOVowFTETMBEGA1UEAwwKKi54YnBrLm9yZzCCASIwDQYJKoZI\nhvcNAQEBBQADggEPADCCAQoCggEBAKgEa8N190xn2gv5BPdYRGs3B3CFhvtv9DrV\nAoAhLStdzCws+JBhH7PDTMrhuT6A/3TaXAaZHouAqf1mOBe1Y0UM7sasw7BRAwcx\nzaDDf63q+2Q3SXhNcmAwawOaUBsmTBhQ/gg7VI/BzoHGgF377cSYbdVnJAHS7NwD\ny+s4mOWXhYKcl/YWFGqvajgzW5MGb4pj5vlR7vs/tzBiEarC5Wzzr7LE4aVmZ1nH\nlaZzbx8FfIXME/9i4XsvtO1Vk/f6yJFRMW65GMPZeMScGxfG8fjYfE6TYk7WLTc5\nY1Y6ig67NbDGbZ7WqzTgivrbEEsauxfIuVQLbYxRVo3KYj/hz+ECAwEAAaOCAzcw\nggMzMAwGA1UdEwEB/wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMC\nMA4GA1UdDwEB/wQEAwIFoDA5BgNVHR8EMjAwMC6gLKAqhihodHRwOi8vY3JsLmdv\nZGFkZHkuY29tL2dkaWcyczEtMjYyNzIuY3JsMF0GA1UdIARWMFQwSAYLYIZIAYb9\nbQEHFwEwOTA3BggrBgEFBQcCARYraHR0cDovL2NlcnRpZmljYXRlcy5nb2RhZGR5\nLmNvbS9yZXBvc2l0b3J5LzAIBgZngQwBAgEwdgYIKwYBBQUHAQEEajBoMCQGCCsG\nAQUFBzABhhhodHRwOi8vb2NzcC5nb2RhZGR5LmNvbS8wQAYIKwYBBQUHMAKGNGh0\ndHA6Ly9jZXJ0aWZpY2F0ZXMuZ29kYWRkeS5jb20vcmVwb3NpdG9yeS9nZGlnMi5j\ncnQwHwYDVR0jBBgwFoAUQMK9J47MNIMwojPX+2yz8LQsgM4wHwYDVR0RBBgwFoIK\nKi54YnBrLm9yZ4IIeGJway5vcmcwHQYDVR0OBBYEFG5DMUWiafnKPNXFsRyM15K/\nm/qeMIIBfwYKKwYBBAHWeQIEAgSCAW8EggFrAWkAdwAS8U40vVNyTIQGGcOPP3oT\n+Oe1YoeInG0wBYTr5YYmOgAAAZDfmO8LAAAEAwBIMEYCIQCaE/fxrgbCb1sdL/hb\nLvCciu4RVWeA7bph2Ku9OGoZhgIhAM//kPO5VRCsXtejjXIM9edDKLOC7/iRaPfl\nOsoHZMS6AHYAfVkeEuF4KnscYWd8Xv340IdcFKBOlZ65Ay/ZDowuebgAAAGQ35jw\nHAAABAMARzBFAiEA9G4MK5emJZ+BU5RSlGuHyAuIXlpaLGLFkTAHGmyqWsUCIDrD\nb+QZ7Q39JsyxjScHbRzgB9kbjIdojq/BVay3//oIAHYAzPsPaoVxCWX+lZtTzumy\nfCLphVwNl422qX5UwP5MDbAAAAGQ35jxKwAABAMARzBFAiEApSwwCwJSy4llJw1u\nZpotZriRK736d8Or5XeBeYdRL1gCIHc8acpcBOReppSfys+5e/dkbCtpLiulNeEX\nntCBeEx/MA0GCSqGSIb3DQEBCwUAA4IBAQAe80inv0ASVTzGdD2EWbEdjiA7BYMg\njCuHBJrqYkkNfkB6QRCMDaX34bWEvX2BlsdAEU68cVBKwFeEoCnKzvSuLTmk/4XC\n34TKTa9l9Jkdaei+CV8qBzvQY8tt2yY5YxPSkm5uX3yhDQIaeUQXZlWEECbGiUmv\n4Mtuh9ru+hgDJY+kpk9oA811clJY1hh3o6nTomCh/oD+MYAnOcf2w+ym50aIc419\nIwK5uy0aUZ6VVfnHZWWuOQCEFV44RHkC9SAAeoRS/+HequEQQoBDuH/Vwd0Q0heP\nO2suVDG8nM/r8sFqz8R3wKnYuAeWpRm1tRjM6zAUwoWlVoXjDcO52PaV\n -----END CERTIFICATE-----

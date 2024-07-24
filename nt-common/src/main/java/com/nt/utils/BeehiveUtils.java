@@ -16,24 +16,24 @@ import java.util.List;
 @Slf4j
 public class BeehiveUtils {
 
-    private static final String BASE_URL = "http://127.0.0.1:8761/nt-beehive/api/beehive";
+    private static final String BASE_URL = "/nt-beehive/api/beehive";
 
 
-    public static void sendMsg(SendMessageReqVO reqVO) {
+    public static void sendMsg(String host, SendMessageReqVO reqVO) {
         AsyncUtils.execute(() -> {
             log.info("Bee -> send mess:{}", JSON.toJSONString(reqVO));
-            String url = BASE_URL.concat("/msg/send");
+            String url = host.concat(BASE_URL).concat("/msg/send");
             HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
         });
     }
 
-    public static void closeChannel(CloseChannelReqVO reqVO) {
-        String url = BASE_URL.concat("/close/channel");
+    public static void closeChannel(String host, CloseChannelReqVO reqVO) {
+        String url = host.concat(BASE_URL).concat("/close/channel");
         HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
     }
 
-    public static Long getTableSerialNo(TableSerialNoReqVO reqVO) {
-        String url = BASE_URL.concat("/table/serialNo");
+    public static Long getTableSerialNo(String host, TableSerialNoReqVO reqVO) {
+        String url = host.concat(BASE_URL).concat("/table/serialNo");
         String res = HttpUtil.doPostJSON(url, JSON.toJSONString(reqVO));
         if (StringUtils.isNotBlank(res)) {
             JSONObject resJSON = JSON.parseObject(res);
@@ -42,8 +42,8 @@ public class BeehiveUtils {
         throw new RuntimeException("invoke beehive error!!!");
     }
 
-    public static Boolean isLive(Long userId) {
-        String url = BASE_URL.concat("/live");
+    public static Boolean isLive(String host, Long userId) {
+        String url = host.concat(BASE_URL).concat("/live");
         String res = HttpUtil.doPostJSON(url, JSON.toJSONString(IsLiveReqVO.builder().userId(userId).build()));
         if (StringUtils.isNotBlank(res)) {
             JSONObject resJSON = JSON.parseObject(res);
@@ -52,8 +52,8 @@ public class BeehiveUtils {
         throw new RuntimeException("invoke beehive error!!!");
     }
 
-    public static IsLivesResVO isLives(List<Long> userIds) {
-        String url = BASE_URL.concat("/lives");
+    public static IsLivesResVO isLives(String host, List<Long> userIds) {
+        String url = host.concat(BASE_URL).concat("/lives");
         String res = HttpUtil.doPostJSON(url, JSON.toJSONString(IsLivesReqVO.builder().userIds(userIds).build()));
         if (StringUtils.isNotBlank(res)) {
             JSONObject resJSON = JSON.parseObject(res);

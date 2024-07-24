@@ -75,7 +75,7 @@ public class HoldemTableProcessor implements ITableProcessor {
         TableDO tableDO = tableRepository.getById(tableId);
         BeanUtils.copyProperties(tableDO, result);
         //设置消息序列号
-        result.setMsgSerialNo(BeehiveUtils.getTableSerialNo(TableSerialNoReqVO.builder().tableId(tableId).build()));
+        result.setMsgSerialNo(wssFacade.getSerialNo(tableId));
 //        HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
 //        result.setDealerPosition(ruleResVO.get());
 //        result.setSmallBlindPosition(tableBO.getSmallBlindPosition());
