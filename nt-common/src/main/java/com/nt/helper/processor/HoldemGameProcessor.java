@@ -105,6 +105,7 @@ public class HoldemGameProcessor implements IGameProcessor {
         gamePlayerRelationRepository.saveBatch(relationList);
         //前注、小盲，大盲
         HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(newGame.getId(), null);
+        log.info("start game -> newGameId={}, dataGameId={}", newGame.getId(), handlerBO.getGameDO().getId());
         // 前注
         if (null != tableRuleResVO.getAnte() && BigDecimal.ZERO.compareTo(tableRuleResVO.getAnte()) < 0) {
             for (PlayerDO playerDO : handlerBO.getPlayerList()) {

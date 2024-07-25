@@ -129,6 +129,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, stageVO);
             if (null != stageVO.getNextAct()) {
                 //保存动作超时缓存
+                log.info("expire act -> save action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
                 actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(),
                         stageVO.getNextAct().getPlayerId(), handlerBO.getGameBO().getCurActionId(),
                         stageVO.getNextAct().getExpireMills());
