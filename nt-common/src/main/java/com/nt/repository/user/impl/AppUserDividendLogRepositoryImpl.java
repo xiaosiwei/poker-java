@@ -22,4 +22,11 @@ public class AppUserDividendLogRepositoryImpl extends ServiceImpl<AppUserDividen
         wrapper.last("LIMIT " + limit);
         return list(wrapper);
     }
+
+    @Override
+    public List<AppUserDividendLogDO> listByBizId(String bizId) {
+        LambdaQueryWrapper<AppUserDividendLogDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AppUserDividendLogDO::getBizId, bizId);
+        return list(wrapper);
+    }
 }

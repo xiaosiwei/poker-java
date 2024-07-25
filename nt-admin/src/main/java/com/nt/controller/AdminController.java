@@ -8,11 +8,9 @@ import com.nt.facade.SummaryFacade;
 import com.nt.filter.AdminAuthRequired;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
-import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
-import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -199,17 +197,24 @@ public class AdminController {
         return adminCommonFacade.getHoldemGameList(request);
     }
 
+    @PostMapping("/holdem/game/detail")
+    @ApiOperation(value = "游戏详情(已完成)")
+    @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
+    public AdminHoldemGameDetailResVO holdemGameDetail(@RequestBody AdminGameIdRequestVO request) {
+        return adminCommonFacade.getHoldemGameDetail(AdminServletUtils.getUserLogin(), request);
+    }
+
     @PostMapping("/setDirectDividendRate")
     @ApiOperation(value = "设置直推分成比例")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public void setDirectDividendRate(@RequestBody AdminDirectDividendRateRequestVO requestVO) {
-        adminFacade.setDirectDividendRate(ServletUtils.getUserLogin(), requestVO);
+        adminFacade.setDirectDividendRate(requestVO);
     }
 
     @PostMapping("/getDirectDividendRate")
     @ApiOperation(value = "获取直推分成比例")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
     public AdminDirectDividendRateResVO getDirectDividendRate() {
-        return adminFacade.getDirectDividendRate(ServletUtils.getUserLogin());
+        return adminFacade.getDirectDividendRate();
     }
 }
