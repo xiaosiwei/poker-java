@@ -44,7 +44,8 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
-
+        //结算之前需要先刷playerBo 到relation
+        handlerBO.getRelationDO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
         HoldemGameStage nextStage = null;
         //如果还没有到达河牌阶段，要先翻转才能进行结算
         while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
@@ -61,7 +62,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         }
         log.info("settlement, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
-        log.info("settlement, gameId={}, rewardList={}", JSON.toJSONString(rewardList));
+        log.info("settlement, gameId={}, rewardList={}", handlerBO.getGameDO().getId(), JSON.toJSONString(rewardList));
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
         handlerBO.getRunningData().getWssVO().setSettlementBO(settlementBO);
         handlerBO.getGameBO().setWinners(settlementBO.getWinners());
