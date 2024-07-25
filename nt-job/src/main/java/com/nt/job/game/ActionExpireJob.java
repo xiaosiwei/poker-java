@@ -1,5 +1,6 @@
 package com.nt.job.game;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
@@ -70,6 +71,7 @@ public class ActionExpireJob {
 
         try {
             List<ActionExpireBO> expireList = actionExpireCache.expireList();
+            log.info("auto act -> expireList={}", JSON.toJSONString(expireList));
             if (CollectionUtils.isEmpty(expireList)) {
                 return;
             }
@@ -111,9 +113,13 @@ public class ActionExpireJob {
             return;
         }
         //进行fold
+        log.info("auto act -> prepare auto fold, act=FOLD, playerId={}, gameId={} gameActId={}, cacheActId={}",
+                expireBO.getPlayerId(), expireBO.getGameId(), handlerBO.getGameBO().getCurActionId(), expireBO.getActionId());
         PlayerDO playerDO = playerRepository.getById(expireBO.getPlayerId());
         PlayerActionReqVO reqVO = new PlayerActionReqVO(expireBO.getGameId(), HoldemPlayerAction.FOLD.getCode(), BigDecimal.ZERO);
         holdemPlayerFacade.playerAction(playerDO.getUserId(), reqVO);
+        log.info("auto act -> auto fold success, act=FOLD, playerId={}, gameId={} gameActId={}, cacheActId={}",
+                expireBO.getPlayerId(), expireBO.getGameId(), handlerBO.getGameBO().getCurActionId(), expireBO.getActionId());
     }
 
     private void doIncrGiveup(ActionExpireBO expireBO) {
