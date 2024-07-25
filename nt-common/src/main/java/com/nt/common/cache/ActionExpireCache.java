@@ -4,6 +4,7 @@ import com.nt.common.cache.base.ZSetCache;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.model.bo.ActionExpireBO;
 import com.nt.model.bo.RankBO;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,7 @@ import static com.nt.common.constants.AppConstant.ACTION_EXPIRE_KEY;
  * @Date 2024/6/21
  **/
 @Component
+@Slf4j
 public class ActionExpireCache extends ZSetCache {
 
     private static final long DEF_EXPIRE_MILLS = 11000L;
@@ -32,20 +34,16 @@ public class ActionExpireCache extends ZSetCache {
     }
 
     public long add(PlayerExpireAction action, Long gameId, Long playerId, Long actionId, Long expireMills) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
+        String key = String.format(ACTION_EXPIRE_KEY, action.getCode(), gameId, playerId, actionId);
+        log.info("expire act -> add cache key={}, currentMills={}, expireMills={}", key, System.currentTimeMillis(), expireMills);
         this.add(key, expireMills);
         return expireMills;
     }
 
     public void remove(PlayerExpireAction action, Long gameId, Long playerId, Long actionId) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
+        String key = String.format(ACTION_EXPIRE_KEY, action.getCode(), gameId, playerId, actionId);
+        log.info("expire act -> remove cache key={}, currentMills={}", key, System.currentTimeMillis());
         super.del(key);
-    }
-
-    public long getExpireMills(PlayerExpireAction action, Long gameId, Long playerId) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId);
-        Double expireMills = super.get(key);
-        return null == expireMills ? 0L : expireMills.longValue();
     }
 
     public List<ActionExpireBO> expireList() {
@@ -55,7 +53,7 @@ public class ActionExpireCache extends ZSetCache {
         if (CollectionUtils.isNotEmpty(rankList)) {
             for (RankBO rankBO : rankList) {
                 String[] bizParams = rankBO.getKey().split("_");
-                resList.add(new ActionExpireBO(PlayerExpireAction.valueOf(bizParams[0]),
+                resList.add(new ActionExpireBO(PlayerExpireAction.byCode(Integer.parseInt(bizParams[0])),
                         Long.parseLong(bizParams[1]), Long.parseLong(bizParams[2]), Long.parseLong(bizParams[3])));
             }
         }

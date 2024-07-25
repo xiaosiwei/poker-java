@@ -822,10 +822,12 @@ public class AdminCommonFacade {
                 HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
                 if (Objects.nonNull(gameBO)) {
                     List<GameSettlementBO.GameWinnerInfo> winners = gameBO.getWinners();
-                    for (GameSettlementBO.GameWinnerInfo winner : winners) {
-                        if (relationDO.getPlayerId().equals(winner.getPlayerId())) {
-                            resVO.setIsWinner(true);
-                            resVO.setGameWinAmount(winner.getAmount());
+                    if (!CollectionUtils.isEmpty(winners)) {
+                        for (GameSettlementBO.GameWinnerInfo winner : winners) {
+                            if (relationDO.getPlayerId().equals(winner.getPlayerId())) {
+                                resVO.setIsWinner(true);
+                                resVO.setGameWinAmount(winner.getAmount());
+                            }
                         }
                     }
                 }
