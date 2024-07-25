@@ -30,9 +30,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 玩家桌上的动作所引起的变化，如进桌、坐下、离开
  */
-//@Component
+@Component
 @Slf4j
-//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class HoldemTableJob {
 
     @Resource
