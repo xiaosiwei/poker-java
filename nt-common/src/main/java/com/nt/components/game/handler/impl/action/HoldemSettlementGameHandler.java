@@ -60,7 +60,6 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
             msgVO.setCommunityCards(handlerBO.getGameBO().getCommunityCards());
             handlerBO.getRunningData().getWssVO().setStageAct(msgVO);
         }
-        log.info("settlement, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
         log.info("settlement, gameId={}, rewardList={}", handlerBO.getGameDO().getId(), JSON.toJSONString(rewardList));
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);

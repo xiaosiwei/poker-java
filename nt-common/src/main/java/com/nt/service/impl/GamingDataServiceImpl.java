@@ -63,9 +63,8 @@ public class GamingDataServiceImpl implements GamingDataService {
     public HoldemActionHandlerBO getHoldemByGameId(Long gameId, Long playerId) {
         long begin = System.currentTimeMillis();
         ActionHandlerBO handlerBO = this.getByGameId(gameId);
-        log.info("[game base data] -> source data={}, cost:{}", JSON.toJSONString(handlerBO), System.currentTimeMillis() - begin);
         HoldemActionHandlerBO resultBO = null == handlerBO ? null : toHoldem(handlerBO, playerId);
-        log.info("[game base data] -> data={}, cost:{}", JSON.toJSONString(handlerBO), System.currentTimeMillis() - begin);
+        log.info("[game base data] -> cost:{}", System.currentTimeMillis() - begin);
         return resultBO;
     }
 
