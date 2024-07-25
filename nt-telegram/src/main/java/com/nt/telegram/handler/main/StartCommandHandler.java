@@ -58,14 +58,14 @@ public class StartCommandHandler extends ITelegramHandler {
         String nick = this.getNick(update);
 
         String text = TelegramUtil.getMessageText(update);
-        log.info("【START】User Start，text is:{}", text);
+        log.info("[START] User Start，text is:{}", text);
 
         String invitedCode = "";
         if (StringUtils.isNotBlank(text)) {
             String[] res = text.split(" ");
             if (res.length == 2) {
                 invitedCode = res[1];
-                log.info("【START】Invite Code: {}", invitedCode);
+                log.info("[START] Invite Code: {}", invitedCode);
             }
         }
 

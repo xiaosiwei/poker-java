@@ -64,7 +64,7 @@ public class ActionExpireJob {
     public void expireAction() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Auto act】pre task is processing, skip this task");
+            log.warn("[Auto act] pre task is processing, skip this task");
             return;
         }
 

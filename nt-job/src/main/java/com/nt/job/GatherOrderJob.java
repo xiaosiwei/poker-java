@@ -56,7 +56,7 @@ public class GatherOrderJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Gather Order】pre task is processing, skip this task");
+            log.warn("[Gather Order]pre task is processing, skip this task");
             return;
         }
         try {
@@ -66,7 +66,7 @@ public class GatherOrderJob {
             works[2] = this::doFeeSuccess;
             ParaUtils.work(600, works); //最多运行等待10分钟
         } catch (Throwable t) {
-            log.error("【Gather Order】exception", t);
+            log.error("[Gather Order]exception", t);
         } finally {
             running.set(false);
         }

@@ -32,11 +32,11 @@ public class CryptoJob {
     @Scheduled(cron = "0 0/10 * * * ?")
     @Async("cdsJobPool")
     public void doJob() {
-        log.info("【CryptoJob】Start!!!");
+        log.info("[CryptoJob]Start!!!");
         String response = HttpUtil.doGet(currencyUrl, null, null);
         JSONObject jo = JSONObject.parseObject(response);
         BigDecimal rate = jo.getBigDecimal("CNY");
         appConfigService.setBigDecimal(AppConfigType.RATE_USDT_2_COIN, rate);
-        log.info("【CryptoJob】Finish!!! Rate is {}.", rate);
+        log.info("[CryptoJob]Finish!!! Rate is {}.", rate);
     }
 }

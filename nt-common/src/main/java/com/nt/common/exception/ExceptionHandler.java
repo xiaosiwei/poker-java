@@ -16,7 +16,7 @@ public class ExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     @ResponseBody
     public RespModel all(Exception e) {
-        log.error("【sys eception】", e);
+        log.error("[sys eception]", e);
         return error(AppConstant.UNKNOW_ERROR_CODE, AppConstant.UNKNOW_ERROR__MESSAGE);
     }
 
@@ -24,7 +24,7 @@ public class ExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     @ResponseBody
     public RespModel apiRuntimeException(APIRuntimeException e) {
-        log.warn("【biz exception】code={}, mess:{}", e.getCode(), e.getMessage());
+        log.warn("[biz exception]code={}, mess:{}", e.getCode(), e.getMessage());
         return error(e.getCode(), e.getMessage());
     }
 

@@ -219,11 +219,11 @@ public class Erc20Request {
             long begin = System.currentTimeMillis();
             try {
                 T res = request.request();
-                log.info("【{}】request chain server completed，requestTimes:{}, res={}, cost={}", title, tryTimes,
+                log.info("[{}]request chain server completed，requestTimes:{}, res={}, cost={}", title, tryTimes,
                         null == res ? "NULL" : JSON.toJSONString(res), System.currentTimeMillis() - begin);
                 return res;
             } catch (Throwable e) {
-                log.warn("【{}】request chain server exception，requestTimes:{}, exception={}, cost={}", title, tryTimes,
+                log.warn("[{}]request chain server exception，requestTimes:{}, exception={}, cost={}", title, tryTimes,
                         e, System.currentTimeMillis() - begin);
                 tryTimes++;
                 try {

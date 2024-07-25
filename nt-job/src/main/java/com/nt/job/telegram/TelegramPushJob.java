@@ -54,7 +54,7 @@ public class TelegramPushJob {
      */
     @Scheduled(cron = "0/5 * * * * ?")
     public void doJob() {
-        log.info("【TelegramPushJob】Start!");
+        log.info("[TelegramPushJob] Start!");
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
         if (CollectionUtils.isEmpty(taskDOS)) {
             return;
@@ -82,7 +82,7 @@ public class TelegramPushJob {
             updateTaskDO.setStatus(TelegramPushTaskStatus.FINISH.getCode());
             taskRepository.updateById(updateTaskDO);
         }
-        log.info("【TelegramPushJob】Finish!");
+        log.info("[TelegramPushJob] Finish!");
     }
 
     private Long doTask(AppTelegramPushTaskDO taskDO, AppTelegramPushTemplateDO templateDO, TelegramSenderCommon sender) {

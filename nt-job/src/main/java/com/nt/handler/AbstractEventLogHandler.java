@@ -45,7 +45,7 @@ public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
             update.setUpdateTime(LocalDateTime.now());
             update.setStatus(consume(values) ? 1 : 2);
             chainEventLogRepository.updateById(update);
-            log.info("【Log hand】completed， logId={}, status={}", update.getId(), update.getStatus());
+            log.info("[Log hand]completed， logId={}, status={}", update.getId(), update.getStatus());
         });
     }
 

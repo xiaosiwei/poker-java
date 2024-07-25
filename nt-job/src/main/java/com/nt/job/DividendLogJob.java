@@ -49,7 +49,7 @@ public class DividendLogJob {
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【DividendLog】pre task is processing, skip this task");
+            log.warn("[DividendLog]pre task is processing, skip this task");
             return;
         }
         try {
@@ -68,13 +68,13 @@ public class DividendLogJob {
                         updateLog.setId(logDO.getId());
                         updateLog.setStatus(DividendLogStatus.DONE.getCode());
                         dividendLogService.updateById(updateLog);
-                        log.warn("【DividendLog】dividend completed, logId={}, walletType={}, fromUserId={}, toUserId={}, amount={}",
+                        log.warn("[DividendLog]dividend completed, logId={}, walletType={}, fromUserId={}, toUserId={}, amount={}",
                                 logDO.getId(), walletType, logDO.getFromUserId(), logDO.getToUserId(), logDO.getAmount());
                     }
                 });
             }
         } catch (Throwable t) {
-            log.error("【DividendLog】exception", t);
+            log.error("[DividendLog]exception", t);
         } finally {
             running.set(false);
         }
@@ -101,7 +101,7 @@ public class DividendLogJob {
                             updateLog.setId(dayDO.getId());
                             updateLog.setStatus(DividendLogStatus.DONE.getCode());
                             userDividendDayRepository.updateById(updateLog);
-                            log.warn("【DividendDay】dividend completed, day={}, walletType={}, toUserId={}, amount={}",
+                            log.warn("[DividendLog]dividend completed, day={}, walletType={}, toUserId={}, amount={}",
                                     dayDO.getDividendDay(), dayDO.getWalletType(), dayDO.getUserId(), dayDO.getAmount());
                         }
                     });

@@ -50,7 +50,7 @@ public class ChainEventLogJob implements InitializingBean {
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("【Log sync】pre task is processing, skip this task");
+            log.warn("[Log sync]pre task is processing, skip this task");
             return;
         }
         try {
@@ -71,7 +71,7 @@ public class ChainEventLogJob implements InitializingBean {
             }
             CountDownLatchUtils.await("Log Sync", countDownLatch, begin, 2, 60);
         } catch (Throwable t) {
-            log.error("【Log sync】sync exception", t);
+            log.error("[Log sync]sync exception", t);
         } finally {
             running.set(false);
         }
@@ -85,7 +85,7 @@ public class ChainEventLogJob implements InitializingBean {
     public void doDBLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running2.compareAndSet(false, true)) {
-            log.warn("【Log sync】pre task is processing, skip this task");
+            log.warn("[Log sync] pre task is processing, skip this task");
             return;
         }
         try {
@@ -95,10 +95,10 @@ public class ChainEventLogJob implements InitializingBean {
             }
             for (ChainEventLogDO eventLogDO : logDOList) {
                 try {
-                    log.warn("【Log sync】begin， log={}", JSON.toJSONString(eventLogDO));
+                    log.warn("[Log sync] begin， log={}", JSON.toJSONString(eventLogDO));
                     AbstractEventLogHandler<?> handler = handlerMap.get(ChainEventType.valueOf(eventLogDO.getEventType()));
                     if (null == handler) {
-                        log.warn("【Log sync】not support log type， log={}", JSON.toJSONString(eventLogDO));
+                        log.warn("[Log sync] not support log type， log={}", JSON.toJSONString(eventLogDO));
                         ChainEventLogDO updated = new ChainEventLogDO();
                         updated.setId(eventLogDO.getId());
                         updated.setStatus(-1);
@@ -107,11 +107,11 @@ public class ChainEventLogJob implements InitializingBean {
                         handler.consumeLog(eventLogDO);
                     }
                 } catch (Throwable t) {
-                    log.error("【Log sync】exception, id=" + eventLogDO.getId(), t);
+                    log.error("[Log sync] exception, id=" + eventLogDO.getId(), t);
                 }
             }
         } catch (Throwable t) {
-            log.error("【Log sync】sycn exception", t);
+            log.error("[Log sync] sycn exception", t);
         } finally {
             running2.set(false);
         }

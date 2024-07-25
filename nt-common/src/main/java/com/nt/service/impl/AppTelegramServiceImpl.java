@@ -47,7 +47,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
     public AppTelegramConfigDO initAndReturn(AppTelegramBotDO botDO, Long telegramUserId, String telegramChatId,
                                              String nick, String referCode) {
         AppTelegramConfigDO result = telegramConfigRepository.getByTelegramUserId(telegramUserId);
-        log.info("【START】Telegram Config is :{}", result);
+        log.info("[START]Telegram Config is :{}", result);
         if (Objects.isNull(result)) {
             Long referUserId = botDO.getUserId();
             if (StringUtils.isNotBlank(referCode)) {
@@ -84,7 +84,7 @@ public class AppTelegramServiceImpl implements AppTelegramService {
             result = saveConfigDO;
         } else {
             if (StringUtils.isNotBlank(telegramChatId) && !telegramChatId.equals(result.getTelegramChatId())) {
-                log.info("【START】Telegram chatId diff, update it! Origin chatId:{}, New chatId: {}",
+                log.info("[START]Telegram chatId diff, update it! Origin chatId:{}, New chatId: {}",
                         result.getTelegramChatId(), telegramChatId);
                 AppTelegramConfigDO updateConfigDO = new AppTelegramConfigDO();
                 updateConfigDO.setId(result.getId());
