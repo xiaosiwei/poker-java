@@ -24,6 +24,9 @@ public class HoldemNextActionVO extends BaseActionVO {
     @ApiModelProperty("加注金额推荐列表")
     private List<RaiseItem> raises;
 
+    @ApiModelProperty("跟注金额")
+    private BigDecimal callAmount;
+
     @Data
     public static class RaiseItem {
 

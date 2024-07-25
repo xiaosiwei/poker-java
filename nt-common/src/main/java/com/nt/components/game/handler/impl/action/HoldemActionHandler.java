@@ -313,6 +313,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (acts.contains(HoldemPlayerAction.RAISE.getCode())) {
             nextActionVO.setRaises(buildRaiseItem(chipAmount, needBet, minRaise, maxRaise, handlerBO.getGameBO().getPot()));
         }
+        if (acts.contains(HoldemPlayerAction.CALL.getCode())) {
+            nextActionVO.setCallAmount(needBet);
+        }
         nextActionVO.setActs(acts);
         nextActionVO.setExpireMills(System.currentTimeMillis() + ACTION_EXPIRE_MILLS);
         return nextActionVO;
