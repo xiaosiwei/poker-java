@@ -34,13 +34,15 @@ public class ActionExpireCache extends ZSetCache {
     }
 
     public long add(PlayerExpireAction action, Long gameId, Long playerId, Long actionId, Long expireMills) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
+        String key = String.format(ACTION_EXPIRE_KEY, action.getCode(), gameId, playerId, actionId);
+        log.info("expire act -> add cache key={}, currentMills={}, expireMills={}", key, System.currentTimeMillis(), expireMills);
         this.add(key, expireMills);
         return expireMills;
     }
 
     public void remove(PlayerExpireAction action, Long gameId, Long playerId, Long actionId) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
+        String key = String.format(ACTION_EXPIRE_KEY, action.getCode(), gameId, playerId, actionId);
+        log.info("expire act -> remove cache key={}, currentMills={}", key, System.currentTimeMillis());
         super.del(key);
     }
 
@@ -51,7 +53,7 @@ public class ActionExpireCache extends ZSetCache {
         if (CollectionUtils.isNotEmpty(rankList)) {
             for (RankBO rankBO : rankList) {
                 String[] bizParams = rankBO.getKey().split("_");
-                resList.add(new ActionExpireBO(PlayerExpireAction.valueOf(bizParams[0]),
+                resList.add(new ActionExpireBO(PlayerExpireAction.byCode(Integer.parseInt(bizParams[0])),
                         Long.parseLong(bizParams[1]), Long.parseLong(bizParams[2]), Long.parseLong(bizParams[3])));
             }
         }
