@@ -9,10 +9,9 @@ import com.nt.repository.admin.AdminSubUserRepository;
 import com.nt.repository.admin.AdminUserRepository;
 import com.nt.repository.admin.domain.AdminSubUserDO;
 import com.nt.repository.admin.domain.AdminUserDO;
-import com.nt.utils.AssertUtils;
-import com.nt.utils.AsyncUtils;
-import com.nt.utils.PasswordEncryptor;
-import com.nt.utils.RandomCodeUtils;
+import com.nt.repository.telegram.domain.AppTelegramBotDO;
+import com.nt.service.AppTelegramBotService;
+import com.nt.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
@@ -32,6 +31,8 @@ public class LoginLogoutFacade {
     private AdminSubUserRepository adminSubUserRepository;
     @Resource
     private AdminAuthCache adminAuthCache;
+    @Resource
+    private AppTelegramBotService telegramBotService;
 
     @Transactional(rollbackFor = Throwable.class)
     public AdminInfoResVO login(AdminLoginRequestVO request) {
@@ -103,6 +104,11 @@ public class LoginLogoutFacade {
     public AdminInfoResVO getMyInfo(AdminTokenDTO tokenDTO) {
         AdminInfoResVO result = new AdminInfoResVO();
         BeanUtils.copyProperties(tokenDTO, result);
+
+        AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(AdminServletUtils.getAdminUserId());
+        if (Objects.nonNull(botDO)) {
+            result.setReferLink("https://t.me/" + botDO.getUsername());
+        }
         return result;
     }
 }

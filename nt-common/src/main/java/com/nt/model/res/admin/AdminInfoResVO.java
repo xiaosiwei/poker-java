@@ -32,4 +32,7 @@ public class AdminInfoResVO {
 
     @ApiModelProperty("用户登录token")
     private String token;
+
+    @ApiModelProperty("我的链接")
+    private String referLink;
 }
