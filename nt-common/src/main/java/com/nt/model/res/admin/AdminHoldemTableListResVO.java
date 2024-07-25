@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
-@ApiModel(value = "AdminHoldemTableResVO", description = "桌子响应实体")
+@ApiModel(value = "AdminHoldemTableListResVO", description = "桌子响应实体")
 public class AdminHoldemTableListResVO extends TableDO {
     @ApiModelProperty("前注")
     private BigDecimal ante;
