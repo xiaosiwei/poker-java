@@ -10,4 +10,6 @@ public interface AppUserDividendLogRepository extends IService<AppUserDividendLo
 
 
     List<AppUserDividendLogDO> listByStatus(DividendLogStatus status, int limit);
+
+    List<AppUserDividendLogDO> listByBizId(String bizId);
 }

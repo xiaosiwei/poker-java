@@ -330,11 +330,11 @@ public class AdminFacade {
         }
     }
 
-    public void setDirectDividendRate(AppUserDO userLogin, AdminDirectDividendRateRequestVO requestVO) {
+    public void setDirectDividendRate( AdminDirectDividendRateRequestVO requestVO) {
         appConfigService.setBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE, requestVO.getDividendRate());
     }
 
-    public AdminDirectDividendRateResVO getDirectDividendRate(AppUserDO userLogin) {
+    public AdminDirectDividendRateResVO getDirectDividendRate() {
         BigDecimal value = appConfigService.getBigDecimal(AppConfigType.DIRECT_DIVIDEND_RATE);
         AdminDirectDividendRateResVO resVO = new AdminDirectDividendRateResVO();
         resVO.setDividendRate(value);
