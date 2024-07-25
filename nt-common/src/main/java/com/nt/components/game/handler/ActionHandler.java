@@ -13,9 +13,9 @@ import java.util.List;
 @Slf4j
 public abstract class ActionHandler<T extends ActionHandlerBO> {
 
-    public static final Long ACTION_EXPIRE_MILLS = 1100L;
+    public static final Long ACTION_EXPIRE_MILLS = 11000L;
 
-    public static final Long INCR_EXPIRE_MILLS = 3000L;
+    public static final Long INCR_EXPIRE_MILLS = 30000L;
 
     @Resource
     protected GamingDataService gamingDataService;

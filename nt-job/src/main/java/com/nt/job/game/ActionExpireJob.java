@@ -79,7 +79,7 @@ public class ActionExpireJob {
                     if (PlayerExpireAction.FOLD.equals(expireBO.getAction())) {
                         this.doFold(expireBO);
                     } else {
-                        doIncrGiveup(expireBO);
+                        this.doIncrGiveup(expireBO);
                     }
                     actionExpireCache.remove(expireBO.getAction(), expireBO.getGameId(), expireBO.getPlayerId(), expireBO.getActionId());
                 });
