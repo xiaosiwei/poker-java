@@ -31,15 +31,14 @@ public class ActionExpireCache extends ZSetCache {
         return "ACTION_EXPIRE";
     }
 
-    public long add(PlayerExpireAction action, Long gameId, Long playerId) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId);
-        long expireMills = System.currentTimeMillis() + DEF_EXPIRE_MILLS;
+    public long add(PlayerExpireAction action, Long gameId, Long playerId, Long actionId, Long expireMills) {
+        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
         this.add(key, expireMills);
         return expireMills;
     }
 
-    public void remove(PlayerExpireAction action, Long gameId, Long playerId) {
-        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId);
+    public void remove(PlayerExpireAction action, Long gameId, Long playerId, Long actionId) {
+        String key = String.format(ACTION_EXPIRE_KEY, action.name(), gameId, playerId, actionId);
         super.del(key);
     }
 
@@ -57,7 +56,7 @@ public class ActionExpireCache extends ZSetCache {
             for (RankBO rankBO : rankList) {
                 String[] bizParams = rankBO.getKey().split("_");
                 resList.add(new ActionExpireBO(PlayerExpireAction.valueOf(bizParams[0]),
-                        Long.parseLong(bizParams[1]), Long.parseLong(bizParams[2])));
+                        Long.parseLong(bizParams[1]), Long.parseLong(bizParams[2]), Long.parseLong(bizParams[3])));
             }
         }
         return resList;

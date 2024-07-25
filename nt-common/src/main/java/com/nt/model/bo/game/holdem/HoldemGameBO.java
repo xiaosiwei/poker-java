@@ -75,8 +75,9 @@ public class HoldemGameBO extends AbstractGameBO {
     private Integer curSeatNo;
     @ApiModelProperty("当前可执行动作列表")
     private List<Integer> curActs;
-    @ApiModelProperty("当前行为动作超时时间")
-    private Long curActExpireMills;
+
+    @ApiModelProperty("当前动作ID")
+    private Long curActionId;
     @ApiModelProperty("下轮开始座位号")
     private Integer nextRoundStartSeatNo;
 }

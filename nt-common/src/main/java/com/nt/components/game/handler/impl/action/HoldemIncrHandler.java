@@ -1,9 +1,7 @@
 package com.nt.components.game.handler.impl.action;
 
-import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
-import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.components.game.handler.ActionHandler;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.Card;
@@ -15,11 +13,11 @@ import com.nt.model.res.Holdem.SimplePlayerCard;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.PokerHand;
+import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -28,9 +26,6 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
-
-    @Resource
-    private ActionExpireCache actionExpireCache;
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
@@ -64,10 +59,11 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                 log.info("The game need buy incr，the odds is to low，give up，gameId={}, odds={}", handlerBO.getGameDO().getId(), incrActionVO.getOdds());
             } else {
                 //设置超时时间
-                long expireMills = actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), incrActionVO.getPlayerId());
+                long expireMills = System.currentTimeMillis() + INCR_EXPIRE_MILLS;
                 incrActionVO.setExpireMills(expireMills);
                 handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
                 //更新gameBO
+                handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
                 handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
                 handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
                 handlerBO.getGameBO().setIncrAmount(incrActionVO.getIncrAmount());

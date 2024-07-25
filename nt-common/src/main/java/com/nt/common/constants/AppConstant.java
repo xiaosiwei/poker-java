@@ -22,7 +22,7 @@ public abstract class AppConstant {
     /**
      * 动作类型：游戏ID_动作类型_玩家ID
      */
-    public static final String ACTION_EXPIRE_KEY = "%s_%s_%s";
+    public static final String ACTION_EXPIRE_KEY = "%s_%s_%s_%s";
 
     public static final String ENERGY_ADDR = "TNrK7LjoSGdHNgicXaKtQCJUZXo2T32ooo";
 

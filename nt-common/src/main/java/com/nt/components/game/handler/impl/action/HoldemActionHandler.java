@@ -1,12 +1,10 @@
 package com.nt.components.game.handler.impl.action;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
-import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
@@ -21,7 +19,7 @@ import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
-import com.nt.model.res.Holdem.FastJoinNewGameInVO;
+import com.nt.model.res.Holdem.HoldemGameStageVO;
 import com.nt.model.res.Holdem.HoldemNextActionVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
@@ -29,6 +27,7 @@ import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.AsyncUtils;
+import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -37,7 +36,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -47,9 +45,6 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
-
-    @Resource
-    private ActionExpireCache actionExpireCache;
 
     @Resource
     private TransactionTemplate transactionTemplate;
@@ -108,8 +103,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         } else {
             this.handlerNormalAct(handlerBO);
         }
-        //删除超时缓存
-        actionExpireCache.remove(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId());
     }
 
     @Override
@@ -131,8 +124,21 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (null != handlerBO.getRunningData().getWssVO() && CollectionUtils.isNotEmpty(handlerBO.getPlayerList())) {
             List<Long> extUserIds = CollectionUtils.isEmpty(leavePlayers) ? new ArrayList<>()
                     : leavePlayers.stream().map(PlayerDO::getUserId).collect(Collectors.toList());
+            HoldemGameStageVO stageVO = handlerBO.getRunningData().getWssVO();
             // 发送基础消息
-            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, handlerBO.getRunningData().getWssVO());
+            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, stageVO);
+            if (null != stageVO.getNextAct()) {
+                //保存动作超时缓存
+                actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(),
+                        stageVO.getNextAct().getPlayerId(), handlerBO.getGameBO().getCurActionId(),
+                        stageVO.getNextAct().getExpireMills());
+            }
+            if (null != stageVO.getIncrAct()) {
+                //保险动作超时缓存
+                actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(),
+                        stageVO.getIncrAct().getPlayerId(), handlerBO.getGameBO().getCurActionId(),
+                        stageVO.getIncrAct().getExpireMills());
+            }
         }
     }
 
@@ -282,9 +288,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         BigDecimal minRaise = handlerBO.getTableRuleBO().getMinRaiseAmount();
         //最大加注
         BigDecimal maxRaise = handlerBO.getTableRuleBO().getMaxRaiseAmount();
-        if (maxRaise.compareTo(handlerBO.getGameBO().getPot()) > 0) {
-            maxRaise = handlerBO.getGameBO().getPot();
-        }
+//        if (maxRaise.compareTo(handlerBO.getGameBO().getPot()) > 0) {
+//            maxRaise = handlerBO.getGameBO().getPot();
+//        }
 
         List<Integer> acts = new ArrayList<>();
         acts.add(HoldemPlayerAction.FOLD.getCode());
@@ -308,6 +314,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             nextActionVO.setRaises(buildRaiseItem(chipAmount, needBet, minRaise, maxRaise, handlerBO.getGameBO().getPot()));
         }
         nextActionVO.setActs(acts);
+        nextActionVO.setExpireMills(System.currentTimeMillis() + ACTION_EXPIRE_MILLS);
         return nextActionVO;
     }
 
@@ -421,9 +428,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         log.info("Init Game -> pre act, gameId={}, curAct={}, gameBo={}", handlerBO.getGameDO().getId(), curAction, JSON.toJSONString(handlerBO.getGameBO()));
         if (buildNextAction) {
             HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
-            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-            handlerBO.getGameBO().setCurActExpireMills(expireMills);
+            handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
             handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         }
 
@@ -442,10 +448,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (nextSeatNo != -1) {
             HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, nextSeatNo);
-            long expireMills = actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(), nextActionVO.getPlayerId());
-            nextActionVO.setExpireMills(expireMills);
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-            handlerBO.getGameBO().setCurActExpireMills(expireMills);
+            handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
             handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         }
     }

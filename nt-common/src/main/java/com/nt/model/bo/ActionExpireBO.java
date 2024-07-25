@@ -15,6 +15,8 @@ public class ActionExpireBO {
 
     private PlayerExpireAction action;
 
+    private Long actionId;
+
     private Long gameId;
 
     private Long playerId;

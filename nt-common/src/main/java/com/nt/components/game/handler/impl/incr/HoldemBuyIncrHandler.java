@@ -1,9 +1,7 @@
 package com.nt.components.game.handler.impl.incr;
 
-import com.nt.common.cache.ActionExpireCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
-import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.components.game.handler.impl.action.HoldemActionHandler;
@@ -24,9 +22,6 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class HoldemBuyIncrHandler extends HoldemActionHandler {
-
-    @Resource
-    private ActionExpireCache actionExpireCache;
 
     @Resource
     private WssFacade wssFacade;
@@ -67,8 +62,6 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
         incrAct.setSeatNo(handlerBO.getRelationDO().getSeatNo());
         incrAct.setPlayerId(handlerBO.getPlayerDO().getId());
         handlerBO.getRunningData().getWssVO().setIncrAct(incrAct);
-        //删除超时缓存
-        actionExpireCache.remove(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId());
     }
 
     @Override
