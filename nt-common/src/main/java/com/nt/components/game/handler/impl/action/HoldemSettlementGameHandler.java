@@ -61,6 +61,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         }
         log.info("settlement, gameId={}", handlerBO.getGameDO().getId());
         List<HoldemGameRewardPoolBO> rewardList = this.calculateRewardPool(handlerBO);
+        log.info("settlement, gameId={}, rewardList={}", JSON.toJSONString(rewardList));
         GameSettlementBO settlementBO = this.doReward(handlerBO, rewardList);
         handlerBO.getRunningData().getWssVO().setSettlementBO(settlementBO);
         handlerBO.getGameBO().setWinners(settlementBO.getWinners());
@@ -164,14 +165,14 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
 
     private List<HoldemGameRewardPoolBO> calculateRewardPool(HoldemActionHandlerBO handlerBO) {
         //玩家本局对局结算情况
-        List<HoldemGamePlayerResBO> playerResList = this.calculate(handlerBO.getRelationList());
+        List<HoldemGamePlayerResBO> playerResList = calculate(handlerBO.getRelationList());
 
         List<HoldemGameRewardPoolBO> resList = new ArrayList<>();
         int poolNo = 1;
         while (true) {
             HoldemGameRewardPoolBO poolBO = new HoldemGameRewardPoolBO();
             poolBO.setPoolNo(++poolNo);
-            HoldemGameRewardPoolBO rewardPoolBO = this.calculateRewardPool(poolBO, playerResList);
+            HoldemGameRewardPoolBO rewardPoolBO = calculateRewardPool(poolBO, playerResList);
             if (null == rewardPoolBO || BigDecimal.ZERO.compareTo(rewardPoolBO.getAmount()) >= 0) {
                 break;
             }
@@ -182,22 +183,25 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         return resList;
     }
 
-    private List<HoldemGamePlayerResBO> calculate(List<GamePlayerRelationDO> boList) {
+    private static List<HoldemGamePlayerResBO> calculate(List<GamePlayerRelationDO> boList) {
         if (CollectionUtils.isNotEmpty(boList)) {
-            return boList.stream().map(relationBO -> {
+            List<HoldemGamePlayerResBO> playerResBOS = boList.stream().map(relationBO -> {
                 HoldemGamePlayerBO playerBO = JSON.parseObject(relationBO.getBizValue(), HoldemGamePlayerBO.class);
+                log.info("do settlement -> cal plaResList, playerBo={}", JSON.toJSONString(playerBO));
                 HoldemGamePlayerResBO resBO = new HoldemGamePlayerResBO();
                 resBO.setPlayerId(relationBO.getPlayerId());
                 resBO.setAmount(playerBO.getCurrentBet());
                 resBO.setIsFold(BizPlayerStatus.FOLD.equalByCode(relationBO.getBizPlayerStatus()));
+                log.info("do settlement -> cal plaResList, resBo={}", JSON.toJSONString(resBO));
                 return resBO;
             }).collect(Collectors.toList());
+            log.info("do settlement -> cal plaResList, relationList={}, resList={}", JSON.toJSONString(boList), JSON.toJSONString(playerResBOS));
+            return playerResBOS;
         }
         return new ArrayList<>();
     }
 
-    private HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
-        log.info("Game Close -> game result, playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+    private static HoldemGameRewardPoolBO calculateRewardPool(HoldemGameRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
         //只处理金额大于0的数据
         if (playerResList.isEmpty()) { //已经处理完成
             return null;
@@ -205,6 +209,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         //金额从小到大排序
         playerResList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
         BigDecimal avgAmount = playerResList.get(0).getAmount();
+        log.info("Game Close -> begin cal pool, curAvgAmount={}", avgAmount);
         for (HoldemGamePlayerResBO playerRes : playerResList) {
             if (!playerRes.getIsFold()) { //玩家没有弃牌
                 poolBO.getPlayerIds().add(playerRes.getPlayerId());
@@ -223,12 +228,36 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         // 没有参与比拼，则继续合并到下面的奖池
         while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
             log.info("settlement -> this pool has no user, merge to next pool,  playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
-            if (null == this.calculateRewardPool(poolBO, playerResList)) {
+            if (null == calculateRewardPool(poolBO, playerResList)) {
                 break;
             }
         }
+
+        log.info("Game Close -> final pool info, curAvgAmount={}", JSON.toJSONString(poolBO));
+
         return poolBO;
     }
+
+//    public static void main(String[] args) {
+//
+//        List<GamePlayerRelationDO> relationDOList = JSON.parseArray("[{\"adminUserId\":191583685181955,\"bizPlayerStatus\":20,\"bizValue\":\"{\\\"currentBet\\\":1000.00000000000000000000,\\\"holdCards\\\":[{\\\"rank\\\":\\\"ACE\\\",\\\"suit\\\":\\\"SPADES\\\"},{\\\"rank\\\":\\\"SIX\\\",\\\"suit\\\":\\\"HEARTS\\\"}],\\\"incrOddsAmount\\\":0,\\\"incrPayAmount\\\":0}\",\"createTime\":\"2024-07-25 01:51:21\",\"dataMd5\":\"2a9f0319637ed06d7068978901bc6ffc\",\"gameId\":191731203047438,\"gameStatus\":0,\"id\":191731203047950,\"playerId\":191673216794633,\"roomType\":1,\"seatNo\":5,\"tableId\":191659480449543,\"updateTime\":\"2024-07-25 01:51:54.066018\",\"userId\":191627893145604,\"walletType\":2},{\"adminUserId\":191583685181955,\"bizPlayerStatus\":20,\"bizValue\":\"{\\\"currentBet\\\":1000.00000000000000000000,\\\"holdCards\\\":[{\\\"rank\\\":\\\"NINE\\\",\\\"suit\\\":\\\"DIAMONDS\\\"},{\\\"rank\\\":\\\"SEVEN\\\",\\\"suit\\\":\\\"DIAMONDS\\\"}],\\\"incrOddsAmount\\\":0,\\\"incrPayAmount\\\":0}\",\"createTime\":\"2024-07-25 01:51:21\",\"dataMd5\":\"e370020ebd4bdb126eeecb4c4ae24343\",\"gameId\":191731203047438,\"gameStatus\":0,\"id\":191731203048462,\"playerId\":191673288097801,\"roomType\":1,\"seatNo\":6,\"tableId\":191659480449543,\"updateTime\":\"2024-07-25 01:51:54.066296\",\"userId\":191627897339908,\"walletType\":2}]", GamePlayerRelationDO.class);
+//
+//        List<HoldemGamePlayerResBO> playerResList = calculate(relationDOList);
+//
+//        List<HoldemGameRewardPoolBO> resList = new ArrayList<>();
+//        int poolNo = 1;
+//        while (true) {
+//            HoldemGameRewardPoolBO poolBO = new HoldemGameRewardPoolBO();
+//            poolBO.setPoolNo(++poolNo);
+//            HoldemGameRewardPoolBO rewardPoolBO = calculateRewardPool(poolBO, playerResList);
+//            if (null == rewardPoolBO || BigDecimal.ZERO.compareTo(rewardPoolBO.getAmount()) >= 0) {
+//                break;
+//            }
+//            resList.add(rewardPoolBO);
+//        }
+//
+//        System.out.println(JSON.toJSONString(resList));
+//    }
 
     private void calculateWinner(HoldemGameBO gameBO, List<GamePlayerRelationDO> relationDOList, List<HoldemGameRewardPoolBO> resList) {
         //没弃牌的玩家
