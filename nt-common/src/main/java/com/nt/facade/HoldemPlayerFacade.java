@@ -185,7 +185,6 @@ public class HoldemPlayerFacade {
                 }
 
                 if (TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) {//快速场必须满座
-
                     if (null != readyDTO && readyDTO.getPlayerIds().size() >= tableDO.getTablePlayerNumLimit()) {
                         //开始游戏
                         tableHelper.startGame(tableDO, readyDTO);

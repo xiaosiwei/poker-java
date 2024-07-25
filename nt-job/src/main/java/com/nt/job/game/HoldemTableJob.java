@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.lock.AutoReleaseLock;
 import com.nt.common.lock.RedisLock;
 import com.nt.helper.TableHelper;
@@ -70,11 +71,14 @@ public class HoldemTableJob {
             CountDownLatch countDownLatch = new CountDownLatch(tableCacheList.size());
             for (HoldemPlayerReadyDTO readyDTO : tableCacheList) {
                 Long cur = System.currentTimeMillis();
-                // 游戏超过3秒还没有开始，则强制尝试开始
-                if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) < 0) {
+                // 只有游戏超过3秒 && ready 人数大于2才能开始
+                if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) > 0 || readyDTO.getPlayerIds().size() < 2) {
+                    this.tryClearCache(readyDTO);
                     continue;
                 }
-
+                if (!tableHelper.checkTable(tableRepository.getById(readyDTO.getTableId()))) {
+                    continue;
+                }
                 AsyncUtils.execute(() -> {
                     log.info("auto start game，prepare to start, readyDTO={}", JSON.toJSONString(readyDTO));
                     try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
@@ -83,11 +87,8 @@ public class HoldemTableJob {
                             return;
                         }
                         TableDO tableDO = tableRepository.getById(readyDTO.getTableId());
-                        // 桌上的游戏正在运行中
-                        if (!TableStatus.RUNNING.equalByCode(tableDO.getStatus())) {
-                            //开始游戏
-                            tableHelper.startGame(tableDO, readyDTO);
-                        }
+                        //开始游戏
+                        tableHelper.startGame(tableDO, readyDTO);
                     } catch (Throwable t) {
                         log.error("unknow exception", t);
                     } finally {
@@ -103,4 +104,25 @@ public class HoldemTableJob {
             running.set(false);
         }
     }
+
+    private void tryClearCache(HoldemPlayerReadyDTO readyDTO) {
+        if (CollectionUtils.isNotEmpty(readyDTO.getPlayerIds())) {
+            return;
+        }
+        try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
+            if (!tableLock.getSuccess()) {
+                log.warn("auto start game -> clear empty cache，lock fail, tableId={}", readyDTO.getTableId());
+                return;
+            }
+            readyDTO = playerReadyCache.get(readyDTO.getTableId().toString());
+            if (null != readyDTO && CollectionUtils.isEmpty(readyDTO.getPlayerIds())) {
+                log.warn("auto start game -> table ready cache exist, but player is empty, clear it , tableId={}", readyDTO.getTableId());
+                playerReadyCache.remove(readyDTO.getTableId());
+            }
+        } catch (Throwable t) {
+            log.error("unknow exception", t);
+        }
+    }
+
+
 }

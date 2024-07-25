@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -117,7 +118,7 @@ public class HoldemPlayerProcessor {
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.getTableActList().add(tableAct);
         //发送离场wss消息
-        wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
+        wssFacade.send4HoldemWithExtUsers(tableDO.getId(), Arrays.asList(playerDO.getUserId()),  msgVO);
     }
 
     public HoldemTableActionMsgVO playerLeave4CloseGame(TableDO tableDO, PlayerDO playerDO) {

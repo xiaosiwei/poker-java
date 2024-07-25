@@ -2,6 +2,7 @@ package com.nt.common.cache;
 
 import com.nt.common.cache.base.HashCache;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
+import com.nt.utils.AsyncUtils;
 import org.springframework.stereotype.Component;
 
 
@@ -14,7 +15,7 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
 
     @Override
     protected Long timeout() {
-        return 24 * 60 * 60 * 1000L; //一天有效期
+        return 24 * 60 * 60L; //一个小时有效期
     }
 
     public HoldemPlayerReadyDTO addPlayer(Long tableId, Long playerId) {
@@ -32,6 +33,15 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
         if (null != readyDTO && null != readyDTO.getPlayerIds() && readyDTO.getPlayerIds().contains(playerId)) {
             readyDTO.getPlayerIds().remove(playerId);
             this.put(tableId.toString(), readyDTO);
+        }
+    }
+
+    public void remove(Long tableId) {
+        HoldemPlayerReadyDTO readyDTO = this.get(tableId.toString());
+        if (null != readyDTO) {
+            super.remove(tableId.toString());
+            //每次移除缓存的同时，尝试清理过期的缓存
+            AsyncUtils.execute(super::clearExpireKey);
         }
     }
 

@@ -146,10 +146,11 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             this.doIncr(handlerBO, playerDOMap, winners);
             List<PlayerDO> leavePlayers = this.clearLeavePlayer(handlerBO);
             this.doDividend(handlerBO);
-            playerReadyCache.resetBeginMatchMills(handlerBO.getTableDO().getId());
             gamingDataService.refresh(handlerBO, true);
             return leavePlayers;
         });
+        //清理游戏ready缓存
+        playerReadyCache.remove(handlerBO.getPlayerDO().getTableId());
         //统计
         AsyncUtils.execute(() -> this.doStat(handlerBO));
         return leaveList;

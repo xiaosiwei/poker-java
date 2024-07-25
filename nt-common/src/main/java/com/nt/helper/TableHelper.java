@@ -3,6 +3,7 @@ package com.nt.helper;
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
+import com.nt.common.enums.game.holdem.TableType;
 import com.nt.facade.WssFacade;
 import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.helper.processor.HoldemTableProcessor;
@@ -46,33 +47,15 @@ public class TableHelper {
         tableProcessorMap.put(RoomType.HOLDEM_NORMAL, holdemTableProcessor);
     }
 
-//    public TableDO createTable(Long adminUserId, Long userId, String password, TableRuleReqVO tableRuleReqVO) {
-//        // table通用字段
-//        TableDO tableDO = new TableDO();
-//        // 自定义桌号
-//        tableDO.setAdminUserId(adminUserId);
-//        tableDO.setTableNo(nextTableNo(adminUserId, tableRuleReqVO.getRoomType()));
-//        tableDO.setStatus(TableStatus.OPEN.getCode());
-//        if (StringUtils.isNotBlank(password)) {
-//            tableDO.setOwnerUserId(userId);
-//            tableDO.setIsSelfDefinition(1);
-//            tableDO.setPassword(password);
-//        }
-//        tableRepository.save(tableDO);
-//        // 创建相关运行时rule
-//        TableRuleDO tableRuleDO = ruleHelper.createTableRule(tableRuleReqVO, tableDO);
-//        tableDO.setTableRuleId(tableRuleDO.getId());
-//        tableRepository.updateById(tableDO);
-//        return tableDO;
-//    }
-
     public void startGame(TableDO tableDO, HoldemPlayerReadyDTO readyDTO) {
         ITableProcessor tableProcessor = tableProcessorMap.get(RoomType.byCode(tableDO.getRoomType()));
 
         List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
 
+        if (!this.checkTable(tableDO)) {
+            return;
+        }
         Set<Long> readyPlayerIds = null == readyDTO ? null : readyDTO.getPlayerIds();
-
         if (CollectionUtils.isEmpty(playerList) || CollectionUtils.isEmpty(readyPlayerIds)) {
             log.warn("Game Start -> this tab has no users，table:{}, readyDTO={}", JSON.toJSONString(tableDO), JSON.toJSONString(readyDTO));
             return;
@@ -104,5 +87,24 @@ public class TableHelper {
                 return randomNumber;
             }
         }
+    }
+
+    public boolean checkTable(TableDO tableDO) {
+        if (null == tableDO) {
+            log.warn("auto start game -> unknow table");
+            return false;
+        }
+
+        if (!TableStatus.OPEN.equalByCode(tableDO.getStatus())) {
+            log.warn("auto start game -> table is not running, tableId={}", tableDO.getId());
+            return false;
+        }
+
+        if (TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType()) && tableDO.getCurPlayerNum().compareTo(tableDO.getTablePlayerNumLimit()) < 0) {
+            log.warn("auto start game -> fast table player is no full, tableId={}, curPlayerNum={}, playerNumLimit={}",
+                    tableDO.getId(), tableDO.getCurPlayerNum(), tableDO.getTablePlayerNumLimit());
+            return false;
+        }
+        return true;
     }
 }
