@@ -8,11 +8,9 @@ import com.nt.facade.SummaryFacade;
 import com.nt.filter.AdminAuthRequired;
 import com.nt.model.req.PageRequestVO;
 import com.nt.model.req.admin.*;
-import com.nt.model.res.Holdem.HoldemTableRuleResVO;
 import com.nt.model.res.PageResponseVO;
 import com.nt.model.res.admin.*;
 import com.nt.utils.AdminServletUtils;
-import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -200,11 +197,11 @@ public class AdminController {
         return adminCommonFacade.getHoldemGameList(request);
     }
 
-    @PostMapping("/holdem/game/player/list")
-    @ApiOperation(value = "游戏玩家列表(已完成)")
+    @PostMapping("/holdem/game/detail")
+    @ApiOperation(value = "游戏详情(已完成)")
     @AdminAuthRequired(userTypes = {UserTypeEnum.MANAGER, UserTypeEnum.MANAGER_OPERATOR})
-    public List<AdminHoldemGamePlayerListResVO> holdemGamePlayerList(@RequestBody AdminGameIdRequestVO request) {
-        return adminCommonFacade.getHoldemGamePlayerList(AdminServletUtils.getUserLogin(), request);
+    public AdminHoldemGameDetailResVO holdemGameDetail(@RequestBody AdminGameIdRequestVO request) {
+        return adminCommonFacade.getHoldemGameDetail(AdminServletUtils.getUserLogin(), request);
     }
 
     @PostMapping("/setDirectDividendRate")

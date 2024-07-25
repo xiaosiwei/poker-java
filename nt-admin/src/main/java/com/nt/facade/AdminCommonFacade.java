@@ -8,8 +8,8 @@ import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.GameStatus;
-import com.nt.common.enums.game.TableStatus;
 import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.model.dto.AdminTokenDTO;
 import com.nt.model.query.*;
@@ -56,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -94,6 +95,8 @@ public class AdminCommonFacade {
     private PlayerRepository playerRepository;
     @Resource
     private AppUserDividendLogRepository appUserDividendLogRepository;
+    @Resource
+    private PlayerActionRepository playerActionRepository;
 
     public PageResponseVO<AdminMemberListResVO> getMemberList(AdminTokenDTO tokenDTO, PageRequestVO<AdminMemberListRequestVO> request) {
         pageParamValidate(request);
@@ -737,17 +740,56 @@ public class AdminCommonFacade {
         return result;
     }
 
-    public List<AdminHoldemGamePlayerListResVO> getHoldemGamePlayerList(AdminTokenDTO userLogin, AdminGameIdRequestVO request) {
+    public AdminHoldemGameDetailResVO getHoldemGameDetail(AdminTokenDTO userLogin, AdminGameIdRequestVO request) {
         GameDO gameDO = gameRepository.getById(request.getGameId());
         if (Objects.isNull(gameDO)
                 || (!UserTypeEnum.MANAGER.equalByCode(userLogin.getUserType())
                 && !UserTypeEnum.MANAGER_OPERATOR.equalByCode(userLogin.getUserType())
                 && !gameDO.getAdminUserId().equals(userLogin.getAdminUserId()))) {
-            return Lists.newArrayList();
+            return new AdminHoldemGameDetailResVO();
         }
 
         List<GamePlayerRelationDO> relationDOS = gamePlayerRelationRepository.listByGameId(gameDO.getId());
+        Map<Long, AppUserDO> appUserDOMap = appUserRepository.mapByIds(Lists.transform(relationDOS, GamePlayerRelationDO::getUserId));
 
+        AdminHoldemGameDetailResVO result = new AdminHoldemGameDetailResVO();
+        HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+        // 公牌
+        result.setCommunityCards(gameBO.getCommunityCards());
+        result.setPlayers(buildHoldemGameDetailPlayers(gameDO, relationDOS, appUserDOMap));
+        result.setPlayerActions(buildHoldemGameDetailPlayerActions(gameDO, relationDOS, appUserDOMap));
+        return result;
+    }
+
+    private List<AdminHoldemGamePlayerActionListResVO> buildHoldemGameDetailPlayerActions(
+            GameDO gameDO, List<GamePlayerRelationDO> relationDOS, Map<Long, AppUserDO> appUserDOMap) {
+        List<PlayerActionDO> playerActionDOS = playerActionRepository.listByGameId(gameDO.getId());
+        List<AdminHoldemGamePlayerActionListResVO> result = Lists.newArrayList();
+        Map<Long, GamePlayerRelationDO> relationDOMap =
+                relationDOS.stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, Function.identity()));
+        for (PlayerActionDO playerActionDO : playerActionDOS) {
+            AppUserDO userDO = appUserDOMap.get(playerActionDO.getUserId());
+
+            GamePlayerRelationDO relationDO = relationDOMap.get(playerActionDO.getPlayerId());
+            HoldemGamePlayerBO holdemGamePlayerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
+            HoldemPlayerActionBO playerActionBO = JacksonUtils.parseObject(playerActionDO.getBizValue(), HoldemPlayerActionBO.class);
+
+            AdminHoldemGamePlayerActionListResVO resVO = new AdminHoldemGamePlayerActionListResVO();
+            resVO.setTelegramUserId(userDO.getTelegramUserId());
+            resVO.setName(userDO.getName());
+            resVO.setAvatar(userDO.getAvatar());
+            resVO.setOpChipAmount(playerActionDO.getOpChipAmount());
+            resVO.setPlayerAction(playerActionBO.getAction());
+            resVO.setGameStage(playerActionBO.getGameStage());
+            resVO.setHoldCards(holdemGamePlayerBO.getHoldCards());
+            resVO.setActionTime(playerActionDO.getCreateTime());
+
+            result.add(resVO);
+        }
+        return result;
+    }
+
+    private List<AdminHoldemGamePlayerListResVO> buildHoldemGameDetailPlayers(GameDO gameDO, List<GamePlayerRelationDO> relationDOS, Map<Long, AppUserDO> appUserDOMap) {
         // 获得直推、代理分润情况
         List<AppUserDividendLogDO> dividendLogDOS = appUserDividendLogRepository.listByBizId(gameDO.getId().toString());
         Map<String, BigDecimal> dividendLogMap = Maps.newHashMap();
@@ -755,8 +797,6 @@ public class AdminCommonFacade {
             String key = dividendLogDO.getFromUserId() + "_" + dividendLogDO.getUserType();
             dividendLogMap.put(key, dividendLogDO.getAmount());
         }
-
-        Map<Long, AppUserDO> appUserDOMap = appUserRepository.mapByIds(Lists.transform(relationDOS, GamePlayerRelationDO::getUserId));
 
         List<AdminHoldemGamePlayerListResVO> result = Lists.newArrayList();
         for (GamePlayerRelationDO relationDO : relationDOS) {
@@ -773,7 +813,31 @@ public class AdminCommonFacade {
             resVO.setAvatar(appUserDO.getAvatar());
 
             // 注额和保险
-            resVO.setCurrentBet();
+            resVO.setCurrentBet(gamePlayerBO.getCurrentBet());
+            resVO.setIncrPayAmount(gamePlayerBO.getIncrPayAmount());
+            resVO.setIncrOddsAmount(gamePlayerBO.getIncrOddsAmount());
+
+            // 游戏收入、赢家
+            if (StringUtils.isNotBlank(gameDO.getBizValue())) {
+                HoldemGameBO gameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
+                if (Objects.nonNull(gameBO)) {
+                    List<GameSettlementBO.GameWinnerInfo> winners = gameBO.getWinners();
+                    for (GameSettlementBO.GameWinnerInfo winner : winners) {
+                        if (relationDO.getPlayerId().equals(winner.getPlayerId())) {
+                            resVO.setIsWinner(true);
+                            resVO.setGameWinAmount(winner.getAmount());
+                        }
+                    }
+                }
+            }
+
+            // 实际收入 (游戏收入 - 游戏注额 + 保险收入 - 保险注额)
+            resVO.setActualWinAmount(resVO.getGameWinAmount().subtract(resVO.getCurrentBet())
+                    .add(resVO.getIncrOddsAmount()).subtract(resVO.getIncrPayAmount()));
+
+            // 直推分红、代理分红
+            resVO.setDividendAmountRefer(dividendLogMap.getOrDefault(relationDO.getUserId() + "_" + UserTypeEnum.NORMAL.getCode(), BigDecimal.ZERO));
+            resVO.setDividendAmountAgent(dividendLogMap.getOrDefault(relationDO.getUserId() + "_" + UserTypeEnum.NORMAL.getCode(), BigDecimal.ZERO));
 
             result.add(resVO);
         }
