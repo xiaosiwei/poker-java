@@ -11,8 +11,10 @@ import com.nt.model.req.game.holdem.BuyIncrReqVO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.service.GamingDataService;
+import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.ThreadContext;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
@@ -35,6 +37,7 @@ public class RedisKeyExpirationListener implements MessageListener {
 
     @Override
     public void onMessage(Message message, byte[] pattern) {
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
         String expiredKey = message.toString();
         log.info("redis expire key -> receive message:{}", expiredKey);
 
@@ -68,14 +71,22 @@ public class RedisKeyExpirationListener implements MessageListener {
                 actionReqVO.setIncrStatus(IncrStatus.GIVE_UP.getCode());
                 actionReqVO.setAmount(BigDecimal.ZERO);
                 actionReqVO.setGameId(gameId);
-                holdemPlayerFacade.buyIncr(relationDO.getUserId(), actionReqVO, true);
+                try {
+                    holdemPlayerFacade.buyIncr(relationDO.getUserId(), actionReqVO, true);
+                } catch (Throwable r) {
+                    log.error("redis expire key -> auto do give up incr action fail", r);
+                }
             } else {
                 log.info("redis expire key -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
                 PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
                 actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
                 actionReqVO.setAmount(BigDecimal.ZERO);
                 actionReqVO.setGameId(gameId);
-                holdemPlayerFacade.playerAction(relationDO.getUserId(), actionReqVO, true);
+                try {
+                    holdemPlayerFacade.playerAction(relationDO.getUserId(), actionReqVO, true);
+                } catch (Throwable r) {
+                    log.error("redis expire key -> auto do fold action fail", r);
+                }
             }
         }
 

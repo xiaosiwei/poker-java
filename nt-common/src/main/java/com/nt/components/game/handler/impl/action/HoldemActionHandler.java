@@ -313,7 +313,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             nextActionVO.setCallAmount(needBet);
         }
         nextActionVO.setActs(acts);
-        nextActionVO.setExpireMills(System.currentTimeMillis() + ACTION_EXPIRE_SECONDS);
+        nextActionVO.setExpireMills(System.currentTimeMillis() + (ACTION_EXPIRE_SECONDS * 1000));
         return nextActionVO;
     }
 

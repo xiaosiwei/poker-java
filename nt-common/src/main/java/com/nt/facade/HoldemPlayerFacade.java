@@ -117,7 +117,7 @@ public class HoldemPlayerFacade {
                 }
 
                 if (expireOp && null != gameActionExpireCache.get(request.getGameId().toString())) {
-                    log.warn("redis expire key -> auto incr action, key exist, give up operation, gameId={}", request.getGameId());
+                    log.warn("redis expire key -> auto fold action, key exist, give up operation, gameId={}", request.getGameId());
                     return null;
                 }
 

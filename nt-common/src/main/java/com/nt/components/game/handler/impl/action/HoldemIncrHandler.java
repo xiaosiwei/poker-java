@@ -58,7 +58,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                 log.info("The game need buy incr，the odds is to low，give up，gameId={}, odds={}", handlerBO.getGameDO().getId(), incrActionVO.getOdds());
             } else {
                 //设置超时时间
-                long expireMills = System.currentTimeMillis() + INCR_EXPIRE_SECONDS;
+                long expireMills = System.currentTimeMillis() + (INCR_EXPIRE_SECONDS * 1000);
                 incrActionVO.setExpireMills(expireMills);
                 handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
                 //更新gameBO
