@@ -90,7 +90,7 @@ public class TelegramPushJob {
         Long touchUserCount = 0L;
 
         // 每次捞出一页出来发送
-        for (Integer page = 0; ; page++) {
+        for (Integer page = 1; ; page++) {
             IPage<AppTelegramConfigDO> telegramConfigDOIPage =
                     appTelegramConfigRepository.pageByAdminUserId(taskDO.getAdminUserId(), page, pageSize);
             if (CollectionUtils.isEmpty(telegramConfigDOIPage.getRecords())) {
