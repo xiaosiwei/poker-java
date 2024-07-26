@@ -118,15 +118,18 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (outs.size() == 0) {
             actionVO.setOdds(BigDecimal.ZERO);
+            //整数返回，向上取整
+            actionVO.setIncrAmount(BigDecimal.ZERO);
         } else {
             //设置赔率
             actionVO.setOdds(BigDecimal.valueOf(gameBO.getDeck().size())
                     .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(0.95))
                     .subtract(BigDecimal.ONE));
+            //整数返回，向上取整
+            actionVO.setIncrAmount(curWinner.getCurrentBet().divide(actionVO.getOdds(), 0, RoundingMode.UP));
         }
-        //整数返回，向上取整
-        actionVO.setIncrAmount(curWinner.getCurrentBet().divide(actionVO.getOdds(), 0, RoundingMode.UP));
+
         return actionVO;
     }
 
