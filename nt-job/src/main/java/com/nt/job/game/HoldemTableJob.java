@@ -71,6 +71,7 @@ public class HoldemTableJob {
             CountDownLatch countDownLatch = new CountDownLatch(tableCacheList.size());
             Long cur = System.currentTimeMillis();
             for (HoldemPlayerReadyDTO readyDTO : tableCacheList) {
+                log.info("auto start game，begin check data, cur={}, readyDTO={}", cur, JSON.toJSONString(readyDTO));
                 // 只有游戏超过3秒 && ready 人数大于2才能开始
                 if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) < 0 || readyDTO.getPlayerIds().size() < 2) {
                     this.tryClearCache(readyDTO);
