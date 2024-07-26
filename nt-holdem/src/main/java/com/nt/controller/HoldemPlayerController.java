@@ -85,6 +85,15 @@ public class HoldemPlayerController {
         return playerFacade.buyIn(ServletUtils.getUserLogin(), reqVO);
     }
 
+    @PostMapping("/table/changeSeat")
+    @ApiOperation(value = "用户行为-换座")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public void changeSeat(@RequestBody ChangeSeatReqVO reqVO) {
+        playerFacade.changeSeat(ServletUtils.getUserLogin(), reqVO);
+    }
+
+
+
     @PostMapping("/table/leave")
     @ApiOperation(value = "用户行为-离开: true=完成退场直接退出桌子页面，false=等待wss消息之后离场")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})

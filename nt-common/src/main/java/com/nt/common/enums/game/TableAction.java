@@ -11,6 +11,8 @@ public enum TableAction {
     BUY_IN(2, "带入-坐下"),
     LEAVE(-1, "退出"),
 
+    CHANGE_SEAT(4, "换座位"),
+
     GAME(3, "游戏动作");
     private Integer code;
 

@@ -21,6 +21,7 @@ import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.model.dto.HoldemPlayerReadyDTO;
 import com.nt.model.req.game.BuyInReqVO;
+import com.nt.model.req.game.ChangeSeatReqVO;
 import com.nt.model.req.game.PlayerActionReqVO;
 import com.nt.model.req.game.TableInfoReqVO;
 import com.nt.model.req.game.holdem.BuyIncrReqVO;
@@ -480,5 +481,76 @@ public class HoldemPlayerFacade {
             }
         }
         return true;
+    }
+
+    public void changeSeat(AppUserDO userLogin, ChangeSeatReqVO reqVO) {
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId(), 2, 5)) {
+            if (!lock.getSuccess()) {
+                log.warn("change seat，lock fail, userId={}", userLogin.getId());
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
+            }
+
+            try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, reqVO.getTableId())) {
+                if (!tableLock.getSuccess()) {
+                    log.warn("change seat，lock fail, tableId={}", reqVO.getTableId());
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
+                }
+                PlayerDO playerDO = playerRepository.getByUserId(userLogin.getId());
+
+                if (reqVO.getSeatNo().equals(playerDO.getSeatNo())) {
+                    log.warn("change seat -> the seat no has no change, curSeat={}, newSeat={}", playerDO.getSeatNo(), reqVO.getSeatNo());
+                    return;
+                }
+
+                TableDO tableDO = tableRepository.getById(reqVO.getTableId());
+                if (Objects.isNull(tableDO) || !tableDO.getId().equals(playerDO.getTableId())) {
+                    // 如果没有id或者找不到桌子
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_EXIST);
+                }
+
+                if (tableDO.getCurPlayerNum().compareTo(tableDO.getTablePlayerNumLimit()) >= 0) { //坐满了
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_BUSI);
+                }
+
+                GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getGamingByPlayerId(playerDO.getId());
+                //如果正在对局且未弃牌，则不允许换座位
+                if (null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus())) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.PLAYING_GAME);
+                }
+
+                List<PlayerDO> existPlayers = playerRepository.listOnTableByTableId(tableDO.getId());
+
+                PlayerDO newSeatPlapyer = existPlayers.stream().filter(player -> player.getSeatNo().equals(reqVO.getSeatNo()))
+                        .findAny().orElse(null);
+
+                if (newSeatPlapyer != null) {
+                    throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SEAT_FAIL);
+                }
+                //更换座位
+                PlayerDO updated = new PlayerDO();
+                updated.setId(playerDO.getId());
+                updated.setSeatNo(reqVO.getSeatNo());
+                playerRepository.updateById(updated);
+                //发送wss消息
+                HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
+                HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
+                tableAct.setAct(TableAction.CHANGE_SEAT.getCode());
+                tableAct.setAmt(BigDecimal.ZERO);
+                tableAct.setAfterAmt(playerDO.getChipAmount());
+                tableAct.setPlayerId(playerDO.getId());
+                tableAct.setSeatNo(updated.getSeatNo());
+                msgVO.getTableActList().add(tableAct);
+                wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
+            }
+        } catch (Throwable t) {
+            if (t instanceof APIRuntimeException) {
+                throw (APIRuntimeException) t;
+            }
+            log.error("unknow exception", t);
+            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
+        }
+
+
+
     }
 }
