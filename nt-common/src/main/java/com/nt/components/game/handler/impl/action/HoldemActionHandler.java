@@ -6,7 +6,6 @@ import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
-import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.components.game.handler.ActionHandler;
@@ -27,7 +26,6 @@ import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.AsyncUtils;
-import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -127,19 +125,16 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             HoldemGameStageVO stageVO = handlerBO.getRunningData().getWssVO();
             // 发送基础消息
             wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, stageVO);
-            if (null != stageVO.getNextAct()) {
-                //保存动作超时缓存
-                log.info("expire act -> save action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
-                actionExpireCache.add(PlayerExpireAction.FOLD, handlerBO.getGameDO().getId(),
-                        stageVO.getNextAct().getPlayerId(), handlerBO.getGameBO().getCurActionId(),
-                        stageVO.getNextAct().getExpireMills());
-            }
             if (null != stageVO.getIncrAct()) {
                 //保险动作超时缓存
-                actionExpireCache.add(PlayerExpireAction.NO_INCR, handlerBO.getGameDO().getId(),
-                        stageVO.getIncrAct().getPlayerId(), handlerBO.getGameBO().getCurActionId(),
-                        stageVO.getIncrAct().getExpireMills());
+                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, INCR_EXPIRE_SECONDS);
+                log.info("expire act -> save incr action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
+            } else if (null != stageVO.getNextAct()) {
+                //保存动作超时缓存
+                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, ACTION_EXPIRE_SECONDS);
+                log.info("expire act -> save normal action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
             }
+
         }
     }
 
@@ -318,7 +313,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             nextActionVO.setCallAmount(needBet);
         }
         nextActionVO.setActs(acts);
-        nextActionVO.setExpireMills(System.currentTimeMillis() + ACTION_EXPIRE_MILLS);
+        nextActionVO.setExpireMills(System.currentTimeMillis() + (ACTION_EXPIRE_SECONDS * 1000));
         return nextActionVO;
     }
 
@@ -433,7 +428,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (buildNextAction) {
             HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-            handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
             handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         }
 
@@ -453,7 +447,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         if (nextSeatNo != -1) {
             HoldemNextActionVO nextActionVO = buildHoldemNextActionVO(handlerBO, nextSeatNo);
             handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-            handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
             handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         }
     }

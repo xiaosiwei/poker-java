@@ -52,7 +52,6 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
         //需要重新计算玩家的行为情况
         HoldemNextActionVO nextActionVO = HoldemActionHandler.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
         handlerBO.getGameBO().setCurActs(nextActionVO.getActs());
-        handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
         handlerBO.getRunningData().getWssVO().setNextAct(nextActionVO);
         //构建轮次消息
         HoldemWssStageMsgVO msgVO = new HoldemWssStageMsgVO();

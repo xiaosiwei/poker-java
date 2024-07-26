@@ -693,6 +693,7 @@ public class AdminCommonFacade {
         GameQueryParam queryParam = new GameQueryParam();
         BeanUtils.copyProperties(param, queryParam);
         queryParam.setStatus(GameStatus.CLOSE.getCode());
+        queryParam.setWalletType(param.getWalletType());
         IPage<GameDO> gameDOIPage = gameRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
 
         PageResponseVO<AdminHoldemGameListResVO> result = new PageResponseVO<>();

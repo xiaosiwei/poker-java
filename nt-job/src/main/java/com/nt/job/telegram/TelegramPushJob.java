@@ -52,9 +52,8 @@ public class TelegramPushJob {
     /**
      * 5秒跑一次
      */
-    @Scheduled(cron = "0/5 * * * * ?")
+    @Scheduled(cron = "0 0/1 * * * ?")
     public void doJob() {
-        log.info("[TelegramPushJob] Start!");
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
         if (CollectionUtils.isEmpty(taskDOS)) {
             return;
@@ -67,7 +66,7 @@ public class TelegramPushJob {
             if (templateDO.getStatus() == 0) {
                 continue;
             }
-
+            log.info("[TelegramPushJob] Start! TaskId:{}", taskDO.getId());
             // 先更新为进行中，防止重入
             taskRepository.updateStatus(taskDO.getId(), TelegramPushTaskStatus.PUSHING.getCode());
 
@@ -81,8 +80,9 @@ public class TelegramPushJob {
             updateTaskDO.setTouchUserCount(touchUserCount);
             updateTaskDO.setStatus(TelegramPushTaskStatus.FINISH.getCode());
             taskRepository.updateById(updateTaskDO);
+            log.info("[TelegramPushJob] Finish! TaskId:{}", taskDO.getId());
         }
-        log.info("[TelegramPushJob] Finish!");
+
     }
 
     private Long doTask(AppTelegramPushTaskDO taskDO, AppTelegramPushTemplateDO templateDO, TelegramSenderCommon sender) {
@@ -119,7 +119,7 @@ public class TelegramPushJob {
 
         Map<String, String> row = Maps.newLinkedHashMap();
         row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, sender.getUsername()));
-        SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
+        SendPhoto sendPhoto =  SendPhoto.builder().caption(templateDO.getText()).parseMode("HTML")
                 .replyMarkup(buildUrlKeyboard(row))
                 .chatId(telegramConfigDO.getTelegramChatId())
                 .photo(new InputFile(templateDO.getPhotoUrl()))

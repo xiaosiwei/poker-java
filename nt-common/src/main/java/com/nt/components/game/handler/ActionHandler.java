@@ -1,6 +1,6 @@
 package com.nt.components.game.handler;
 
-import com.nt.common.cache.ActionExpireCache;
+import com.nt.common.cache.GameActionExpireCache;
 import com.nt.model.bo.game.ActionHandlerBO;
 import com.nt.repository.game.HoldemPlayerStatRepository;
 import com.nt.service.GamingDataService;
@@ -13,9 +13,9 @@ import java.util.List;
 @Slf4j
 public abstract class ActionHandler<T extends ActionHandlerBO> {
 
-    public static final Long ACTION_EXPIRE_MILLS = 11000L;
+    public static final Long ACTION_EXPIRE_SECONDS = 10L;
 
-    public static final Long INCR_EXPIRE_MILLS = 30000L;
+    public static final Long INCR_EXPIRE_SECONDS = 30L;
 
     @Resource
     protected GamingDataService gamingDataService;
@@ -26,7 +26,7 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
     protected HoldemPlayerStatRepository holdemPlayerStatRepository;
 
     @Resource
-    protected ActionExpireCache actionExpireCache;
+    protected GameActionExpireCache gameActionExpireCache;
 
     public ActionHandler<T> nextHandler(ActionHandler<T> nextHandler) {
         this.nextHandler = nextHandler;
