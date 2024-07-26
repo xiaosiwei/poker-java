@@ -29,7 +29,7 @@ public class HoldemPreActionHandler extends HoldemActionHandler {
             if (null != stageVO.getNextAct()) {
                 //保存动作超时缓存
                 log.info("expire act -> save action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
-                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, INCR_EXPIRE_SECONDS);
+                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, ACTION_EXPIRE_SECONDS);
             }
         }
     }
