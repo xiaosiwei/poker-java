@@ -1,6 +1,5 @@
 package com.nt.components.game.handler.impl.pre;
 
-import com.nt.common.enums.game.holdem.PlayerExpireAction;
 import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.res.Holdem.HoldemGameStageVO;
@@ -30,7 +29,7 @@ public class HoldemPreActionHandler extends HoldemActionHandler {
             if (null != stageVO.getNextAct()) {
                 //保存动作超时缓存
                 log.info("expire act -> save action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
-                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, INCR_EXPIRE_MILLS);
+                gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), 1, INCR_EXPIRE_SECONDS);
             }
         }
     }
