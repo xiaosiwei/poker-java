@@ -52,7 +52,7 @@ public class TelegramPushJob {
     /**
      * 5秒跑一次
      */
-    @Scheduled(cron = "* 0/1 * * * ?")
+    @Scheduled(cron = "0 0/1 * * * ?")
     public void doJob() {
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
         if (CollectionUtils.isEmpty(taskDOS)) {
