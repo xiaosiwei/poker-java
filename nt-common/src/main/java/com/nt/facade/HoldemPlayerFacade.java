@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.alibaba.fastjson2.JSON;
 import com.nt.common.cache.GameActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.RedisLockTypeEnum;
@@ -191,6 +192,7 @@ public class HoldemPlayerFacade {
                     readyDTO = playerReadyCache.get(tableId.toString());
                 } else {
                     readyDTO = playerReadyCache.addPlayer(tableId, playerDO.getId());
+                    log.info("player ready，success, playerId={}, readyDTO={}", playerDO.getId(), JSON.toJSONString(readyDTO));
                     //成功加入
                     resVO.setJoined(true);
                 }
