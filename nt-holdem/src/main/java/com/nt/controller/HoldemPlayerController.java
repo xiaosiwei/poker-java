@@ -58,7 +58,7 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public HoldemWssMsgVO playerAction(@RequestBody PlayerActionReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        return playerFacade.playerAction(userDO.getId(), request);
+        return playerFacade.playerAction(userDO.getId(), request, false);
     }
 
     @PostMapping("/buyIncr")
@@ -66,7 +66,7 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public BuyIncrResVO buyIncr(@RequestBody BuyIncrReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        return playerFacade.buyIncr(userDO.getId(), request);
+        return playerFacade.buyIncr(userDO.getId(), request, false);
     }
 
     @PostMapping("/view")

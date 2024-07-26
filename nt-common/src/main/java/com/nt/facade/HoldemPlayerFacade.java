@@ -1,5 +1,6 @@
 package com.nt.facade;
 
+import com.nt.common.cache.GameActionExpireCache;
 import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
@@ -98,7 +99,10 @@ public class HoldemPlayerFacade {
     @Resource
     private HoldemPlayerStatRepository holdemPlayerStatRepository;
 
-    public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request) {
+    @Resource
+    private GameActionExpireCache gameActionExpireCache;
+
+    public HoldemWssMsgVO playerAction(Long userId, PlayerActionReqVO request, boolean expireOp) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
                 log.warn("user action，lock fail, userId={}", userId);
@@ -111,6 +115,12 @@ public class HoldemPlayerFacade {
                     log.warn("user action，lock fail, tableId={}", playerDO.getTableId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
+
+                if (expireOp && null != gameActionExpireCache.get(request.getGameId().toString())) {
+                    log.warn("redis expire key -> auto incr action, key exist, give up operation, gameId={}", request.getGameId());
+                    return null;
+                }
+
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
                 handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.byCode(request.getPlayerAction()));
                 handlerBO.getRunningData().setAmount(request.getAmount());
@@ -375,7 +385,7 @@ public class HoldemPlayerFacade {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public BuyIncrResVO buyIncr(Long userId, BuyIncrReqVO request) {
+    public BuyIncrResVO buyIncr(Long userId, BuyIncrReqVO request, boolean expireOp) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
                 log.warn("user action，lock fail, userId={}", userId);
@@ -387,6 +397,12 @@ public class HoldemPlayerFacade {
                     log.warn("user action，lock fail, tableId={}", playerDO.getTableId());
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
+
+                if (expireOp && null != gameActionExpireCache.get(request.getGameId().toString())) {
+                    log.warn("redis expire key -> auto incr action, key exist, give up operation, gameId={}", request.getGameId());
+                    return null;
+                }
+
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
                 handlerBO.getRunningData().setIncrStatus(request.getIncrStatus());
                 actionHandlerFactory.getHoldemBuyIncrHandler().doHandler(handlerBO);
