@@ -74,9 +74,11 @@ public class HoldemTableJob {
                 // 只有游戏超过3秒 && ready 人数大于2才能开始
                 if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) > 0 || readyDTO.getPlayerIds().size() < 2) {
                     this.tryClearCache(readyDTO);
+                    countDownLatch.countDown();
                     continue;
                 }
                 if (!tableHelper.checkTable(tableRepository.getById(readyDTO.getTableId()))) {
+                    countDownLatch.countDown();
                     continue;
                 }
                 AsyncUtils.execute(() -> {
