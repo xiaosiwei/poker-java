@@ -61,7 +61,7 @@ public class HoldemTableProcessor implements ITableProcessor {
 
         gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
         //删除就绪缓存
-        playerReadyCache.remove(tableDO.getId().toString());
+        playerReadyCache.remove(tableDO.getId());
         //发送游戏开始消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         msgVO.setStartGame(true);

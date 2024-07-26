@@ -15,7 +15,7 @@ public class HoldemPlayerReadyCache extends HashCache<HoldemPlayerReadyDTO> {
 
     @Override
     protected Long timeout() {
-        return 24 * 60 * 60L; //一个小时有效期
+        return 60 * 60L * 1000L; //一个小时有效期
     }
 
     public HoldemPlayerReadyDTO addPlayer(Long tableId, Long playerId) {
