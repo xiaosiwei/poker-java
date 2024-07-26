@@ -119,7 +119,7 @@ public class TelegramPushJob {
 
         Map<String, String> row = Maps.newLinkedHashMap();
         row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, sender.getUsername()));
-        SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
+        SendPhoto sendPhoto =  SendPhoto.builder().caption(templateDO.getText())
                 .replyMarkup(buildUrlKeyboard(row))
                 .chatId(telegramConfigDO.getTelegramChatId())
                 .photo(new InputFile(templateDO.getPhotoUrl()))
