@@ -29,6 +29,7 @@ public class PlayerFacade {
         return playerDOS.stream().map(o -> {
             PlayerInfoVO vo = new PlayerInfoVO();
             vo.setId(o.getId());
+            vo.setUserId(o.getUserId());
             vo.setSex(o.getSex());
             vo.setAvatar(o.getAvatar());
             vo.setName(o.getName());

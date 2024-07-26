@@ -88,8 +88,11 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         msgVO.setPlayerCards(new ArrayList<>());
 
         relationBOMap.forEach((playerId, relation) -> {
-            PlayerDO playerDO = playerMap.get(playerId);
-            msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, JSON.parseObject(relation.getBizValue(), HoldemGamePlayerBO.class)));
+            // 只有没弃牌的玩家才展示手牌
+            if (!BizPlayerStatus.FOLD.equalByCode(relation.getBizPlayerStatus())) {
+                PlayerDO playerDO = playerMap.get(playerId);
+                msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, JSON.parseObject(relation.getBizValue(), HoldemGamePlayerBO.class)));
+            }
         });
 
         handlerBO.getRunningData().getWssVO().setWinAct(msgVO);
