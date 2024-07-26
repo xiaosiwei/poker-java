@@ -63,7 +63,6 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                 incrActionVO.setExpireMills(expireMills);
                 handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
                 //更新gameBO
-                handlerBO.getGameBO().setCurActionId(SimpleSnowflake.nextId());
                 handlerBO.getGameBO().setIncrOdds(incrActionVO.getOdds());
                 handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
                 handlerBO.getGameBO().setIncrAmount(incrActionVO.getIncrAmount());

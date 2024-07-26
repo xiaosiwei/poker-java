@@ -24,8 +24,8 @@ public class TestEventLogController {
 //    private CryptoJob cryptoJob;
 //    @Resource
 //    private AdminSummaryJob adminSummaryJob;
-    @Resource
-    private TelegramPushJob telegramPushJob;
+//    @Resource
+//    private TelegramPushJob telegramPushJob;
 //    @Resource
 //    private ErcUsdtEventLogHandler ercUsdtEventLogHandler;
 //
@@ -56,10 +56,10 @@ public class TestEventLogController {
 //    public void summaryJob() {
 //        adminSummaryJob.doJob();
 //    }
-    @GetMapping("/push")
-    public void push() {
-        telegramPushJob.doJob();
-    }
+//    @GetMapping("/push")
+//    public void push() {
+//        telegramPushJob.doJob();
+//    }
 //
 //    @GetMapping("/consumeEvent")
 //    @ApiOperation(value = "测试消费事件")
