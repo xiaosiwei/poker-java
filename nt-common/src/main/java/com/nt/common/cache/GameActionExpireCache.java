@@ -36,7 +36,7 @@ public class GameActionExpireCache extends ObjectCache<Integer> {
     @Override
     public Integer get(String key) {
         String value = valueOperations.get(getKey(key));
-        return StringUtils.isNumeric(value) ? null : fromJSON(value, supportClazz);
+        return !StringUtils.isNumeric(value) ? null : fromJSON(value, supportClazz);
     }
 
     @Override
