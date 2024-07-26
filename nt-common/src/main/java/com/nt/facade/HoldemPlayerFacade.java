@@ -530,6 +530,7 @@ public class HoldemPlayerFacade {
                 PlayerDO updated = new PlayerDO();
                 updated.setId(playerDO.getId());
                 updated.setSeatNo(reqVO.getSeatNo());
+                updated.setStatus(PlayerStatus.SIT_DOWN.getCode());
                 playerRepository.updateById(updated);
                 //发送wss消息
                 HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
