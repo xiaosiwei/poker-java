@@ -112,7 +112,6 @@ public class StartCommandHandler extends ITelegramHandler {
 
         SendMessage message = SendMessage.builder()
                 .chatId(getChatId(update))
-                .text("请选择一个选项:")
                 .replyMarkup(keyboardMarkup)
                 .build();
 
