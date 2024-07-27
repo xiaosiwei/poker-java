@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class GameActionExpireCache extends ObjectCache<Integer> {
 
+    private static final Long EXT_SECONDS = 3L; //比前端超时延长3秒
+
     @Override
     protected String prefix() {
         return "GAME_ACTION_EXPIRE";
@@ -28,7 +30,7 @@ public class GameActionExpireCache extends ObjectCache<Integer> {
     public void set(String key, Integer value, Long timeout) {
         valueOperations.set(getKey(key), super.toJSON(value));
         if (null != timeout) {
-            redisTemplate.expire(getKey(key), timeout, TimeUnit.SECONDS);
+            redisTemplate.expire(getKey(key), timeout + EXT_SECONDS, TimeUnit.SECONDS);
         }
     }
 

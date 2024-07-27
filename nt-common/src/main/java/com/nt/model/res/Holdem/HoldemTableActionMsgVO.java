@@ -25,4 +25,7 @@ public class HoldemTableActionMsgVO {
     @ApiModelProperty("操作后可用金额，退出则为：0")
     private BigDecimal afterAmt;
 
+    @ApiModelProperty("保位离场动作尝试时间戳，只有act=5时有值")
+    private Long standUpExpireMills;
+
 }

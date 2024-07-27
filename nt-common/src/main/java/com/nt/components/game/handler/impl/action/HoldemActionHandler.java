@@ -1,7 +1,6 @@
 package com.nt.components.game.handler.impl.action;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.cache.HoldemPlayerReadyCache;
 import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.game.*;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
@@ -49,9 +48,6 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Resource
     private HoldemPlayerProcessor holdemPlayerProcessor;
-
-    @Resource
-    private HoldemPlayerReadyCache playerReadyCache;
 
     @Resource
     private WssFacade wssFacade;
@@ -146,13 +142,14 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
             this.doWinner(playerDOMap, winners);
             this.doIncr(handlerBO, playerDOMap, winners);
+            //保位离场处理
+            this.standUpPlayer(handlerBO);
+            //离场处理
             List<PlayerDO> leavePlayers = this.clearLeavePlayer(handlerBO);
             this.doDividend(handlerBO);
             gamingDataService.refresh(handlerBO, true);
             return leavePlayers;
         });
-        //清理游戏ready缓存
-        playerReadyCache.remove(handlerBO.getPlayerDO().getTableId());
         //统计
         AsyncUtils.execute(() -> this.doStat(handlerBO));
         return leaveList;
@@ -395,7 +392,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //清理离场的player
         List<PlayerDO> leavePlayers = new ArrayList<>();
         for (PlayerDO player : playerList) {
-            if (!PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
+            if (PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
                 continue;
             }
             HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeaveTemp(handlerBO.getTableDO(), player);
@@ -403,6 +400,18 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             leavePlayers.add(player);
         }
         return leavePlayers;
+    }
+
+    private void standUpPlayer(HoldemActionHandlerBO handlerBO) {
+        List<PlayerDO> playerList = handlerBO.getPlayerList();
+        //清理离场的player
+        for (PlayerDO player : playerList) {
+            if (!PlayerMarkStatus.STAND_UP.equalByCode(player.getMarkStatus())) {
+                continue;
+            }
+            HoldemTableActionMsgVO standUpMsg = holdemPlayerProcessor.standUp(player, false);
+            handlerBO.getRunningData().getWssVO().getTableActList().add(standUpMsg);
+        }
     }
 
     private void doDividend(HoldemActionHandlerBO handlerBO) {

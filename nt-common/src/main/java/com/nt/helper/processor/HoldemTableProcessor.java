@@ -1,16 +1,22 @@
 package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.google.common.collect.Lists;
+import com.nt.common.cache.PlayerStandUpExpireCache;
+import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.PlayerStatus;
+import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.IncrStatus;
+import com.nt.common.exception.APIRuntimeException;
+import com.nt.common.exception.IResponseStatusMsg;
+import com.nt.common.lock.AutoReleaseLock;
+import com.nt.common.lock.RedisLock;
 import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.components.game.handler.impl.action.HoldemIncrHandler;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.req.beehive.TableSerialNoReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.PlayerRepository;
@@ -19,12 +25,12 @@ import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.GamingDataService;
-import com.nt.utils.BeehiveUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.util.Arrays;
@@ -51,21 +57,41 @@ public class HoldemTableProcessor implements ITableProcessor {
     private GameRepository gameRepository;
 
     @Resource
-    private HoldemPlayerReadyCache playerReadyCache;
+    private TransactionTemplate transactionTemplate;
+
+    @Resource
+    private RedisLock redisLock;
+
+    @Resource
+    private PlayerStandUpExpireCache playerStandUpExpireCache;
 
     @Override
-    @Transactional(rollbackFor = Throwable.class)
-    public void startGame(TableDO tableDO, List<PlayerDO> playerList) {
+    public void startGame(TableDO tableDO) {
         // 判断桌上有两人以上处理准备状态
         HoldemTableRuleResVO tableRuleResVO = tableRuleProcessor.buildTableRuleRes(tableDO);
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, tableDO.getId())) {
+            if (!lock.getSuccess()) {
+                log.warn("user stand up，lock fail, tableId={}", tableDO.getId());
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
+            }
+            boolean success = Boolean.TRUE.equals(transactionTemplate.execute(transactionStatus -> {
+                List<PlayerDO> playerList = playerRepository.listByTableIdAndStatusList(tableDO.getId(), Arrays.asList(PlayerStatus.SIT_DOWN.getCode(), PlayerStatus.ONLINE.getCode()));
+                if (CollectionUtils.isNotEmpty(playerList) && playerList.size() >= 2) {
+                    gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
+                    return true;
+                }
+                return false;
+            }));
 
-        gameProcessor.startGame(tableDO, tableRuleResVO, playerList);
-        //删除就绪缓存
-        playerReadyCache.remove(tableDO.getId());
-        //发送游戏开始消息
-        HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
-        msgVO.setStartGame(true);
-        wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
+            if (success) {
+                //发送游戏开始消息
+                HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
+                msgVO.setStartGame(true);
+                wssFacade.send4HoldemByTableId(tableDO.getId(), msgVO);
+            }
+        } catch (Throwable t) {
+            log.error("auto start game, exception", t);
+        }
     }
 
 
@@ -107,17 +133,32 @@ public class HoldemTableProcessor implements ITableProcessor {
         }
 
         List<PlayerDO> noGamingList = playerRepository.listByTableIdAndStatusList(tableId,
-                Arrays.asList(PlayerStatus.VIEW.getCode(), PlayerStatus.SIT_DOWN.getCode()));
+                Arrays.asList(PlayerStatus.VIEW.getCode(), PlayerStatus.SIT_DOWN.getCode(), PlayerStatus.STAND_UP.getCode()));
         if (CollectionUtils.isNotEmpty(noGamingList)) {
-            List<HoldemPlayerResVO> otherPlayers = HoldemPlayerProcessor.buildHoldemPlayerResVO(noGamingList);
+            List<HoldemPlayerResVO> otherPlayers = this.buildHoldemPlayerResVO(noGamingList);
             //观战玩家
             result.setViewPlayers(otherPlayers.stream().filter(
                     o -> PlayerStatus.VIEW.equalByCode(o.getStatus())).collect(Collectors.toList()));
             //添加坐下玩家
             result.getPlayers().addAll(otherPlayers.stream().filter(
-                    o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus())).collect(Collectors.toList()));
+                            o -> PlayerStatus.SIT_DOWN.equalByCode(o.getStatus())
+                                    || PlayerStatus.STAND_UP.equalByCode(o.getStatus()))
+                    .collect(Collectors.toList()));
         }
 
+        return result;
+    }
+
+    public List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS) {
+        List<HoldemPlayerResVO> result = Lists.newArrayList();
+        for (PlayerDO playerDO : playerDOS) {
+            HoldemPlayerResVO resVO = new HoldemPlayerResVO(playerDO, null);
+            //设置站起超时时间
+            if (PlayerStatus.STAND_UP.equalByCode(playerDO.getStatus())) {
+                resVO.setStandUpExpireMills(playerStandUpExpireCache.get(playerDO.getUserId()));
+            }
+            result.add(resVO);
+        }
         return result;
     }
 }

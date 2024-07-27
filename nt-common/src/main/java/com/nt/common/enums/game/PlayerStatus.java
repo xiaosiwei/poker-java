@@ -13,6 +13,8 @@ public enum PlayerStatus {
     VIEW(1, "观战"),
     SIT_DOWN(2, "坐下，还未开始"),
     ONLINE(3, "正常游戏中"),
+
+    STAND_UP(4, "保位离桌"),
     LEAVE(-1, "已退出");
     private Integer code;
 
@@ -37,6 +39,7 @@ public enum PlayerStatus {
         List<Integer> res = new ArrayList<>();
         res.add(SIT_DOWN.code);
         res.add(ONLINE.code);
+        res.add(STAND_UP.code);
         return res;
     }
 

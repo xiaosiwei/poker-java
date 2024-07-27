@@ -1,15 +1,18 @@
 package com.nt.job.game;
 
 import com.alibaba.fastjson2.JSON;
-import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.cache.UserPingCache;
 import com.nt.common.enums.RedisLockTypeEnum;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.TableStatus;
-import com.nt.common.enums.game.holdem.TableType;
 import com.nt.common.lock.AutoReleaseLock;
 import com.nt.common.lock.RedisLock;
+import com.nt.facade.HoldemPlayerFacade;
 import com.nt.helper.TableHelper;
-import com.nt.model.dto.HoldemPlayerReadyDTO;
+import com.nt.model.bo.UserPingBO;
+import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.CountDownLatchUtils;
@@ -23,9 +26,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 /**
  * 玩家桌上的动作所引起的变化，如进桌、坐下、离开
@@ -35,16 +41,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class HoldemTableJob {
 
-    @Resource
-    private HoldemPlayerReadyCache playerReadyCache;
-    @Resource
-    private RedisLock redisLock;
+    private static final Long PING_TIME_OUT = 15000L; //15秒内没有PING，则自动转换为站起状态
 
     @Resource
     private TableHelper tableHelper;
 
     @Resource
     private TableRepository tableRepository;
+
+    @Resource
+    private PlayerRepository playerRepository;
+
+    @Resource
+    private UserPingCache userPingCache;
+
+    @Resource
+    private HoldemPlayerFacade holdemPlayerFacade;
 
     private final AtomicBoolean running = new AtomicBoolean(false);
 
@@ -62,36 +74,41 @@ public class HoldemTableJob {
             log.warn("[Log sync]pre task is processing, skip this task");
             return;
         }
-
         try {
-            List<HoldemPlayerReadyDTO> tableCacheList = playerReadyCache.values();
-            if (CollectionUtils.isEmpty(tableCacheList)) {
+            //所以有人的，但是还未开始游戏的桌子
+            List<TableDO> tableDOList = tableRepository.listAllHasUserTables(TableStatus.OPEN.getCode());
+            if (CollectionUtils.isEmpty(tableDOList)) {
                 return;
             }
-            CountDownLatch countDownLatch = new CountDownLatch(tableCacheList.size());
-            Long cur = System.currentTimeMillis();
-            for (HoldemPlayerReadyDTO readyDTO : tableCacheList) {
-                log.info("auto start game，begin check data, cur={}, readyDTO={}", cur, JSON.toJSONString(readyDTO));
-                // 只有游戏超过5秒 && ready 人数大于2才能开始
-                if (cur.compareTo(readyDTO.getBeginMatchMills() + 5000) < 0 || readyDTO.getPlayerIds().size() < 2) {
-                    this.tryClearCache(readyDTO);
-                    countDownLatch.countDown();
-                    continue;
-                }
-                if (!tableHelper.checkTable(tableRepository.getById(readyDTO.getTableId()))) {
+            CountDownLatch countDownLatch = new CountDownLatch(tableDOList.size());
+            for (TableDO tableDO : tableDOList) {
+                log.info("auto start game，begin check data,tableId={}, tableNo={}", tableDO.getId(), tableDO.getTableNo());
+                if (!tableHelper.checkTable(tableDO)) {
                     countDownLatch.countDown();
                     continue;
                 }
                 AsyncUtils.execute(() -> {
-                    log.info("auto start game，prepare to start, readyDTO={}", JSON.toJSONString(readyDTO));
-                    try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
-                        if (!tableLock.getSuccess()) {
-                            log.warn("auto start game，lock fail, tableId={}", readyDTO.getTableId());
+                    try {
+                        List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
+                        if (CollectionUtils.isEmpty(playerList)) {
+                            log.warn("auto start game，player is empty, tableId={}", tableDO.getId());
                             return;
                         }
-                        TableDO tableDO = tableRepository.getById(readyDTO.getTableId());
+                        //去除保位离桌用户
+                        playerList = playerList.stream().filter(play -> !PlayerStatus.STAND_UP.equalByCode(play.getStatus()))
+                                .collect(Collectors.toList());
+                        if (CollectionUtils.isEmpty(playerList)) {
+                            log.warn("auto start game，all player has stand up, tableId={}", tableDO.getId());
+                            return;
+                        }
+                        //确认用户是否需要进入保位离桌状态
+                        List<Long> standUserUserIds = this.checkPlayerNeedStandUp(tableDO.getId(), playerList);
+                        playerList = playerList.stream().filter(play -> !standUserUserIds.contains(play.getUserId()))
+                                .collect(Collectors.toList());
                         //开始游戏
-                        tableHelper.startGame(tableDO, readyDTO);
+                        if (playerList.size() >= 2) {
+                            tableHelper.startGame(tableDO);
+                        }
                     } catch (Throwable t) {
                         log.error("unknow exception", t);
                     } finally {
@@ -100,7 +117,7 @@ public class HoldemTableJob {
                 });
             }
             //等待完成
-            CountDownLatchUtils.await("auto start game", countDownLatch, System.currentTimeMillis(), tableCacheList.size(), 60);
+            CountDownLatchUtils.await("auto start game", countDownLatch, System.currentTimeMillis(), tableDOList.size(), 60);
         } catch (Throwable t) {
             log.error("[auto start game]exception", t);
         } finally {
@@ -108,25 +125,19 @@ public class HoldemTableJob {
         }
     }
 
-    private void tryClearCache(HoldemPlayerReadyDTO readyDTO) {
-        if (CollectionUtils.isNotEmpty(readyDTO.getPlayerIds())) {
-            return;
-        }
-
-        try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
-            if (!tableLock.getSuccess()) {
-                log.warn("auto start game -> clear empty cache，lock fail, tableId={}", readyDTO.getTableId());
-                return;
+    private List<Long> checkPlayerNeedStandUp(Long tableId, List<PlayerDO> playerList) {
+        List<UserPingBO> pingList = userPingCache.listPing(playerList.stream().map(PlayerDO::getUserId).collect(Collectors.toList()));
+        Long current = System.currentTimeMillis();
+        List<UserPingBO> needStandUpList = pingList.stream().filter(userPingBO -> current.compareTo(userPingBO.getPingMills() + PING_TIME_OUT) > 0)
+                .collect(Collectors.toList());
+        log.info("auto start game -> tableId={}, need stand up users={}", tableId, JSON.toJSONString(needStandUpList));
+        if (CollectionUtils.isNotEmpty(needStandUpList)) {
+            for (UserPingBO pingBO : needStandUpList) {
+                holdemPlayerFacade.standUp(pingBO.getUserId(), tableId);
             }
-            readyDTO = playerReadyCache.get(readyDTO.getTableId().toString());
-            if (null != readyDTO && CollectionUtils.isEmpty(readyDTO.getPlayerIds())) {
-                log.warn("auto start game -> table ready cache exist, but player is empty, clear it , tableId={}", readyDTO.getTableId());
-                playerReadyCache.remove(readyDTO.getTableId());
-            }
-        } catch (Throwable t) {
-            log.error("unknow exception", t);
         }
+        return CollectionUtils.isEmpty(needStandUpList) ? new ArrayList<>()
+                : needStandUpList.stream().map(UserPingBO::getUserId).collect(Collectors.toList());
     }
-
 
 }

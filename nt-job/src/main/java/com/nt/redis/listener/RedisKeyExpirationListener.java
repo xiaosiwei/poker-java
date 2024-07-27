@@ -1,6 +1,7 @@
 package com.nt.redis.listener;
 
 import com.nt.common.cache.GameActionExpireCache;
+import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.game.GameStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
@@ -30,6 +31,9 @@ public class RedisKeyExpirationListener implements MessageListener {
     private GameActionExpireCache gameActionExpireCache;
 
     @Resource
+    private PlayerStandUpExpireCache playerStandUpExpireCache;
+
+    @Resource
     private HoldemPlayerFacade holdemPlayerFacade;
 
     @Resource
@@ -44,8 +48,21 @@ public class RedisKeyExpirationListener implements MessageListener {
         if (gameActionExpireCache.fromThisCache(expiredKey)) {
             //动作过期
             this.doActionExpire(expiredKey);
+        } else if (playerStandUpExpireCache.fromThisCache(expiredKey)) {
+            //站起的用户超过60秒自动离场
+            this.doPlayerLeave(expiredKey);
         }
 
+    }
+
+    private void doPlayerLeave(String expiredKey) {
+        String userIdStr = expiredKey.replaceFirst(playerStandUpExpireCache.getPrefixKey(), "");
+        Long userId = StringUtils.isNumeric(userIdStr) ? Long.parseLong(userIdStr) : null;
+        log.info("redis expire key -> stand up expire key, userId={}", userId);
+        if (null == userId) {
+            return;
+        }
+        holdemPlayerFacade.leaveTable(userId, null);
     }
 
     private void doActionExpire(String expiredKey) {

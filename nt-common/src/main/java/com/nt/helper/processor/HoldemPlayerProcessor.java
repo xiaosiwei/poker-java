@@ -1,7 +1,7 @@
 package com.nt.helper.processor;
 
 import com.google.common.collect.Lists;
-import com.nt.common.cache.HoldemPlayerReadyCache;
+import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.common.enums.game.PlayerMarkStatus;
@@ -42,9 +42,6 @@ public class HoldemPlayerProcessor {
     @Resource
     private AppUserWalletService walletService;
     @Resource
-    private HoldemPlayerReadyCache playerReadyCache;
-
-    @Resource
     private HoldemPlayerStatRepository holdemPlayerStatRepository;
 
     @Resource
@@ -52,6 +49,9 @@ public class HoldemPlayerProcessor {
 
     @Resource
     private TableRepository tableRepository;
+
+    @Resource
+    private PlayerStandUpExpireCache playerStandUpExpireCache;
 
     public void maskPlayerCards(List<HoldemPlayerResVO> players, Long userId) {
         if (CollectionUtils.isEmpty(players)) {
@@ -64,14 +64,7 @@ public class HoldemPlayerProcessor {
         }
     }
 
-    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS) {
-        List<HoldemPlayerResVO> result = Lists.newArrayList();
-        for (PlayerDO playerDO : playerDOS) {
-            HoldemPlayerResVO resVO = new HoldemPlayerResVO(playerDO, null);
-            result.add(resVO);
-        }
-        return result;
-    }
+
 
     public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
         Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
@@ -108,8 +101,6 @@ public class HoldemPlayerProcessor {
         updated.clearBiz();
         updated.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerRepository.updateById(updated);
-        //删除桌子ready缓存
-        playerReadyCache.remove(tableDO.getId(), playerDO.getId());
         //构建消息
         HoldemWssMsgVO msgVO = new HoldemWssMsgVO();
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
@@ -119,8 +110,9 @@ public class HoldemPlayerProcessor {
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.getTableActList().add(tableAct);
+        log.info("player leave -> userId={}, tableId={}", playerDO.getUserId(), tableDO.getId());
         //发送离场wss消息
-        wssFacade.send4HoldemWithExtUsers(tableDO.getId(), notifyMe ? Arrays.asList(playerDO.getUserId()) : null,  msgVO);
+        wssFacade.send4HoldemWithExtUsers(tableDO.getId(), notifyMe ? Arrays.asList(playerDO.getUserId()) : null, msgVO);
     }
 
     @Transactional(rollbackFor = Throwable.class)
@@ -150,8 +142,6 @@ public class HoldemPlayerProcessor {
         playerDO.clearBiz();
         playerDO.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerDO.setStatus(PlayerStatus.LEAVE.getCode());
-        //删除桌子ready缓存
-        playerReadyCache.remove(tableDO.getId(), playerDO.getId());
         //构建消息
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
         tableAct.setAct(TableAction.LEAVE.getCode());
@@ -164,5 +154,47 @@ public class HoldemPlayerProcessor {
 
     public List<PlayerDO> listAllByTableId(Long tableId) {
         return playerRepository.listAllByTableId(tableId);
+    }
+
+    public HoldemTableActionMsgVO standUp(PlayerDO playerDO, Boolean updateDB) {
+        log.warn("user stand up，, playerId={}, tableId={}", playerDO.getId(), playerDO.getTableId());
+        if (updateDB) {
+            PlayerDO update = new PlayerDO();
+            update.setId(playerDO.getId());
+            update.setStatus(PlayerStatus.STAND_UP.getCode());
+            playerRepository.updateById(update);
+        }
+        playerDO.setStatus(PlayerStatus.STAND_UP.getCode());
+        //保存超时离场消息
+        Long expireSeconds = playerStandUpExpireCache.set(playerDO.getUserId());
+        //构建WSS消息
+        HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
+        tableAct.setAct(TableAction.STAND_UP.getCode());
+        tableAct.setAmt(BigDecimal.ZERO);
+        tableAct.setAfterAmt(playerDO.getChipAmount());
+        tableAct.setPlayerId(playerDO.getId());
+        tableAct.setSeatNo(playerDO.getSeatNo());
+        tableAct.setStandUpExpireMills(expireSeconds);
+        return tableAct;
+
+    }
+
+    public HoldemTableActionMsgVO sitDown(PlayerDO playerDO) {
+        log.warn("user sit down，, playerId={}, tableId={}", playerDO.getId(), playerDO.getTableId());
+        PlayerDO update = new PlayerDO();
+        update.setId(playerDO.getId());
+        update.setStatus(PlayerStatus.SIT_DOWN.getCode());
+        playerRepository.updateById(update);
+        //构建WSS消息
+        HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
+        tableAct.setAct(TableAction.SIT_DOWN.getCode());
+        tableAct.setAmt(BigDecimal.ZERO);
+        tableAct.setAfterAmt(playerDO.getChipAmount());
+        tableAct.setPlayerId(playerDO.getId());
+        tableAct.setSeatNo(playerDO.getSeatNo());
+        //删除站起超时配置
+        playerStandUpExpireCache.remove(playerDO.getUserId().toString());
+        return tableAct;
+
     }
 }

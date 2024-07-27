@@ -31,4 +31,5 @@ public interface TableRepository extends IService<TableDO> {
     void addCurrentPlayerNum(Long id, Integer num);
     void subCurrentPlayerNum(Long id, Integer num);
 
+    List<TableDO> listAllHasUserTables(Integer tableStatus);
 }

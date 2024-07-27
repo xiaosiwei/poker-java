@@ -43,7 +43,8 @@ public class HoldemPlayerController {
     @ApiOperation(value = "用户行为-就绪请求开始游戏")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public HoldemReadyResVO ready(@RequestBody TableInfoReqVO request) {
-        return playerFacade.ready(ServletUtils.getUserLogin(), request);
+//        return playerFacade.ready(ServletUtils.getUserLogin(), request);
+        return new HoldemReadyResVO(true, false);
     }
 
     @PostMapping("/table/buyIn/fast")
@@ -59,6 +60,22 @@ public class HoldemPlayerController {
     public HoldemWssMsgVO playerAction(@RequestBody PlayerActionReqVO request) {
         AppUserDO userDO = ServletUtils.getUserLogin();
         return playerFacade.playerAction(userDO.getId(), request, false);
+    }
+
+    @PostMapping("/table/standUp")
+    @ApiOperation(value = "用户行为-保位离桌")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public Boolean standUp(@RequestBody TableInfoReqVO reqVO) {
+        AppUserDO userDO = ServletUtils.getUserLogin();
+        return playerFacade.standUp(userDO.getId(), reqVO.getTableId());
+    }
+
+    @PostMapping("/table/sitDown")
+    @ApiOperation(value = "用户行为-坐下（去除保位离桌）")
+    @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
+    public void sitDown(@RequestBody TableInfoReqVO reqVO) {
+        AppUserDO userDO = ServletUtils.getUserLogin();
+        playerFacade.sitDown(userDO.getId(), reqVO.getTableId());
     }
 
     @PostMapping("/buyIncr")
@@ -93,12 +110,11 @@ public class HoldemPlayerController {
     }
 
 
-
     @PostMapping("/table/leave")
     @ApiOperation(value = "用户行为-离开: true=完成退场直接退出桌子页面，false=等待wss消息之后离场")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public Boolean leaveTable(@RequestBody TableActionReqVO reqVO) {
-        return playerFacade.leaveTable(ServletUtils.getUserLogin(), reqVO.getTableId());
+        return playerFacade.leaveTable(ServletUtils.getUserLogin().getId(), reqVO.getTableId());
     }
 
 //    @PostMapping("/table/create")

@@ -95,13 +95,6 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
     }
 
     private AppUserDO getUserFromAuthCache(String token) {
-
         return authCache.get(token);
-
-//        // mock
-//        AppUserDO userDO = new AppUserDO();
-//        userDO.setId(1L);
-//        userDO.setToken("123456");
-//        return userDO;
     }
 }

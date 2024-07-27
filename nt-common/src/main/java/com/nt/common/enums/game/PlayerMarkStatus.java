@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 @Getter
 public enum PlayerMarkStatus {
+    STAND_UP(4, "标记为站起"),
     LEAVE(-1, "标记为已退出"),
     NORMAL(0, "正常"),
     ;

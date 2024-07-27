@@ -18,4 +18,6 @@ public class BeeAuthBO {
 
     private Channel channel;
 
+    private Long userId;
+
 }

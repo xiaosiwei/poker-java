@@ -70,6 +70,9 @@ public class HoldemPlayerResVO {
     @ApiModelProperty("玩家状态")
     private Integer status;
 
+    @ApiModelProperty("保位离场动作尝试时间戳，只有act=5时有值")
+    private Long standUpExpireMills;
+
     public HoldemPlayerResVO(PlayerDO playerDO, GamePlayerRelationDO relationDO) {
         this.setId(playerDO.getId());
         this.setSex(playerDO.getSex());

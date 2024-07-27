@@ -13,6 +13,10 @@ public enum TableAction {
 
     CHANGE_SEAT(4, "换座位"),
 
+    STAND_UP(5, "站起-保位离桌"),
+
+    SIT_DOWN(6, "坐下-进入位置"),
+
     GAME(3, "游戏动作");
     private Integer code;
 

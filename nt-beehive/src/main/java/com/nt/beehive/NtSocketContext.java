@@ -57,7 +57,7 @@ public class NtSocketContext {
     }
 
     public static void saveContext(String channelId, AppUserDO userDO, ChannelHandlerContext ctx) {
-        channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel()));
+        channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel(), userDO.getId()));
         userIdChannelId.put(userDO.getId(), channelId);
         log.info("WSS -> save context, channelAuthDO.size={} userIdChannelId.size={}",
                 channelAuthBO.size(), userIdChannelId.size());

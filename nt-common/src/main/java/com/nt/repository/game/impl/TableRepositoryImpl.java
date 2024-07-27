@@ -118,6 +118,14 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
         baseMapper.subCurrentPlayerNum(id, num);
     }
 
+    @Override
+    public List<TableDO> listAllHasUserTables(Integer tableStatus) {
+        LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.gt(TableDO::getCurPlayerNum, 0);
+        wrapper.eq(TableDO::getStatus, tableStatus);
+        return list(wrapper);
+    }
+
     private LambdaQueryWrapper<TableDO> buildWrapperByParam(TableQueryParam param) {
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Objects.nonNull(param.getId()), TableDO::getId, param.getId());
