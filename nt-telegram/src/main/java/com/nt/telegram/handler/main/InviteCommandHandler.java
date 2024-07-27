@@ -68,11 +68,11 @@ public class InviteCommandHandler extends ITelegramHandler {
         AppTelegramBotDO botDO = telegramBotService.getByAdminUserId(telegramBotDO.getAdminUserId());
         String url = "https://t.me/" + botDO.getUsername() + "?start=" + userDO.getReferCode();
         String messageText = String.format(
-                "你的邀请链接是:\n<a href='%s'>%s</a>\n点击复制", url, url);
+                "你的邀请链接是:\n`%s`\n点击复制", url);
         SendMessage message = new SendMessage();
         message.setChatId(getChatId(update));
         message.setText(messageText);
-        message.setParseMode("HTML");
+        message.setParseMode("MarkdownV2");
         telegramBotSender.execute(message);
     }
 }
