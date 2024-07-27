@@ -112,15 +112,6 @@ public class StartCommandHandler extends ITelegramHandler {
         row1.add(new KeyboardButton(TelegramConst.COMMAND_INVITE_CHINESE));
         keyboard.add(row1);
 
-        // 创建 WebAppInfo
-        WebAppInfo webAppInfo = new WebAppInfo(String.format(APP_URL, telegramBotDO.getUsername()));  // 替换为您的 WebApp URL
-        // 创建按钮并设置 WebAppInfo
-        KeyboardButton webAppButton = new KeyboardButton("新币扑克");
-        webAppButton.setWebApp(webAppInfo);
-        KeyboardRow webAppRow = new KeyboardRow();
-        webAppRow.add(webAppButton);
-
-        keyboard.add(webAppRow);
         keyboardMarkup.setKeyboard(keyboard);
 
         SendMessage message = SendMessage.builder()
