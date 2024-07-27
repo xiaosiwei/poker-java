@@ -29,7 +29,6 @@ import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,12 +77,12 @@ public class StartCommandHandler extends ITelegramHandler {
             }
         }
 
+        AppTelegramBotDO telegramBotDO = BotContext.get();
+
         // 只有是 /start开头，才发送底部菜单
         if (getMessageText(update).startsWith(TelegramConst.COMMAND_START)) {
-            sendBottomKeyboard(update);
+            sendBottomKeyboard(telegramBotDO, update);
         }
-
-        AppTelegramBotDO telegramBotDO = BotContext.get();
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
         Message message = sendHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
@@ -103,7 +102,7 @@ public class StartCommandHandler extends ITelegramHandler {
     }
 
     // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
-    private void sendBottomKeyboard(Update update) {
+    private void sendBottomKeyboard(AppTelegramBotDO telegramBotDO, Update update) {
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         keyboardMarkup.setResizeKeyboard(true);
         List<KeyboardRow> keyboard = new ArrayList<>();
@@ -114,7 +113,7 @@ public class StartCommandHandler extends ITelegramHandler {
         keyboard.add(row1);
 
         // 创建 WebAppInfo
-        WebAppInfo webAppInfo = new WebAppInfo("https://your-webapp-url.com");  // 替换为您的 WebApp URL
+        WebAppInfo webAppInfo = new WebAppInfo(String.format(APP_URL, telegramBotDO.getUsername()));  // 替换为您的 WebApp URL
         // 创建按钮并设置 WebAppInfo
         KeyboardButton webAppButton = new KeyboardButton("新币世界");
         webAppButton.setWebApp(webAppInfo);
