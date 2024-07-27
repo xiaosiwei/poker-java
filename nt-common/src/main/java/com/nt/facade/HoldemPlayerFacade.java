@@ -398,9 +398,10 @@ public class HoldemPlayerFacade {
 
         // 虽然开始游戏，但已经 fold 也不返回
         GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByUserIdAndGameStatus(userLogin.getId(), GameStatus.RUNNING.getCode());
-        boolean isPlaying = null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus());
-        if (!isPlaying) {
-            return result;
+        if (relationDO != null) {
+            if (BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus())) {
+                return result;
+            }
         }
 
         result.setSuccess(true);
