@@ -13,16 +13,16 @@ public class HoldemTableActionMsgVO {
     @ApiModelProperty("动作所属玩家ID")
     private Long playerId;
 
-    @ApiModelProperty("动作所属座位号, 仅 act=2|-1 的时候有值")
+    @ApiModelProperty("动作所属座位号, 仅 act=2|-1|4 的时候有值")
     private Integer seatNo;
 
-    @ApiModelProperty("动作：1=加入观战，2=坐下，-1=退出")
+    @ApiModelProperty("动作：1=加入观战，2=坐下，-1=退出, 4=换座")
     private Integer act;
 
     @ApiModelProperty("带入金额，仅 playerAction=2 的时候有值")
     private BigDecimal amt;
 
-    @ApiModelProperty("操作后可以用金额，退出则为：0")
+    @ApiModelProperty("操作后可用金额，退出则为：0")
     private BigDecimal afterAmt;
 
 }

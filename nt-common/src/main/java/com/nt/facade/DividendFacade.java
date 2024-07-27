@@ -4,6 +4,8 @@ import com.nt.common.enums.DividendBizTypeEnum;
 import com.nt.common.enums.DividendLogStatus;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
+import com.nt.repository.admin.AdminUserRepository;
+import com.nt.repository.admin.domain.AdminUserDO;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.repository.user.domain.AppUserDividendConfDO;
 import com.nt.repository.user.domain.AppUserDividendLogDO;
@@ -39,72 +41,41 @@ public class DividendFacade {
     @Resource
     private AppUserService userService;
 
+    @Resource
+    private AdminUserRepository adminUserRepository;
+
     @Transactional(rollbackFor = Throwable.class)
     public void dividend(DividendBizTypeEnum bizType, String bizId, WalletTypeEnum walletType, Long userId, BigDecimal amount, BigDecimal platRate) {
         AppUserDO userDO = userService.getById(userId);
 
         if (CollectionUtils.isNotEmpty(dividendLogService.listByBizId(bizType.getCode(), bizId, userId))) {
-            log.warn("已经进行过分成，无需再次执行, bizTyp={}, bizId={}, userId={}", bizType, bizId, userId);
+            log.warn("already do dividend, bizTyp={}, bizId={}, userId={}", bizType, bizId, userId);
             return;
         }
 
-        List<Long> referUserIds = ReferUserUtils.getAllReferUserIds(userDO);
+        AdminUserDO adminUserDO = adminUserRepository.getById(userDO.getAdminUserId());
 
-        if (CollectionUtils.isEmpty(referUserIds)) {
-            log.warn("Do dividend -> has no refer users, userId={}, amount={}", userDO, amount);
+        if (null == adminUserDO || adminUserDO.getAppUserId() == null || adminUserDO.getAppUserId() < 0) {
+            log.warn("admin user is null or has no appUserId, bizTyp={}, bizId={}, userId={}", bizType, bizId, userId);
             return;
         }
 
-        List<AppUserDividendConfDO> dividendConfDOList = userDividendConfService.getByUserIds(referUserIds);
-        // userId -> AppUserDividendConfDO
-        Map<Long, AppUserDividendConfDO> dividendConfDOMap = CollectionUtils.isEmpty(dividendConfDOList) ? new HashMap<>() : dividendConfDOList.stream()
-                .collect(Collectors.toMap(AppUserDividendConfDO::getUserId, conf -> conf));
+        AppUserDO proxyUser = userService.getById(adminUserDO.getAppUserId());
 
-        //顺序颠倒，从第一级用户开始往上推
-        Collections.reverse(referUserIds);
+        AppUserDividendConfDO directConf = null == userDO.getReferUserId() ? null :  userDividendConfService.getByUserId(userDO.getReferUserId());
 
-        AppUserDividendConfDO directConf = null;
-
-        AppUserDividendConfDO proxyConf = null;
-
-        for (Long referUserId : referUserIds) {
-            AppUserDividendConfDO tmpConf = dividendConfDOMap.get(referUserId);
-            if (null == tmpConf) {
-                continue;
-            }
-            if (null == directConf) {
-                directConf = tmpConf;
-            }
-            if (UserTypeEnum.AGENT.equalByCode(tmpConf.getUserType())) {
-                proxyConf = tmpConf;
-                if (tmpConf.getUserId().equals(directConf.getUserId())) { //direct = proxy 忽略 direct
-                    directConf = null;
-                }
-                break;
-            }
-        }
-
-        //原始分红金额
-        BigDecimal totalAmount = amount.divide(platRate, 4, RoundingMode.DOWN);
-
-        BigDecimal proxyAmount = BigDecimal.ZERO;
-
-        BigDecimal proxyRate = BigDecimal.ZERO;
-
-        if (null != proxyConf && proxyConf.getDividendRate().compareTo(BigDecimal.ZERO) > 0) {
-            //proxy amount
-            proxyAmount = totalAmount.multiply(proxyConf.getDividendRate());
-        }
-
+        //代理分红金额
+        BigDecimal proxyAmount = amount;
+        //直推
         BigDecimal directAmount = BigDecimal.ZERO;
         if (null != directConf && directConf.getDividendRate().compareTo(BigDecimal.ZERO) > 0) {
-            directAmount = totalAmount.multiply(directConf.getDividendRate());
+            // 直推分成 = 代理分成 * (直推比例 / 平台比例)
+            directAmount = proxyAmount.multiply(directConf.getDividendRate().divide(platRate, 4, RoundingMode.DOWN));
+            // 代理分成 = 代理分成 - 直推分成
             proxyAmount = proxyAmount.subtract(directAmount);
-            proxyRate = proxyRate.subtract(directConf.getDividendRate());
         }
 
         List<AppUserDividendLogDO> dividendLogList = new ArrayList<>();
-
         if (null != directConf && directAmount.compareTo(BigDecimal.ZERO) > 0) {
             AppUserDividendLogDO dividendLogDO = new AppUserDividendLogDO();
             dividendLogDO.setWalletType(walletType.code());
@@ -120,20 +91,21 @@ public class DividendFacade {
             dividendLogList.add(dividendLogDO);
         }
 
-        if (null != proxyConf && proxyAmount.compareTo(BigDecimal.ZERO) > 0) {
+        if (null != proxyUser && proxyAmount.compareTo(BigDecimal.ZERO) > 0) {
             AppUserDividendLogDO dividendLogDO = new AppUserDividendLogDO();
             dividendLogDO.setBizType(bizType.getCode());
             dividendLogDO.setBizId(bizId);
             dividendLogDO.setWalletType(walletType.code());
-            dividendLogDO.setDividendRate(proxyRate); //PS 这里的比例可能扣除了用户的直推比例
+            dividendLogDO.setDividendRate(platRate); //PS 这里的比例可能扣除了用户的直推比例
             dividendLogDO.setStatus(DividendLogStatus.INIT.getCode());
             dividendLogDO.setAmount(proxyAmount);
             dividendLogDO.setFromUserId(userId);
-            dividendLogDO.setToUserId(proxyConf.getUserId());
-            dividendLogDO.setAdminUserId(proxyConf.getAdminUserId());
-            dividendLogDO.setUserType(proxyConf.getUserType());
+            dividendLogDO.setToUserId(proxyUser.getId());
+            dividendLogDO.setAdminUserId(proxyUser.getAdminUserId());
+            dividendLogDO.setUserType(proxyUser.getUserType());
             dividendLogList.add(dividendLogDO);
         }
+
         dividendLogService.saveBatch(dividendLogList);
     }
 
