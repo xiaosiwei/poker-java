@@ -54,7 +54,9 @@ public class StartCommandHandler extends ITelegramHandler {
 
     @Override
     public boolean canHandle(Update update) {
-        return getMessageText(update).startsWith(TelegramConst.COMMAND_START);
+        boolean result = getMessageText(update).startsWith(TelegramConst.COMMAND_START);
+        result = result || StringUtils.equals(getMessageText(update), TelegramConst.COMMAND_START_CHINESE);
+        return result;
     }
 
     @Override
@@ -89,21 +91,21 @@ public class StartCommandHandler extends ITelegramHandler {
         }
 
         // 发送底部菜单
-        sendBottomKeyboard(telegramConfigDO, update);
+        sendBottomKeyboard(update);
 
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
     }
 
     // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
-    private void sendBottomKeyboard(AppTelegramConfigDO telegramConfigDO, Update update) {
+    private void sendBottomKeyboard(Update update) {
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         keyboardMarkup.setResizeKeyboard(true);
         List<KeyboardRow> keyboard = new ArrayList<>();
 
         KeyboardRow row1 = new KeyboardRow();
-        row1.add(new KeyboardButton("开始游戏"));
-        row1.add(new KeyboardButton("邀请好友"));
+        row1.add(new KeyboardButton(TelegramConst.COMMAND_START_CHINESE));
+        row1.add(new KeyboardButton(TelegramConst.COMMAND_INVITE_CHINESE));
 
         keyboard.add(row1);
         keyboardMarkup.setKeyboard(keyboard);
