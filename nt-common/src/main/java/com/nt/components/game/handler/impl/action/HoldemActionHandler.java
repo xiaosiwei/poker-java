@@ -398,7 +398,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             if (!PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
                 continue;
             }
-            HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeave4CloseGame(handlerBO.getTableDO(), player);
+            HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeaveTemp(handlerBO.getTableDO(), player);
             handlerBO.getRunningData().getWssVO().getTableActList().add(leaveMsg);
             leavePlayers.add(player);
         }

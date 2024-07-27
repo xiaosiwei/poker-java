@@ -72,8 +72,8 @@ public class HoldemTableJob {
             Long cur = System.currentTimeMillis();
             for (HoldemPlayerReadyDTO readyDTO : tableCacheList) {
                 log.info("auto start game，begin check data, cur={}, readyDTO={}", cur, JSON.toJSONString(readyDTO));
-                // 只有游戏超过3秒 && ready 人数大于2才能开始
-                if (cur.compareTo(readyDTO.getBeginMatchMills() + 3000) < 0 || readyDTO.getPlayerIds().size() < 2) {
+                // 只有游戏超过5秒 && ready 人数大于2才能开始
+                if (cur.compareTo(readyDTO.getBeginMatchMills() + 5000) < 0 || readyDTO.getPlayerIds().size() < 2) {
                     this.tryClearCache(readyDTO);
                     countDownLatch.countDown();
                     continue;
@@ -112,6 +112,7 @@ public class HoldemTableJob {
         if (CollectionUtils.isNotEmpty(readyDTO.getPlayerIds())) {
             return;
         }
+
         try (AutoReleaseLock tableLock = redisLock.tryLockAndWait(RedisLockTypeEnum.TABLE_ID, readyDTO.getTableId())) {
             if (!tableLock.getSuccess()) {
                 log.warn("auto start game -> clear empty cache，lock fail, tableId={}", readyDTO.getTableId());

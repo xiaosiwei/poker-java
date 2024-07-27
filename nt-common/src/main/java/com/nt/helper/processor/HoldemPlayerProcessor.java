@@ -25,6 +25,7 @@ import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -83,7 +84,8 @@ public class HoldemPlayerProcessor {
         return result;
     }
 
-    public void playerLeave(TableDO tableDO, PlayerDO playerDO) {
+    @Transactional(rollbackFor = Throwable.class)
+    public void playerLeave(TableDO tableDO, PlayerDO playerDO, Boolean notifyMe) {
         if (playerDO.getTableId() != null) {
             tableRepository.subCurrentPlayerNum(playerDO.getTableId(), 1);
         }
@@ -118,10 +120,19 @@ public class HoldemPlayerProcessor {
         tableAct.setSeatNo(playerDO.getSeatNo());
         msgVO.getTableActList().add(tableAct);
         //发送离场wss消息
-        wssFacade.send4HoldemWithExtUsers(tableDO.getId(), Arrays.asList(playerDO.getUserId()),  msgVO);
+        wssFacade.send4HoldemWithExtUsers(tableDO.getId(), notifyMe ? Arrays.asList(playerDO.getUserId()) : null,  msgVO);
     }
 
-    public HoldemTableActionMsgVO playerLeave4CloseGame(TableDO tableDO, PlayerDO playerDO) {
+    @Transactional(rollbackFor = Throwable.class)
+    public void playerLeave(TableDO tableDO, PlayerDO playerDO) {
+        this.playerLeave(tableDO, playerDO, true);
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public HoldemTableActionMsgVO playerLeaveTemp(TableDO tableDO, PlayerDO playerDO) {
+        if (playerDO.getTableId() != null) {
+            tableRepository.subCurrentPlayerNum(tableDO.getId(), 1);
+        }
         //有剩余带入金额
         if (null != playerDO.getChipAmount() && BigDecimal.ZERO.compareTo(playerDO.getChipAmount()) < 0) {
             if (!walletService.op(playerDO.getUserId(), WalletTypeEnum.byCode(tableDO.getWalletType()),

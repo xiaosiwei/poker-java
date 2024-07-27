@@ -42,53 +42,58 @@ public class RedisKeyExpirationListener implements MessageListener {
         log.info("redis expire key -> receive message:{}", expiredKey);
 
         if (gameActionExpireCache.fromThisCache(expiredKey)) {
-            String gameIdStr = expiredKey.replaceFirst(gameActionExpireCache.getPrefixKey(), "");
-            Long gameId = StringUtils.isNumeric(gameIdStr) ? Long.parseLong(gameIdStr) : null;
-            log.info("redis expire key -> action expire key, gameId={}", gameId);
-            if (null == gameId) {
-                return;
-            }
-
-            HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(gameId, null);
-
-            if (null == handlerBO || GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
-                log.info("redis expire key -> action expire key, this game not exist or closed, gameId={}", gameId);
-                return;
-            }
-
-            GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream()
-                    .filter(play -> play.getSeatNo().equals(handlerBO.getGameBO().getCurSeatNo()))
-                    .findFirst().orElse(null);
-            if (null == relationDO) {
-                log.info("redis expire key -> action expire key, invalid seatNo, gameId={}", gameId);
-                return;
-            }
-
-
-            if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
-                log.info("redis expire key -> action expire key, auto do give up incr , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
-                BuyIncrReqVO actionReqVO = new BuyIncrReqVO();
-                actionReqVO.setIncrStatus(IncrStatus.GIVE_UP.getCode());
-                actionReqVO.setAmount(BigDecimal.ZERO);
-                actionReqVO.setGameId(gameId);
-                try {
-                    holdemPlayerFacade.buyIncr(relationDO.getUserId(), actionReqVO, true);
-                } catch (Throwable r) {
-                    log.error("redis expire key -> auto do give up incr action fail", r);
-                }
-            } else {
-                log.info("redis expire key -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
-                PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
-                actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
-                actionReqVO.setAmount(BigDecimal.ZERO);
-                actionReqVO.setGameId(gameId);
-                try {
-                    holdemPlayerFacade.playerAction(relationDO.getUserId(), actionReqVO, true);
-                } catch (Throwable r) {
-                    log.error("redis expire key -> auto do fold action fail", r);
-                }
-            }
+            //动作过期
+            this.doActionExpire(expiredKey);
         }
 
+    }
+
+    private void doActionExpire(String expiredKey) {
+        String gameIdStr = expiredKey.replaceFirst(gameActionExpireCache.getPrefixKey(), "");
+        Long gameId = StringUtils.isNumeric(gameIdStr) ? Long.parseLong(gameIdStr) : null;
+        log.info("redis expire key -> action expire key, gameId={}", gameId);
+        if (null == gameId) {
+            return;
+        }
+
+        HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(gameId, null);
+
+        if (null == handlerBO || GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
+            log.info("redis expire key -> action expire key, this game not exist or closed, gameId={}", gameId);
+            return;
+        }
+
+        GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream()
+                .filter(play -> play.getSeatNo().equals(handlerBO.getGameBO().getCurSeatNo()))
+                .findFirst().orElse(null);
+        if (null == relationDO) {
+            log.info("redis expire key -> action expire key, invalid seatNo, gameId={}", gameId);
+            return;
+        }
+
+
+        if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
+            log.info("redis expire key -> action expire key, auto do give up incr , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
+            BuyIncrReqVO actionReqVO = new BuyIncrReqVO();
+            actionReqVO.setIncrStatus(IncrStatus.GIVE_UP.getCode());
+            actionReqVO.setAmount(BigDecimal.ZERO);
+            actionReqVO.setGameId(gameId);
+            try {
+                holdemPlayerFacade.buyIncr(relationDO.getUserId(), actionReqVO, true);
+            } catch (Throwable r) {
+                log.error("redis expire key -> auto do give up incr action fail", r);
+            }
+        } else {
+            log.info("redis expire key -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
+            PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
+            actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
+            actionReqVO.setAmount(BigDecimal.ZERO);
+            actionReqVO.setGameId(gameId);
+            try {
+                holdemPlayerFacade.playerAction(relationDO.getUserId(), actionReqVO, true);
+            } catch (Throwable r) {
+                log.error("redis expire key -> auto do fold action fail", r);
+            }
+        }
     }
 }
