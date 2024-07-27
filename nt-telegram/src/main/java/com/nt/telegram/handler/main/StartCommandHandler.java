@@ -130,7 +130,7 @@ public class StartCommandHandler extends ITelegramHandler {
             SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
                     .chatId(TelegramUtil.getChatId(update))
-                    .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
+                    .photo(new InputFile("https://xbpk-common.obs.ap-southeast-3.myhuaweicloud.com/fix/homepage.jpeg"))
                     .build();
             log.info("build start message，the content is:{}", JSON.toJSONString(sendPhoto));
             return telegramBotSender.execute(sendPhoto);
