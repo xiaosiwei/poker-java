@@ -124,7 +124,7 @@ public class StartCommandHandler extends ITelegramHandler {
     }
 
     public Message sendHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
-        try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
+        try {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername()));
             SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
