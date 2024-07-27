@@ -25,6 +25,7 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
@@ -110,8 +111,17 @@ public class StartCommandHandler extends ITelegramHandler {
         KeyboardRow row1 = new KeyboardRow();
         row1.add(new KeyboardButton(TelegramConst.COMMAND_START_CHINESE));
         row1.add(new KeyboardButton(TelegramConst.COMMAND_INVITE_CHINESE));
-
         keyboard.add(row1);
+
+        // 创建 WebAppInfo
+        WebAppInfo webAppInfo = new WebAppInfo("https://your-webapp-url.com");  // 替换为您的 WebApp URL
+        // 创建按钮并设置 WebAppInfo
+        KeyboardButton webAppButton = new KeyboardButton("新币世界");
+        webAppButton.setWebApp(webAppInfo);
+        KeyboardRow webAppRow = new KeyboardRow();
+        webAppRow.add(webAppButton);
+
+        keyboard.add(webAppRow);
         keyboardMarkup.setKeyboard(keyboard);
 
         SendMessage message = SendMessage.builder()
