@@ -16,15 +16,21 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -81,8 +87,39 @@ public class StartCommandHandler extends ITelegramHandler {
                     .messageId(preHomeMsgId)
                     .build());
         }
+
+        // 发送底部菜单
+        sendBottomKeyboard(telegramConfigDO, update);
+
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
+    }
+
+    // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
+    private void sendBottomKeyboard(AppTelegramConfigDO telegramConfigDO, Update update) {
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        keyboardMarkup.setResizeKeyboard(true);
+        List<KeyboardRow> keyboard = new ArrayList<>();
+
+        KeyboardRow row1 = new KeyboardRow();
+        row1.add(new KeyboardButton("开始游戏"));
+        row1.add(new KeyboardButton("邀请好友"));
+
+        keyboard.add(row1);
+        keyboardMarkup.setKeyboard(keyboard);
+
+        SendMessage message = SendMessage.builder()
+                .chatId(getChatId(update))
+                .text("请选择一个选项:")
+                .replyMarkup(keyboardMarkup)
+                .build();
+
+        try {
+            telegramBotSender.execute(message);
+        } catch (TelegramApiException e) {
+            log.error("build start bottom keyboard exception", e);
+            throw new RuntimeException(e);
+        }
     }
 
     public Message sendHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
