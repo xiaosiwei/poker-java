@@ -479,11 +479,11 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     private void checkRaise(HoldemActionHandlerBO handlerBO) {
-        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getPot()) > 0) {
-            log.warn("op fail, raise amount can not gather than pot amount，gameId={}, playerId={}, raise={}, pot={}",
-                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getAmount(), handlerBO.getGameBO().getPot());
-            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
-        }
+//        if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getGameBO().getPot()) > 0) {
+//            log.warn("op fail, raise amount can not gather than pot amount，gameId={}, playerId={}, raise={}, pot={}",
+//                    handlerBO.getGameDO().getId(), handlerBO.getPlayerDO().getId(), handlerBO.getRunningData().getAmount(), handlerBO.getGameBO().getPot());
+//            throw new APIRuntimeException(IResponseStatusMsg.APIEnum.INVALID_ACTION);
+//        }
 
         if (handlerBO.getRunningData().getAmount().compareTo(handlerBO.getTableRuleBO().getMinRaiseAmount()) < 0) {
             log.warn("op fail, op amount is to less then min raise limit，gameId={}, playerId={}, act={}",
