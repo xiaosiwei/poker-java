@@ -115,7 +115,7 @@ public class StartCommandHandler extends ITelegramHandler {
         // 创建 WebAppInfo
         WebAppInfo webAppInfo = new WebAppInfo(String.format(APP_URL, telegramBotDO.getUsername()));  // 替换为您的 WebApp URL
         // 创建按钮并设置 WebAppInfo
-        KeyboardButton webAppButton = new KeyboardButton("新币世界");
+        KeyboardButton webAppButton = new KeyboardButton("新币扑克");
         webAppButton.setWebApp(webAppInfo);
         KeyboardRow webAppRow = new KeyboardRow();
         webAppRow.add(webAppButton);
