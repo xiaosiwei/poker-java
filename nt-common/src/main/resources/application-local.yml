@@ -40,6 +40,8 @@ cds:
 
 chain:
   endpoint: https://mainnet.infura.io/v3/e9bfd04f3d604000a9de80ed65d2ddde
+  tron:
+    apiKey: a78affb8-7e0d-4a40-8260-97920463a857
   wallet:
     work:
       dir: /usr/local/wallet_work

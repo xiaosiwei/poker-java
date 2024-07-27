@@ -9,6 +9,7 @@ import com.nt.utils.ChainUtils;
 import com.nt.utils.HttpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.tron.trident.core.ApiWrapper;
 import org.tron.trident.core.contract.Contract;
@@ -21,8 +22,6 @@ import org.tron.trident.utils.Convert;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
-import java.net.URLEncoder;
-import java.nio.charset.Charset;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -41,8 +40,8 @@ public class TronRequest {
 
     private static final String LAST_BLOCK = "/wallet/getblock";
 
-    private static final String accessKey = "a78affb8-7e0d-4a40-8260-97920463a857";
-
+    @Value("${chain.endpoint.tron.apiKey}")
+    private String accessKey;
 
     public Long getLastBlock() {
         ApiWrapper wrapper = this.getWrapper(DEF_ERC_PRIVATE_KEY);
@@ -139,8 +138,7 @@ public class TronRequest {
     public Response.AccountResourceMessage getAccountResources(String address) {
         ApiWrapper wrapper = this.getWrapper(DEF_TRC_PRIVATE_KEY);
         try {
-            Response.AccountResourceMessage message = wrapper.getAccountResource(address);
-            return message;
+            return wrapper.getAccountResource(address);
         } catch (Throwable t) {
             log.error("get tron trans exception", t);
             return null;
@@ -190,7 +188,7 @@ public class TronRequest {
         return null;
     }
 
-    public static Map<String, String> buildHeader() {
+    private Map<String, String> buildHeader() {
         Map<String, String> header = new HashMap<>();
         header.put("TRON-PRO-API-KEY", accessKey);
         header.put("accept", "application/json");

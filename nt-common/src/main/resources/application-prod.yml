@@ -34,6 +34,8 @@ mybatis-plus:
 
 chain:
   endpoint: https://mainnet.infura.io/v3/e9bfd04f3d604000a9de80ed65d2ddde
+  tron:
+    apiKey: fa524ef1-9040-4e8e-bc81-103ea58c913b
   wallet:
     work:
       dir: /usr/local/wallet_work
