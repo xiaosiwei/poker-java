@@ -40,7 +40,7 @@ public class TronRequest {
 
     private static final String LAST_BLOCK = "/wallet/getblock";
 
-    @Value("${chain.endpoint.tron.apiKey}")
+    @Value("${chain.tron.apiKey}")
     private String accessKey;
 
     public Long getLastBlock() {
