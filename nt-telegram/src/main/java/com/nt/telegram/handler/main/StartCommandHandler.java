@@ -112,7 +112,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
         SendMessage message = SendMessage.builder()
                 .chatId(getChatId(update))
-                .text("")
+                .text("你好，欢迎使用新币德州机器人!")
                 .replyMarkup(keyboardMarkup)
                 .build();
 
