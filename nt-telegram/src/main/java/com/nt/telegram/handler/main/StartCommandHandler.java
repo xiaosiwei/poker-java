@@ -112,6 +112,7 @@ public class StartCommandHandler extends ITelegramHandler {
 
         SendMessage message = SendMessage.builder()
                 .chatId(getChatId(update))
+                .text("")
                 .replyMarkup(keyboardMarkup)
                 .build();
 
