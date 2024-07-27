@@ -77,8 +77,10 @@ public class StartCommandHandler extends ITelegramHandler {
             }
         }
 
-        // 发送底部菜单
-        sendBottomKeyboard(update);
+        // 只有是 /start开头，才发送底部菜单
+        if (getMessageText(update).startsWith(TelegramConst.COMMAND_START)) {
+            sendBottomKeyboard(update);
+        }
 
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
