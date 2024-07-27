@@ -77,6 +77,9 @@ public class StartCommandHandler extends ITelegramHandler {
             }
         }
 
+        // 发送底部菜单
+        sendBottomKeyboard(update);
+
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
@@ -90,8 +93,7 @@ public class StartCommandHandler extends ITelegramHandler {
                     .build());
         }
 
-        // 发送底部菜单
-        sendBottomKeyboard(update);
+
 
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
