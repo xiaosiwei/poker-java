@@ -379,12 +379,33 @@ public class HoldemPlayerFacade {
     }
 
     public JoinResVO alreadyJoinTableId(AppUserDO userLogin) {
+        PlayerDO playerDO = playerRepository.getByUserId(userLogin.getId());
+        JoinResVO result = new JoinResVO();
+        TableDO tableDO = tableRepository.getById(playerDO.getTableId());
+        if (Objects.isNull(tableDO)) {
+            return result;
+        }
+
+        // 快速场先不返回
+        if (TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) {
+            return result;
+        }
+
+        // 观战和离开不返回
+        if (!PlayerStatus.statusCodeOnTable().contains(playerDO.getStatus())) {
+            return result;
+        }
+
+        // 虽然开始游戏，但已经 fold 也不返回
         GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getByUserIdAndGameStatus(userLogin.getId(), GameStatus.RUNNING.getCode());
         boolean isPlaying = null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus());
-        JoinResVO joinResVO = new JoinResVO();
-        joinResVO.setSuccess(true);
-        joinResVO.setAlreadyJoinTableId(isPlaying ? relationDO.getTableId() : null);
-        return joinResVO;
+        if (!isPlaying) {
+            return result;
+        }
+
+        result.setSuccess(true);
+        result.setAlreadyJoinTableId(playerDO.getTableId());
+        return result;
     }
 
     @Transactional(rollbackFor = Throwable.class)
