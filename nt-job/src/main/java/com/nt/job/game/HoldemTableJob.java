@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class HoldemTableJob {
 
-    private static final Long PING_TIME_OUT = 15000L; //15秒内没有PING，则自动转换为站起状态
+    private static final Long PING_TIME_OUT = 30000L; //30秒内没有PING，则自动转换为站起状态
 
     @Resource
     private TableHelper tableHelper;
