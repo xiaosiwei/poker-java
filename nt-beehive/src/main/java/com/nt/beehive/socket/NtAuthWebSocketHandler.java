@@ -5,6 +5,7 @@ import com.nt.beehive.NtSocketContext;
 import com.nt.common.cache.AuthCache;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
+import com.nt.utils.StringBizUtils;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
@@ -14,6 +15,7 @@ import io.netty.handler.codec.http.websocketx.WebSocketFrame;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.ThreadContext;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
@@ -38,6 +40,7 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (msg instanceof FullHttpRequest) {
             FullHttpRequest req = (FullHttpRequest) msg;
             this.validRequest(ctx, req);
