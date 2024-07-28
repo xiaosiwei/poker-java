@@ -19,6 +19,7 @@ import org.telegram.telegrambots.starter.TelegramBotStarterConfiguration;
 public class TelegramApplication {
 
     public static void main(String[] args) {
+        System.setProperty("loki.app.name", "nt-telegram");
         SpringApplication.run(TelegramApplication.class, args);
         System.out.println("====================TelegramApplication start completed!!!!!====================");
 

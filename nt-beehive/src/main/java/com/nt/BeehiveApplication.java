@@ -19,6 +19,7 @@ import org.springframework.web.filter.CorsFilter;
 public class BeehiveApplication {
 
     public static void main(String[] args) {
+        System.setProperty("loki.app.name", "nt-beehive");
         SpringApplication.run(BeehiveApplication.class, args);
         System.out.println("====================BeehiveApplication start completed!!!!!====================");
     }

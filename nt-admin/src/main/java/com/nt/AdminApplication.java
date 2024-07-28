@@ -22,6 +22,7 @@ import org.springframework.web.filter.CorsFilter;
 public class AdminApplication {
 
     public static void main(String[] args) {
+        System.setProperty("loki.app.name", "nt-admin");
         SpringApplication.run(AdminApplication.class, args);
         System.out.println("====================AdminApplication start completed!!!!!====================");
     }
