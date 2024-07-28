@@ -392,7 +392,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         //清理离场的player
         List<PlayerDO> leavePlayers = new ArrayList<>();
         for (PlayerDO player : playerList) {
-            if (PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
+            if (!PlayerMarkStatus.LEAVE.equalByCode(player.getMarkStatus())) {
                 continue;
             }
             HoldemTableActionMsgVO leaveMsg = holdemPlayerProcessor.playerLeaveTemp(handlerBO.getTableDO(), player);
