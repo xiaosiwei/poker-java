@@ -502,6 +502,12 @@ public class HoldemPlayerFacade {
 
     public JoinResVO alreadyJoinTableId(AppUserDO userLogin) {
         PlayerDO playerDO = playerRepository.getByUserId(userLogin.getId());
+
+        // 新账号有可能出现没有 playerDO的情况
+        if (Objects.isNull(playerDO)) {
+            return new JoinResVO();
+        }
+
         JoinResVO result = new JoinResVO();
         TableDO tableDO = tableRepository.getById(playerDO.getTableId());
         if (Objects.isNull(tableDO)) {
