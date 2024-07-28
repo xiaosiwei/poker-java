@@ -9,8 +9,8 @@
                 <Pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [ID:%X{logId}] %t [%p] %c{1} (%F:%L) %msg%n</Pattern>
             </PatternLayout>
             <Label name="server" value="${sys:loki.app.name}"/>
-            <Label name="logId" value="%X{logId}"/>
-            <Label name="timestamp" value="%d{yyyy-MM-dd HH:mm:ss.SSS}"/>
+            <Label name="logId" pattern="%X{logId}"/>
+            <Label name="timestamp" pattern="%d{yyyy-MM-dd HH:mm:ss.SSS}"/>
         </Loki>
         <RollingFile name="RF_INFO" fileName="logs/info.log"
                      filePattern="logs/his/info-%d{yyyy-MM-dd}-%i.log.gz">
