@@ -2,7 +2,9 @@ package com.nt.beehive.socket;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.beehive.NtSocketContext;
+import com.nt.beehive.model.BeeAuthBO;
 import com.nt.common.cache.AuthCache;
+import com.nt.common.cache.UserPingCache;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
 import com.nt.utils.StringBizUtils;
@@ -37,6 +39,9 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
 
     @Resource
     private AuthCache authCache;
+
+    @Resource
+    private UserPingCache userPingCache;
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
@@ -88,6 +93,7 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
             NtSocketContext.saveContext(channelId, userDO, ctx);
             //写入用户信息上下文
             ServletUtils.setUserLogin(userDO);
+            userPingCache.addPing(userDO.getId());
         }
     }
 
