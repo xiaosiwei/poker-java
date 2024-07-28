@@ -47,6 +47,12 @@ cds:
 project:
   env: prod
 
+logging:
+  config: classpath:log4j2.xml
+  charset:
+    file: UTF-8
+    console: UTF-8
+
 currency:
   url: https://min-api.cryptocompare.com/data/price?fsym=usd&tsyms=cny
 
@@ -64,3 +70,6 @@ newtoken:
     host: http://192.168.0.111:8761
   telegram:
     cert:
+  loki:
+    host: 192.168.0.240
+    port: 3100

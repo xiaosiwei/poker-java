@@ -21,6 +21,7 @@ import org.springframework.web.filter.CorsFilter;
 public class HoldemApplication {
 
     public static void main(String[] args) {
+        System.setProperty("loki.app.name", "nt-holdem");
         SpringApplication.run(HoldemApplication.class, args);
         System.out.println("====================HoldemApplication start completed!!!!!====================");
     }

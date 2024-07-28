@@ -22,11 +22,7 @@ server:
   servlet:
     context-path: /nt-holdem
 
-logging:
-  config: classpath:log4j2.xml
-  charset:
-    file: UTF-8
-    console: UTF-8
+
 
 knife4j:
   enable: true

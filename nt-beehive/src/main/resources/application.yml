@@ -24,12 +24,6 @@ server:
   websocket:
     prot: 12345
 
-logging:
-  config: classpath:log4j2.xml
-  charset:
-    file: UTF-8
-    console: UTF-8
-
 knife4j:
   enable: true
   openapi:
