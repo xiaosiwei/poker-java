@@ -137,6 +137,10 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         INCUR_ROUND(5031, "is incur round, can not do action"),
 
+        IN_OTHER_TABLE(5032, "already in other table!!!"),
+
+        ALREADY_SIT_DOWN(5033, "already sit down on this table!!!"),
+
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

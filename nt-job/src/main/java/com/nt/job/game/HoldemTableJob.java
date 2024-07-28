@@ -71,7 +71,7 @@ public class HoldemTableJob {
     public void startOneGame() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
         if (!running.compareAndSet(false, true)) {
-            log.warn("[Log sync]pre task is processing, skip this task");
+            log.warn("auto start game -> pre task is processing, skip this task");
             return;
         }
         try {
@@ -119,7 +119,7 @@ public class HoldemTableJob {
             //等待完成
             CountDownLatchUtils.await("auto start game", countDownLatch, System.currentTimeMillis(), tableDOList.size(), 60);
         } catch (Throwable t) {
-            log.error("[auto start game]exception", t);
+            log.error("auto start game -> exception", t);
         } finally {
             running.set(false);
         }

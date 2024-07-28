@@ -394,20 +394,8 @@ public class HoldemPlayerFacade {
                 if (null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus())) {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.PLAYING_GAME);
                 }
-
-                Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
-                //在另一张桌子上没有带出，直接带入另一张桌子,则原桌子离场兵发送通知
-                if (oldTableId > 0L && oldTableId.compareTo(request.getTableId()) != 0) {
-                    TableDO oldTable = tableRepository.getById(oldTableId);
-                    //非快速局才需要带出
-                    if (null != oldTable && !TableType.TURBO_DOLLAR.equalByCode(oldTable.getTableType())) {
-                        HoldemTableActionMsgVO tableAct = holdemPlayerProcessor.playerLeaveTemp(oldTable, playerDO);
-                        HoldemWssMsgVO wssMsgVO = new HoldemWssMsgVO();
-                        wssMsgVO.getTableActList().add(tableAct);
-                        wssFacade.send4HoldemByTableId(oldTableId, wssMsgVO);
-                    }
-                }
-
+                //校验是否在之前的桌子玩
+                this.checkPreTable(playerDO, request.getTableId());
                 transactionTemplate.executeWithoutResult(transactionStatus -> {
                     if (!TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { //快速模式无需校验
                         List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
@@ -458,7 +446,6 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
                 }
                 PlayerDO playerDO = playerRepository.getOrCreate(userLogin);
-                Long oldTableId = null == playerDO.getTableId() ? -1L : playerDO.getTableId();
                 GamePlayerRelationDO relationDO = gamePlayerRelationRepository.getGamingByPlayerId(playerDO.getId());
                 //判断是否已经存在进行中的其他对局(正在游戏中，未弃牌，则认定为在游戏中)
                 if (null != relationDO && !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus())) {
@@ -470,8 +457,14 @@ public class HoldemPlayerFacade {
                     throw new APIRuntimeException(IResponseStatusMsg.APIEnum.TABLE_NOT_EXIST);
                 }
                 HoldemTableActionMsgVO wssTableAct = null;
+                Long oldTableId = null == playerDO.getTableId() ? -1L : playerDO.getTableId();
                 //如果玩家已经在桌子上并且非游戏状态，则需要进行带出
-                if (oldTableId > 0) {
+                log.info("act view -> playerId={}, oldTableId={}, newTableId={}", playerDO.getId(), oldTableId, request.getTableId());
+                if (oldTableId > 0 && PlayerStatus.statusCodeOnTable().contains(playerDO.getStatus())) {
+                    log.info("act view -> player on table, playerId={}, oldTableId={}, newTableId={}", playerDO.getId(), oldTableId, request.getTableId());
+                    if (oldTableId.compareTo(request.getTableId()) == 0) {
+                        throw new APIRuntimeException(IResponseStatusMsg.APIEnum.ALREADY_SIT_DOWN);
+                    }
                     TableDO oldTable = tableRepository.getById(oldTableId);
                     if (null != oldTable) {
                         wssTableAct = holdemPlayerProcessor.playerLeaveTemp(oldTable, playerDO);
@@ -586,8 +579,6 @@ public class HoldemPlayerFacade {
         BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
         minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
 
-        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
-
         if (minAmt.compareTo(playerDO.getChipAmount()) >= 0 || !TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { //玩家剩余带入金额未达到最低支付标准，带入金额
             // 最小带入和最大带入判断
             AssertUtils.isTrue(tableRuleDO.getMinBuyInAmount().compareTo(buyInAmount) <= 0
@@ -620,6 +611,11 @@ public class HoldemPlayerFacade {
             playerHelper.updatePlayerInfo(playerDO, tableDO, null, seatNo, false);
         }
 
+        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
+        if (!TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { // 非快速场不可能从其他桌子直接跑到另一个桌子
+            oldTableId = -1L;
+        }
+
         //更新桌子当前用户信息
         Long newTableId = tableDO.getId();
         log.info("BuyIn -> currentPalyerNum, oldTableId={}, newTableId={}", oldTableId, newTableId);
@@ -633,6 +629,22 @@ public class HoldemPlayerFacade {
             }
         }
         return true;
+    }
+
+    private void checkPreTable(PlayerDO playerDO, Long newTableId) {
+        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
+        if (oldTableId< 0) {
+            return;
+        }
+        if (PlayerStatus.LEAVE.equalByCode(playerDO.getStatus()) || PlayerStatus.VIEW.equalByCode(playerDO.getStatus())) {
+            log.info("pre table is view or leave, ignore check, playerId={}, oldTableId={} newTableId={}", playerDO.getId(), oldTableId, newTableId);
+        } else {
+            TableDO oldTable = tableRepository.getById(oldTableId);
+            if (!TableType.TURBO_DOLLAR.equalByCode(oldTable.getTableType())) {
+                log.info("pre table is sit dow or gaming, can not buy in, playerId={}, oldTableId={} newTableId={}", playerDO.getId(), oldTableId, newTableId);
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.IN_OTHER_TABLE);
+            }
+        }
     }
 
     public void changeSeat(AppUserDO userLogin, ChangeSeatReqVO reqVO) {
