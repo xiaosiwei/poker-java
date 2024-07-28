@@ -3,6 +3,7 @@ package com.nt.common.cache.base;
 import com.alibaba.fastjson2.JSON;
 import com.nt.model.dto.BaseHashCacheDTO;
 import com.nt.utils.AsyncUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.data.redis.core.HashOperations;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 public abstract class HashCache<V> extends BaseCache<V> {
 
     @Autowired
@@ -25,7 +27,8 @@ public abstract class HashCache<V> extends BaseCache<V> {
         String result = hashOperations.get(prefix(), key);
         if (StringUtils.isNotBlank(result)) {
             BaseHashCacheDTO cacheDTO = JSON.parseObject(result, BaseHashCacheDTO.class);
-            if (StringUtils.isBlank(cacheDTO.getData()) || cacheDTO.hasExpired() || StringUtils.isBlank(cacheDTO.getData())) {
+            log.info("get auth info -> key = {}, data={}, cacheDTO={}", key, result, JSON.toJSONString(cacheDTO));
+            if (cacheDTO.hasExpired() || StringUtils.isBlank(cacheDTO.getData())) {
                 this.remove(key);
                 return null;
             }
