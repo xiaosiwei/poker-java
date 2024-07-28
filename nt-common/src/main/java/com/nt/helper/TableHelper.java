@@ -1,21 +1,24 @@
 package com.nt.helper;
 
-import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.RoomType;
 import com.nt.common.enums.game.TableStatus;
 import com.nt.common.enums.game.holdem.TableType;
 import com.nt.helper.processor.HoldemTableProcessor;
 import com.nt.helper.processor.ITableProcessor;
+import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.TableRepository;
-import com.nt.repository.game.domain.PlayerDO;
+import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.TableDO;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.util.*;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
 
 @Component
 @Slf4j
@@ -25,6 +28,9 @@ public class TableHelper {
     private HoldemTableProcessor holdemTableProcessor;
     @Resource
     private TableRepository tableRepository;
+
+    @Resource
+    private GameRepository gameRepository;
 
     @PostConstruct
     public void initTableProcessorMap() {
@@ -65,6 +71,16 @@ public class TableHelper {
             log.warn("auto start game -> fast table player is no full, tableId={}, curPlayerNum={}, playerNumLimit={}",
                     tableDO.getId(), tableDO.getCurPlayerNum(), tableDO.getTablePlayerNumLimit());
             return false;
+        }
+
+        GameDO gameDO = gameRepository.getLastByTableId(tableDO.getId());
+        if (null != gameDO) {
+            // 默认5秒播放动画时间
+            LocalDateTime canStartTime = gameDO.getUpdateTime().plusSeconds(5);
+            if (canStartTime.isAfter(LocalDateTime.now())) {
+                log.warn("auto start game -> need wait pre game completed, tableId={}", tableDO.getId());
+                return false;
+            }
         }
         return true;
     }
