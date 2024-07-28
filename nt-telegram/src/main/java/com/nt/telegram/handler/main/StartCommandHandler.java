@@ -16,15 +16,21 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
-import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -48,7 +54,9 @@ public class StartCommandHandler extends ITelegramHandler {
 
     @Override
     public boolean canHandle(Update update) {
-        return getMessageText(update).startsWith(TelegramConst.COMMAND_START);
+        boolean result = getMessageText(update).startsWith(TelegramConst.COMMAND_START);
+        result = result || StringUtils.equals(getMessageText(update), TelegramConst.COMMAND_START_CHINESE);
+        return result;
     }
 
     @Override
@@ -71,6 +79,11 @@ public class StartCommandHandler extends ITelegramHandler {
 
         AppTelegramBotDO telegramBotDO = BotContext.get();
 
+        // 只有是 /start开头，才发送底部菜单
+        if (getMessageText(update).startsWith(TelegramConst.COMMAND_START)) {
+            sendBottomKeyboard(telegramBotDO, update);
+        }
+
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
         Message message = sendHomeMessage(telegramBotDO, update, telegramConfigDO.getLanguage(), invitedCode);
         //删除旧的消息
@@ -81,18 +94,48 @@ public class StartCommandHandler extends ITelegramHandler {
                     .messageId(preHomeMsgId)
                     .build());
         }
+
+
+
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
     }
 
+    // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
+    private void sendBottomKeyboard(AppTelegramBotDO telegramBotDO, Update update) {
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        keyboardMarkup.setResizeKeyboard(true);
+        List<KeyboardRow> keyboard = new ArrayList<>();
+
+        KeyboardRow row1 = new KeyboardRow();
+        row1.add(new KeyboardButton(TelegramConst.COMMAND_START_CHINESE));
+        row1.add(new KeyboardButton(TelegramConst.COMMAND_INVITE_CHINESE));
+        keyboard.add(row1);
+
+        keyboardMarkup.setKeyboard(keyboard);
+
+        SendMessage message = SendMessage.builder()
+                .chatId(getChatId(update))
+                .text("你好，欢迎使用新币德州机器人!")
+                .replyMarkup(keyboardMarkup)
+                .build();
+
+        try {
+            telegramBotSender.execute(message);
+        } catch (TelegramApiException e) {
+            log.error("build start bottom keyboard exception", e);
+            throw new RuntimeException(e);
+        }
+    }
+
     public Message sendHomeMessage(AppTelegramBotDO telegramBotDO, Update update, Integer language, String invitedCode) {
-        try (InputStream inputStream = getClass().getResourceAsStream("/newtoken.jpg")) {
+        try {
             Map<String, String> row = Maps.newLinkedHashMap();
             row.put(TelegramTextEnum.BEGIN_APP.getText(language), String.format(APP_URL, telegramBotDO.getUsername()));
             SendPhoto sendPhoto =  SendPhoto.builder().caption(TelegramTextEnum.HOME.getText(language))
                     .replyMarkup(TelegramUtil.buildUrlKeyboard(row))
                     .chatId(TelegramUtil.getChatId(update))
-                    .photo(new InputFile(inputStream, getChatId(update) + "newtoken.jpg"))
+                    .photo(new InputFile("https://xbpk-common.obs.ap-southeast-3.myhuaweicloud.com/fix/homepage.jpeg"))
                     .build();
             log.info("build start message，the content is:{}", JSON.toJSONString(sendPhoto));
             return telegramBotSender.execute(sendPhoto);
