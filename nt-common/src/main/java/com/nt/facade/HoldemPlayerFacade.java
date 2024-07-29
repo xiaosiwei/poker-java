@@ -640,7 +640,7 @@ public class HoldemPlayerFacade {
             log.info("pre table is view or leave, ignore check, playerId={}, oldTableId={} newTableId={}", playerDO.getId(), oldTableId, newTableId);
         } else {
             TableDO oldTable = tableRepository.getById(oldTableId);
-            if (!TableType.TURBO_DOLLAR.equalByCode(oldTable.getTableType())) {
+            if (!TableType.TURBO_DOLLAR.equalByCode(oldTable.getTableType()) && oldTableId.compareTo(newTableId) != 0) {
                 log.info("pre table is sit dow or gaming, can not buy in, playerId={}, oldTableId={} newTableId={}", playerDO.getId(), oldTableId, newTableId);
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.IN_OTHER_TABLE);
             }
