@@ -6,6 +6,7 @@ import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.common.enums.game.holdem.HoldemGameStage;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.components.game.handler.ActionHandler;
+import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
@@ -47,13 +48,15 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         //结算之前需要先刷playerBo 到relation
         handlerBO.getRelationDO().setBizValue(JSON.toJSONString(handlerBO.getPlayerBO()));
         HoldemGameStage nextStage = null;
-        //如果还没有到达河牌阶段，要先翻转才能进行结算
-        while (!HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
+
+        List<GamePlayerRelationDO> unFoldRelationList = handlerBO.getRelationList().stream().filter(relationDO -> !BizPlayerStatus.FOLD.equalByCode(relationDO.getBizPlayerStatus()))
+                .collect(Collectors.toList());
+        //如果还没有到达河牌阶段 && 存在多个在场玩家才构建轮次消息，要先翻转才能进行结算
+        while (unFoldRelationList.size() > 1 && !HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             nextStage = HoldemNextStageHandler.toNextStage(handlerBO);
             log.info("settlement -> auto jump to next stage，gameId={}, stage:{}",
                     handlerBO.getGameDO().getId(), handlerBO.getGameBO().getCurrentStage());
         }
-        //构建轮次消息
         if (null != nextStage) {
             HoldemWssStageMsgVO msgVO = new HoldemWssStageMsgVO();
             msgVO.setStage(nextStage.getCode());
@@ -69,9 +72,6 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         Map<Long, PlayerDO> playerMap = handlerBO.getPlayerList().stream()
                 .collect(Collectors.toMap(PlayerDO::getId, player -> player));
 
-        Map<Long, GamePlayerRelationDO> relationBOMap = handlerBO.getRelationList()
-                .stream().collect(Collectors.toMap(GamePlayerRelationDO::getPlayerId, ply -> ply));
-
         HoldemWssWinnerMsgVO msgVO = new HoldemWssWinnerMsgVO();
         List<HoldemWssWinnerMsgVO.WinnerInfo> winners = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(settlementBO.getWinners())) {
@@ -86,15 +86,14 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         }
         //每个玩家的持牌情况
         msgVO.setPlayerCards(new ArrayList<>());
-
-        relationBOMap.forEach((playerId, relation) -> {
-            // 只有没弃牌的玩家才展示手牌
-            if (!BizPlayerStatus.FOLD.equalByCode(relation.getBizPlayerStatus())) {
-                PlayerDO playerDO = playerMap.get(playerId);
-                msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, JSON.parseObject(relation.getBizValue(), HoldemGamePlayerBO.class)));
+        //只有超过两个以及以上的用户没有弃牌才展示未弃牌用户的授手牌
+        if (unFoldRelationList.size() > 1) {
+            for (GamePlayerRelationDO relationDO : unFoldRelationList) {
+                PlayerDO playerDO = playerMap.get(relationDO.getPlayerId());
+                msgVO.getPlayerCards().add(new SimplePlayerCard(playerDO, JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class)));
             }
-        });
 
+        }
         handlerBO.getRunningData().getWssVO().setWinAct(msgVO);
     }
 

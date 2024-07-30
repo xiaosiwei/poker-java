@@ -146,7 +146,7 @@ public class HoldemPlayerFacade {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public Boolean standUp(Long userId, Long tableId) {
+    public Boolean standUp(Long userId, Long tableId, Boolean needBuyIn) {
         boolean success = false;
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
@@ -178,14 +178,14 @@ public class HoldemPlayerFacade {
                     GameDO lastGame = gameRepository.getLastByTableId(playerDO.getTableId());
                     HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(lastGame.getId(), playerDO.getId());
                     if (BizPlayerStatus.FOLD.equalByCode(handlerBO.getRelationDO().getBizPlayerStatus())) { //如果是弃牌，可以立即离场
-                        actionMsgVO = holdemPlayerProcessor.standUp(playerDO, true);
+                        actionMsgVO = holdemPlayerProcessor.standUp(playerDO, true, needBuyIn);
                         success = true;
                     } else {
                         handlerBO.getPlayerDO().setMarkStatus(PlayerMarkStatus.STAND_UP.getCode());
                         gamingDataService.refresh(handlerBO, false);
                     }
                 } else {
-                    actionMsgVO = holdemPlayerProcessor.standUp(playerDO, true);
+                    actionMsgVO = holdemPlayerProcessor.standUp(playerDO, true, needBuyIn);
                     success = true;
                 }
 
@@ -209,7 +209,7 @@ public class HoldemPlayerFacade {
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public void sitDown(Long userId, Long tableId) {
+    public HoldemReadyResVO sitDown(Long userId, Long tableId) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userId)) {
             if (!lock.getSuccess()) {
                 log.warn("user stand up，lock fail, userId={}", userId);
@@ -223,11 +223,22 @@ public class HoldemPlayerFacade {
                 PlayerDO playerDO = playerRepository.getByUserId(userId);
                 if (!PlayerStatus.STAND_UP.equalByCode(playerDO.getStatus())) {
                     log.warn("user sit down，current user is not sit stand up, ignore, userId={}", userId);
-                    return;
+                    return new HoldemReadyResVO(true, false);
                 }
                 if (!tableId.equals(playerDO.getTableId())) {
                     log.warn("user sit down，current user is not in this table, userId={}, curTableNo={}, requestTableNo={}", userId, playerDO.getTableId(), tableId);
-                    return;
+                    return new HoldemReadyResVO(false, false);
+                }
+
+                TableDO tableDO = tableRepository.getById(tableId);
+                TableRuleDO tableRuleDO = tableRuleRepository.getById(tableDO.getTableRuleId());
+                HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+                BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
+                minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
+                if (playerDO.getChipAmount().compareTo(minAmt) <= 0) {
+                    log.warn("user sit down fail, chipAmount is not enough, userId={}, curTableNo={}, requestTableNo={}, chipAmt={}, minAmt={}",
+                            userId, playerDO.getTableId(), tableId, playerDO.getChipAmount(), minAmt);
+                    return new HoldemReadyResVO(false, true);
                 }
                 HoldemTableActionMsgVO actionMsgVO = holdemPlayerProcessor.sitDown(playerDO);
                 //构建消息
@@ -235,6 +246,7 @@ public class HoldemPlayerFacade {
                 msgVO.getTableActList().add(actionMsgVO);
                 //发送站起消息
                 wssFacade.send4HoldemByTableId(playerDO.getTableId(), msgVO);
+                return new HoldemReadyResVO(true, false);
             }
         } catch (Throwable t) {
             if (t instanceof APIRuntimeException) {

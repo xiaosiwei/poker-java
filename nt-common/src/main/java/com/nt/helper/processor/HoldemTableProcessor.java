@@ -15,6 +15,7 @@ import com.nt.common.lock.RedisLock;
 import com.nt.components.game.handler.impl.action.HoldemActionHandler;
 import com.nt.components.game.handler.impl.action.HoldemIncrHandler;
 import com.nt.facade.WssFacade;
+import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.res.Holdem.*;
@@ -25,6 +26,8 @@ import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.GamingDataService;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
@@ -33,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -117,12 +121,13 @@ public class HoldemTableProcessor implements ITableProcessor {
 
             result.setGameResVO(gameProcessor.buildGameRes(handlerBO.getGameDO()));
 
-            result.setPlayers(HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList()));
+            List<HoldemPlayerResVO> resVOList = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(),
+                    handlerBO.getRelationList(), handlerBO.getGameBO().getCommunityCards());
 
+            result.setPlayers(resVOList);
             HoldemGameBO gameBO = JSON.parseObject(handlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
             if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
-                List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
-                HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(gameBO, playerResVOS);
+                HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(gameBO, resVOList);
                 result.setIncrAction(incrActionVO);
             } else {
                 if (gameBO.getCurSeatNo() != -1 && CollectionUtils.isNotEmpty(gameBO.getCurActs())) {
@@ -161,4 +166,22 @@ public class HoldemTableProcessor implements ITableProcessor {
         }
         return result;
     }
+
+    public static void main(String[] args) {
+        HandEvaluator evaluator = new HandEvaluator();
+
+        List<Card> cards = new ArrayList<>();
+        cards.add(new Card(Card.Rank.ACE, Card.Suit.CLUBS));
+        cards.add(new Card(Card.Rank.KING, Card.Suit.DIAMONDS));
+
+//        List<Card> cards1 = new ArrayList<>();
+//        cards.add(new Card(Card.Rank.KING, Card.Suit.CLUBS));
+//        cards.add(new Card(Card.Rank.KING, Card.Suit.DIAMONDS));
+//        cards.add(new Card(Card.Rank.KING, Card.Suit.HEARTS));
+
+        PokerHand hand = evaluator.evaluateHand(cards);
+
+        System.out.println(hand.getRank());
+    }
+
 }

@@ -50,7 +50,10 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         handlerBO.getGameBO().setIncrStatus(p1 && p2 ? IncrStatus.BUYING.getCode() : IncrStatus.NON.getCode());
         if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
             log.info("The game need buy incr，gameId={}", handlerBO.getGameDO().getId());
-            List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(), handlerBO.getRelationList());
+
+            List<HoldemPlayerResVO> playerResVOS = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(),
+                    handlerBO.getRelationList(), handlerBO.getGameBO().getCommunityCards());
+
             HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO.getGameBO(), playerResVOS);
             if (incrActionVO.getOdds().compareTo(BigDecimal.valueOf(0.1)) <= 0) {
                 //赔率小于0.1不推荐购买保险

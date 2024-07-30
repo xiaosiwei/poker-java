@@ -10,12 +10,16 @@ import com.nt.common.lock.RedisLock;
 import com.nt.facade.HoldemPlayerFacade;
 import com.nt.helper.TableHelper;
 import com.nt.model.bo.UserPingBO;
+import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.TableRepository;
+import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
+import com.nt.repository.game.domain.TableRuleDO;
 import com.nt.utils.AsyncUtils;
 import com.nt.utils.CountDownLatchUtils;
+import com.nt.utils.JacksonUtils;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -26,6 +30,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +62,9 @@ public class HoldemTableJob {
 
     @Resource
     private HoldemPlayerFacade holdemPlayerFacade;
+
+    @Resource
+    private TableRuleRepository tableRuleRepository;
 
     private final AtomicBoolean running = new AtomicBoolean(false);
 
@@ -102,7 +110,7 @@ public class HoldemTableJob {
                             return;
                         }
                         //确认用户是否需要进入保位离桌状态
-                        List<Long> standUserUserIds = this.checkPlayerNeedStandUp(tableDO.getId(), playerList);
+                        List<Long> standUserUserIds = this.checkPlayerNeedStandUp(tableDO.getId(), tableDO.getTableRuleId(), playerList);
                         playerList = playerList.stream().filter(play -> !standUserUserIds.contains(play.getUserId()))
                                 .collect(Collectors.toList());
                         //开始游戏
@@ -125,7 +133,24 @@ public class HoldemTableJob {
         }
     }
 
-    private List<Long> checkPlayerNeedStandUp(Long tableId, List<PlayerDO> playerList) {
+    private List<Long> checkPlayerNeedStandUp(Long tableId, Long tableRuleId, List<PlayerDO> playerList) {
+
+        TableRuleDO tableRuleDO = tableRuleRepository.getById(tableRuleId);
+        HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
+        BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
+        minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
+
+        List<Long> standardUserIds = new ArrayList<>();
+
+        //余额不足，需要带入
+        for (PlayerDO playerDO : playerList) {
+            if (playerDO.getChipAmount().compareTo(minAmt) <= 0) {
+                holdemPlayerFacade.standUp(playerDO.getUserId(), tableId, true);
+                standardUserIds.add(playerDO.getUserId());
+            }
+        }
+
+        //超时没有PING，强制站起
         List<UserPingBO> pingList = userPingCache.listPing(playerList.stream().map(PlayerDO::getUserId).collect(Collectors.toList()));
         Long current = System.currentTimeMillis();
         List<UserPingBO> needStandUpList = pingList.stream().filter(userPingBO -> current.compareTo(userPingBO.getPingMills() + PING_TIME_OUT) > 0)
@@ -133,11 +158,13 @@ public class HoldemTableJob {
         log.info("auto start game -> tableId={}, need stand up users={}", tableId, JSON.toJSONString(needStandUpList));
         if (CollectionUtils.isNotEmpty(needStandUpList)) {
             for (UserPingBO pingBO : needStandUpList) {
-                holdemPlayerFacade.standUp(pingBO.getUserId(), tableId);
+                if (!standardUserIds.contains(pingBO.getUserId())) { //如果已经发起站起消息，则无需再次发起
+                    holdemPlayerFacade.standUp(pingBO.getUserId(), tableId, false);
+                    standardUserIds.add(pingBO.getUserId());
+                }
             }
         }
-        return CollectionUtils.isEmpty(needStandUpList) ? new ArrayList<>()
-                : needStandUpList.stream().map(UserPingBO::getUserId).collect(Collectors.toList());
+        return standardUserIds;
     }
 
 }

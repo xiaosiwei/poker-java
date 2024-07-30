@@ -10,6 +10,7 @@ import com.nt.common.enums.game.TableAction;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.facade.WssFacade;
+import com.nt.model.bo.game.Card;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
 import com.nt.model.res.Holdem.HoldemWssMsgVO;
@@ -21,6 +22,8 @@ import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.AppUserWalletService;
 import com.nt.utils.AsyncUtils;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.PokerHand;
 import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -66,12 +69,20 @@ public class HoldemPlayerProcessor {
 
 
 
-    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList) {
+    public static List<HoldemPlayerResVO> buildHoldemPlayerResVO(List<PlayerDO> playerDOS, List<GamePlayerRelationDO> relationList, List<Card> commCards) {
         Map<Long, PlayerDO> playerMap = playerDOS.stream().collect(Collectors.toMap(PlayerDO::getId, player -> player));
         List<HoldemPlayerResVO> result = Lists.newArrayList();
+
+        HandEvaluator evaluator = new HandEvaluator();
+
         for (GamePlayerRelationDO relationDO : relationList) {
             PlayerDO playerDO = playerMap.get(relationDO.getPlayerId());
             HoldemPlayerResVO resVO = new HoldemPlayerResVO(playerDO, relationDO);
+            //设置牌型
+            if (CollectionUtils.isNotEmpty(resVO.getHoldCards())) {
+                PokerHand hand = evaluator.evaluateHand(resVO.getHoldCards(), commCards);
+                resVO.setHandRank(hand.getRank());
+            }
             result.add(resVO);
         }
         return result;
@@ -156,7 +167,7 @@ public class HoldemPlayerProcessor {
         return playerRepository.listAllByTableId(tableId);
     }
 
-    public HoldemTableActionMsgVO standUp(PlayerDO playerDO, Boolean updateDB) {
+    public HoldemTableActionMsgVO standUp(PlayerDO playerDO, Boolean updateDB, Boolean needBuyIn) {
         log.warn("user stand up，, playerId={}, tableId={}", playerDO.getId(), playerDO.getTableId());
         if (updateDB) {
             PlayerDO update = new PlayerDO();
@@ -175,6 +186,7 @@ public class HoldemPlayerProcessor {
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
         tableAct.setStandUpExpireMills(expireSeconds);
+        tableAct.setNeedBuyIn(needBuyIn);
         return tableAct;
 
     }

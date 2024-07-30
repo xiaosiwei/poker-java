@@ -1,6 +1,7 @@
 package com.nt.utils;
 
 import com.nt.model.bo.game.Card;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,6 +12,9 @@ import java.util.stream.Collectors;
 public class HandEvaluator {
     public PokerHand evaluateHand(List<Card> holeCards, List<Card> communityCards) {
         List<Card> allCards = new ArrayList<>(holeCards);
+        if (CollectionUtils.isEmpty(communityCards)) {
+            return evaluateHand(allCards);
+        }
         allCards.addAll(communityCards);
 
         // Evaluate the best hand from all possible 5-card combinations

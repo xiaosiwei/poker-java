@@ -67,15 +67,15 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public Boolean standUp(@RequestBody TableInfoReqVO reqVO) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        return playerFacade.standUp(userDO.getId(), reqVO.getTableId());
+        return playerFacade.standUp(userDO.getId(), reqVO.getTableId(), false);
     }
 
     @PostMapping("/table/sitDown")
     @ApiOperation(value = "用户行为-坐下（去除保位离桌）")
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
-    public void sitDown(@RequestBody TableInfoReqVO reqVO) {
+    public HoldemReadyResVO sitDown(@RequestBody TableInfoReqVO reqVO) {
         AppUserDO userDO = ServletUtils.getUserLogin();
-        playerFacade.sitDown(userDO.getId(), reqVO.getTableId());
+        return playerFacade.sitDown(userDO.getId(), reqVO.getTableId());
     }
 
     @PostMapping("/buyIncr")

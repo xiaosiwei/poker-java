@@ -7,6 +7,7 @@ import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.utils.JacksonUtils;
+import com.nt.utils.PokerHand;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -55,6 +56,9 @@ public class HoldemPlayerResVO {
 
     @ApiModelProperty("持卡")
     private List<Card> holdCards;
+
+    @ApiModelProperty("持卡牌型")
+    private PokerHand.HandRank handRank;
 
     @ApiModelProperty("持卡数: 如果holdCards为空，但此字段值为2，则给展示2张")
     private Integer holdCardNum;

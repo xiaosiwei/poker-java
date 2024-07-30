@@ -409,7 +409,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             if (!PlayerMarkStatus.STAND_UP.equalByCode(player.getMarkStatus())) {
                 continue;
             }
-            HoldemTableActionMsgVO standUpMsg = holdemPlayerProcessor.standUp(player, false);
+            HoldemTableActionMsgVO standUpMsg = holdemPlayerProcessor.standUp(player, false, false);
             handlerBO.getRunningData().getWssVO().getTableActList().add(standUpMsg);
         }
     }
