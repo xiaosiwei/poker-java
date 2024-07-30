@@ -159,7 +159,7 @@ public class HoldemPlayerController {
     @ApiOperation(value = "计算牌型")
     public PokerHand alreadyJoinTableId(@RequestBody CalCardRankVO rankVO) {
         HandEvaluator evaluator = new HandEvaluator();
-        PokerHand pokerHand = evaluator.evaluateHand(rankVO.getCards());
+        PokerHand pokerHand = evaluator.evaluateHand(rankVO.getHandCards(), rankVO.getCommunityCards());
         return pokerHand;
     }
 
