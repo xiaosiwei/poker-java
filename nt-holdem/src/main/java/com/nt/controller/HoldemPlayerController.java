@@ -157,7 +157,7 @@ public class HoldemPlayerController {
 
     @PostMapping("/cal/cardRank")
     @ApiOperation(value = "计算牌型")
-    public PokerHand alreadyJoinTableId(CalCardRankVO rankVO) {
+    public PokerHand alreadyJoinTableId(@RequestBody CalCardRankVO rankVO) {
         HandEvaluator evaluator = new HandEvaluator();
         PokerHand pokerHand = evaluator.evaluateHand(rankVO.getCards());
         return pokerHand;
