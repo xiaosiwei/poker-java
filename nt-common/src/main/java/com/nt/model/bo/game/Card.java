@@ -1,5 +1,7 @@
 package com.nt.model.bo.game;
 
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,6 +12,7 @@ import java.util.Objects;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@ApiModel("卡牌")
 public class Card implements Comparable<Card> {
 
     @Override
@@ -42,7 +45,9 @@ public class Card implements Comparable<Card> {
         TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE, TEN, JACK, QUEEN, KING, ACE
     }
 
+    @ApiModelProperty("牌值")
     private Rank rank;
+    @ApiModelProperty("花色")
     private Suit suit;
 
     @Override

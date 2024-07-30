@@ -10,6 +10,8 @@ import com.nt.model.req.game.*;
 import com.nt.model.req.game.holdem.BuyIncrReqVO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.user.domain.AppUserDO;
+import com.nt.utils.HandEvaluator;
+import com.nt.utils.PokerHand;
 import com.nt.utils.ServletUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -151,6 +153,14 @@ public class HoldemPlayerController {
     @AuthRequired(userTypes = {UserTypeEnum.NORMAL})
     public JoinResVO alreadyJoinTableId() {
         return playerFacade.alreadyJoinTableId(ServletUtils.getUserLogin());
+    }
+
+    @PostMapping("/cal/cardRank")
+    @ApiOperation(value = "计算牌型")
+    public PokerHand alreadyJoinTableId(CalCardRankVO rankVO) {
+        HandEvaluator evaluator = new HandEvaluator();
+        PokerHand pokerHand = evaluator.evaluateHand(rankVO.getCards());
+        return pokerHand;
     }
 
 }
