@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Component
 @Slf4j
@@ -102,8 +103,13 @@ public class RedisKeyExpirationListener implements MessageListener {
             }
         } else {
             log.info("redis expire key -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
+            List<Integer> curActs = handlerBO.getGameBO().getCurActs();
             PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
-            actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
+            if (null != curActs && curActs.contains(HoldemPlayerAction.CHECK.getCode())) {
+                actionReqVO.setPlayerAction(HoldemPlayerAction.CHECK.getCode());
+            } else {
+                actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
+            }
             actionReqVO.setAmount(BigDecimal.ZERO);
             actionReqVO.setGameId(gameId);
             try {

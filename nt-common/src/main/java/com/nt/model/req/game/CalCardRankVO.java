@@ -15,7 +15,10 @@ import java.util.List;
 @ApiModel(value = "CalCardRankVO", description = "计算牌型请求")
 public class CalCardRankVO {
 
-    @ApiModelProperty("卡牌列表")
-    private List<Card> cards;
+    @ApiModelProperty("手牌")
+    private List<Card> handCards;
+
+    @ApiModelProperty("公牌")
+    private List<Card> communityCards;
 
 }

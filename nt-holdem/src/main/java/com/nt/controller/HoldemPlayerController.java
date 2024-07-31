@@ -164,7 +164,7 @@ public class HoldemPlayerController {
         }
 
         HandEvaluator evaluator = new HandEvaluator();
-        PokerHand pokerHand = evaluator.evaluateHand(rankVO.getCards());
+        PokerHand pokerHand = evaluator.evaluateHand(rankVO.getHandCards(), rankVO.getCommunityCards());
         return pokerHand;
     }
 
