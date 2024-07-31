@@ -109,7 +109,7 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
 
         READY_FAIL(5017, "can not join the game!!!!"),
 
-        TABLE_BUSI(5018, "the table is running game!!!!"),
+        TABLE_BUSI(5018, "the table is full!!!!"),
 
         SEAT_FAIL(5019, "seat has already been taken"),
 

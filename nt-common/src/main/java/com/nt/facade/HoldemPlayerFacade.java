@@ -591,6 +591,8 @@ public class HoldemPlayerFacade {
         BigDecimal minAmt = null == tableRuleBO.getAnte() ? tableRuleBO.getBigBlindAmount() : tableRuleBO.getAnte().add(tableRuleBO.getBigBlindAmount());
         minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
 
+        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
+
         if (minAmt.compareTo(playerDO.getChipAmount()) >= 0 || !TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { //玩家剩余带入金额未达到最低支付标准，带入金额
             // 最小带入和最大带入判断
             AssertUtils.isTrue(tableRuleDO.getMinBuyInAmount().compareTo(buyInAmount) <= 0
@@ -623,7 +625,6 @@ public class HoldemPlayerFacade {
             playerHelper.updatePlayerInfo(playerDO, tableDO, null, seatNo, false);
         }
 
-        Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
         if (!TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { // 非快速场不可能从其他桌子直接跑到另一个桌子
             oldTableId = -1L;
         }
@@ -631,10 +632,11 @@ public class HoldemPlayerFacade {
         //更新桌子当前用户信息
         Long newTableId = tableDO.getId();
         log.info("BuyIn -> currentPalyerNum, oldTableId={}, newTableId={}", oldTableId, newTableId);
+
         if (oldTableId.compareTo(newTableId) > 0) {
             tableRepository.subCurrentPlayerNum(oldTableId, 1);
             tableRepository.addCurrentPlayerNum(newTableId, 1);
-        } else {
+        } else if (oldTableId.compareTo(newTableId) < 0){
             tableRepository.addCurrentPlayerNum(newTableId, 1);
             if (oldTableId > 0) {
                 tableRepository.subCurrentPlayerNum(oldTableId, 1);
