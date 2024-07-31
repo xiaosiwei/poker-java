@@ -1,5 +1,6 @@
 package com.nt.controller;
 
+import com.google.common.collect.Lists;
 import com.nt.common.enums.UserTypeEnum;
 import com.nt.common.filter.AuthRequired;
 import com.nt.facade.HoldemPlayerFacade;
@@ -157,7 +158,11 @@ public class HoldemPlayerController {
 
     @PostMapping("/cal/cardRank")
     @ApiOperation(value = "计算牌型")
-    public PokerHand alreadyJoinTableId(@RequestBody CalCardRankVO rankVO) {
+    public PokerHand calcPokerHand(@RequestBody CalCardRankVO rankVO) {
+        if (CollectionUtils.isEmpty(rankVO.getHandCards())) {
+            return new PokerHand(Lists.newArrayList(), null);
+        }
+
         HandEvaluator evaluator = new HandEvaluator();
         PokerHand pokerHand = evaluator.evaluateHand(rankVO.getHandCards(), rankVO.getCommunityCards());
         return pokerHand;
