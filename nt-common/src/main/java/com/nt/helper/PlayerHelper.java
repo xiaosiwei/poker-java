@@ -14,6 +14,7 @@ import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Component
 public class PlayerHelper {
@@ -32,6 +33,11 @@ public class PlayerHelper {
 
         if (!isView) {
             List<PlayerDO> buyInPlayers = playerRepository.listOnTableByTableId(tableDO.getId());
+            if (CollectionUtils.isNotEmpty(buyInPlayers)) {
+                //如果当前用户已经坐下，则过滤。
+                buyInPlayers = buyInPlayers.stream().filter(play -> play.getId().compareTo(playerDO.getId()) != 0)
+                        .collect(Collectors.toList());
+            }
             Integer successSeatNo = this.calcNextSeatNo(buyInPlayers, seatNo);
             if (null == successSeatNo) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SEAT_FAIL);
