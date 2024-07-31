@@ -625,10 +625,6 @@ public class HoldemPlayerFacade {
             playerHelper.updatePlayerInfo(playerDO, tableDO, null, seatNo, false);
         }
 
-        if (!TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { // 非快速场不可能从其他桌子直接跑到另一个桌子
-            oldTableId = -1L;
-        }
-
         //更新桌子当前用户信息
         Long newTableId = tableDO.getId();
         log.info("BuyIn -> currentPalyerNum, oldTableId={}, newTableId={}", oldTableId, newTableId);
