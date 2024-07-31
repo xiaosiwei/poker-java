@@ -60,9 +60,15 @@ public class NtSocketContext {
     }
 
     public static void saveContext(String channelId, AppUserDO userDO, ChannelHandlerContext ctx) {
-
-
-
+        Channel channel = getChannel(userDO.getId());
+        if (null != channel && (channel.isOpen() || channel.isActive())) {
+            try {
+                channel.closeFuture().sync();
+            } catch (Throwable t) {
+                log.error("save context ->  try close old channel ", t);
+            }
+        }
+        remove(userDO.getId());
         channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel(), userDO.getId()));
         userIdChannelId.put(userDO.getId(), channelId);
         log.info("WSS -> save context, channelAuthDO.size={} userIdChannelId.size={}",
