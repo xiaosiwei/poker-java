@@ -592,6 +592,8 @@ public class HoldemPlayerFacade {
         minAmt = null == tableRuleBO.getGunAmount() ? minAmt : minAmt.add(tableRuleBO.getGunAmount());
 
         Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
+        //只有坐在桌子上才算占用桌子人数
+        oldTableId = PlayerStatus.statusCodeOnTable().contains(playerDO.getStatus()) ? oldTableId : -1L;
 
         if (minAmt.compareTo(playerDO.getChipAmount()) >= 0 || !TableType.TURBO_DOLLAR.equalByCode(tableDO.getTableType())) { //玩家剩余带入金额未达到最低支付标准，带入金额
             // 最小带入和最大带入判断
