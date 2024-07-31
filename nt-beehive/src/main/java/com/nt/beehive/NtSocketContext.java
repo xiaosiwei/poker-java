@@ -24,15 +24,6 @@ public class NtSocketContext {
 
 
     public static void remove(String channelId) {
-        BeeAuthBO authBO = channelAuthBO.get(channelId);
-        if (null != authBO && authBO.getChannel() != null
-                && (authBO.getChannel().isActive() || authBO.getChannel().isOpen())) {
-            try {
-                authBO.getChannel().close();
-            } catch (Throwable t) {
-                log.error("close channel -> exception", t);
-            }
-        }
         channelAuthBO.remove(channelId);
     }
 

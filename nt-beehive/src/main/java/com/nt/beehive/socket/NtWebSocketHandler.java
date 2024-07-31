@@ -72,7 +72,7 @@ public class NtWebSocketHandler extends SimpleChannelInboundHandler<TextWebSocke
         NtSocketContext.remove(channelId);
         if (cause instanceof ReadTimeoutException) {
             log.warn("WSS -> time out for 30 seconds，close socket, channelId={}", channelId);
-            ctx.close();
+            ctx.channel().closeFuture().sync();
             return;
         }
         log.error("hand mess exception", cause);
