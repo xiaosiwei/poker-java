@@ -196,6 +196,7 @@ public class HoldemPlayerProcessor {
         PlayerDO update = new PlayerDO();
         update.setId(playerDO.getId());
         update.setStatus(PlayerStatus.SIT_DOWN.getCode());
+        update.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerRepository.updateById(update);
         //构建WSS消息
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
