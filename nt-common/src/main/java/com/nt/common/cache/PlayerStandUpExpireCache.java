@@ -27,8 +27,9 @@ public class PlayerStandUpExpireCache extends ObjectCache<Long> {
     }
 
     public Long set(Long userId) {
-        super.set(userId.toString(), System.currentTimeMillis() + (timeout() * 1000));
-        return timeout();
+        long expireMills = System.currentTimeMillis() + (timeout() * 1000);
+        super.set(userId.toString(), expireMills);
+        return expireMills;
     }
 
 

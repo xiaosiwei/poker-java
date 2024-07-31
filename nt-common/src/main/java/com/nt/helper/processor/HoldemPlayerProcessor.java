@@ -177,7 +177,7 @@ public class HoldemPlayerProcessor {
         }
         playerDO.setStatus(PlayerStatus.STAND_UP.getCode());
         //保存超时离场消息
-        Long expireSeconds = playerStandUpExpireCache.set(playerDO.getUserId());
+        Long expireMills = playerStandUpExpireCache.set(playerDO.getUserId());
         //构建WSS消息
         HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
         tableAct.setAct(TableAction.STAND_UP.getCode());
@@ -185,7 +185,7 @@ public class HoldemPlayerProcessor {
         tableAct.setAfterAmt(playerDO.getChipAmount());
         tableAct.setPlayerId(playerDO.getId());
         tableAct.setSeatNo(playerDO.getSeatNo());
-        tableAct.setStandUpExpireMills(expireSeconds);
+        tableAct.setStandUpExpireMills(expireMills);
         tableAct.setNeedBuyIn(needBuyIn);
         return tableAct;
 
