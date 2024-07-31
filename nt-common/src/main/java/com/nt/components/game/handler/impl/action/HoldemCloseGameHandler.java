@@ -84,9 +84,13 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
             }
         }
 
+        Integer preSeatNo = handlerBO.getRunningData().getPreActSeatNo();
+        Integer nextSeatNo = handlerBO.getGameBO().getCurSeatNo();
+        Integer nextRoundStartSeatNo = handlerBO.getGameBO().getNextRoundStartSeatNo();
+
         //没有加注 && 已经达到翻转条件 && 已经处于河牌阶段
         if (!handlerBO.getRunningData().getChangeNextRoundStart()
-                && handlerBO.getGameBO().getCurSeatNo().equals(handlerBO.getGameBO().getNextRoundStartSeatNo())
+                && HoldemNextStageHandler.isPassingThrough(preSeatNo, nextSeatNo, nextRoundStartSeatNo)
                 && HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             log.info("game close -> river stage and can jump to next, gameId={}", handlerBO.getGameDO().getId());
             return true;

@@ -198,6 +198,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     private void fold(HoldemActionHandlerBO handlerBO) {
         handlerBO.getRelationDO().setBizPlayerStatus(BizPlayerStatus.FOLD.getCode());
         handlerBO.getRunningData().setAmount(BigDecimal.ZERO);
+        //内存中的业务数据需要刷到持久化对象再进行数据处理
+        handlerBO.getGameDO().setBizValue(JSON.toJSONString(handlerBO.getGameBO()));
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), BigDecimal.ZERO, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }
@@ -216,6 +218,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             handlerBO.getGameBO().setNextRoundStartSeatNo(handlerBO.getRelationDO().getSeatNo());
             handlerBO.getRunningData().setChangeNextRoundStart(true);
         }
+        //内存中的业务数据需要刷到持久化对象再进行数据处理
+        handlerBO.getGameDO().setBizValue(JSON.toJSONString(handlerBO.getGameBO()));
         handlerBO.getActionList().add(playerActionHelper.buildAction(handlerBO.getGameDO(), handlerBO.getPlayerDO(),
                 handlerBO.getTableDO(), amount, null, handlerBO.getRunningData().getPlayerAction().getCode()));
     }

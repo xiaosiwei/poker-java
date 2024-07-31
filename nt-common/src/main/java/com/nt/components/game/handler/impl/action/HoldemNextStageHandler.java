@@ -26,23 +26,21 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
         Integer nextRoundStartSeatNo = handlerBO.getGameBO().getNextRoundStartSeatNo();
 
         // 1.如果有用户 RAISE 或 ALL-IN 导致最大注额增加
-        // 2.当前用户轮转还没有走完一圈(到达本轮起点)
-        if (handlerBO.getRunningData().getChangeNextRoundStart() || nextSeatNo.compareTo(nextRoundStartSeatNo) != 0) {
-            if (preSeatNo.compareTo(nextRoundStartSeatNo) < 0 && nextSeatNo.compareTo(nextRoundStartSeatNo) > 0) {
-                log.info("to next stage -> next player is cross to round start，gameId={}, preSeatNo={}, nextRoundStartSeatNo={}, nextSeatNo={}",
-                        handlerBO.getGameDO().getId(), preSeatNo, nextRoundStartSeatNo, nextSeatNo);
-                return true;
-            } else {
-                log.info("to next stage -> this stage is not completed， gameId={}", handlerBO.getGameDO().getId());
-                return false;
-            }
+        if (handlerBO.getRunningData().getChangeNextRoundStart()) {
+            log.info("to next stage -> has player raise the bet amount， gameId={}", handlerBO.getGameDO().getId());
+            return false;
+        } else if (!isPassingThrough(preSeatNo, nextSeatNo, nextRoundStartSeatNo)) {
+            log.info("to next stage -> no complete full cycle，gameId={}, preSeatNo={}, nextRoundStartSeatNo={}, nextSeatNo={}",
+                    handlerBO.getGameDO().getId(), preSeatNo, nextRoundStartSeatNo, nextSeatNo);
+            return false;
         }
 
         if (HoldemGameStage.RIVER.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
             log.info("to next stage -> already in river stage， gameId={}", handlerBO.getGameDO().getId());
             return false;
         }
-
+        log.info("to next stage -> can to next stage，gameId={}, preSeatNo={}, nextRoundStartSeatNo={}, nextSeatNo={}",
+                handlerBO.getGameDO().getId(), preSeatNo, nextRoundStartSeatNo, nextSeatNo);
         return true;
     }
 
@@ -87,5 +85,23 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
         return nextStage;
     }
 
+    public static boolean isPassingThrough(Integer preSeatNo, Integer nextSeatNo, Integer nextRoundStartSeatNo) {
+        boolean isPassing = false;
 
+        int start = preSeatNo == 8 ? 1 : (preSeatNo + 1);
+
+        for (int i = start; i <= 8; i++) {
+            if (i == nextRoundStartSeatNo) {
+                isPassing = true;
+                break;
+            }
+            if (i == nextSeatNo) {
+                break;
+            }
+            if (i == 8) {
+                i = 1;
+            }
+        }
+        return isPassing;
+    }
 }
