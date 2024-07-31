@@ -1,6 +1,7 @@
 package com.nt.helper;
 
 import com.google.common.collect.Lists;
+import com.nt.common.enums.game.PlayerMarkStatus;
 import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
@@ -29,6 +30,7 @@ public class PlayerHelper {
         }
         playerDO.setTableId(tableDO.getId());
         playerDO.setStatus(isView ? PlayerStatus.VIEW.getCode() : PlayerStatus.SIT_DOWN.getCode());
+        playerDO.setMarkStatus(PlayerMarkStatus.NORMAL.getCode());
         playerDO.setRoomType(tableDO.getRoomType());
 
         if (!isView) {
