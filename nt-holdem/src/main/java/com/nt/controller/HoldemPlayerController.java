@@ -158,8 +158,8 @@ public class HoldemPlayerController {
 
     @PostMapping("/cal/cardRank")
     @ApiOperation(value = "计算牌型")
-    public PokerHand alreadyJoinTableId(@RequestBody CalCardRankVO rankVO) {
-        if (CollectionUtils.isEmpty(rankVO.getCards())) {
+    public PokerHand calcPokerHand(@RequestBody CalCardRankVO rankVO) {
+        if (CollectionUtils.isEmpty(rankVO.getHandCards())) {
             return new PokerHand(Lists.newArrayList(), null);
         }
 
