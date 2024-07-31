@@ -103,12 +103,9 @@ public class RedisKeyExpirationListener implements MessageListener {
             }
         } else {
             log.info("redis expire key -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
-
             List<Integer> curActs = handlerBO.getGameBO().getCurActs();
-
             PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
-
-            if (curActs.contains(HoldemPlayerAction.CHECK.getCode())) {
+            if (null != curActs && curActs.contains(HoldemPlayerAction.CHECK.getCode())) {
                 actionReqVO.setPlayerAction(HoldemPlayerAction.CHECK.getCode());
             } else {
                 actionReqVO.setPlayerAction(HoldemPlayerAction.FOLD.getCode());
