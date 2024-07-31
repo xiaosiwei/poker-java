@@ -54,7 +54,10 @@ public class NtWebSocketHandler extends SimpleChannelInboundHandler<TextWebSocke
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
         // 处理连接断开逻辑
         String channelId = ctx.channel().id().asLongText();
-        log.info("WSS -> client close channel, channelId={}", channelId);
+        BeeAuthBO authBO = NtSocketContext.getAuthBO(channelId);
+        Long userId = authBO == null ? -1L : authBO.getUserId();
+        String token = authBO == null ? "" : authBO.getToken();
+        log.info("WSS -> client close channel, channelId={}, userId={}, token={}", channelId, userId, token);
         NtSocketContext.remove(channelId);
         ctx.fireChannelActive();
     }
@@ -62,6 +65,10 @@ public class NtWebSocketHandler extends SimpleChannelInboundHandler<TextWebSocke
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         String channelId = ctx.channel().id().asLongText();
+        BeeAuthBO authBO = NtSocketContext.getAuthBO(channelId);
+        Long userId = authBO == null ? -1L : authBO.getUserId();
+        String token = authBO == null ? "" : authBO.getToken();
+        log.info("WSS -> client exception caught, channelId={}, userId={}, token={}", channelId, userId, token);
         NtSocketContext.remove(channelId);
         if (cause instanceof ReadTimeoutException) {
             log.warn("WSS -> time out for 30 seconds，close socket, channelId={}", channelId);

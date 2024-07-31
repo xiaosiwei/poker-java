@@ -110,14 +110,7 @@ public class BeehiveServiceImpl implements BeehiveService {
     }
 
     private void closeChannel(Long userId) {
-        Channel channel = NtSocketContext.getChannel(userId);
-        //清理缓存
         NtSocketContext.remove(userId);
-        if (null == channel) {
-            log.warn("WS -> socket closed，user is not online, userId={}", userId);
-            return;
-        }
-        channel.close();
-        log.warn("WS ->  socket closed success, userId={}", userId);
+        log.warn("WS ->  socket closed completed, userId={}", userId);
     }
 }

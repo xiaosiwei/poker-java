@@ -1,6 +1,7 @@
 package com.nt.beehive;
 
 import com.nt.beehive.model.BeeAuthBO;
+import com.nt.common.lock.RedisLock;
 import com.nt.repository.user.domain.AppUserDO;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -20,7 +21,18 @@ public class NtSocketContext {
     private static final Map<String, BeeAuthBO> channelAuthBO = new ConcurrentHashMap<>();
     private static final Map<Long, String> userIdChannelId = new ConcurrentHashMap<>();
 
+
+
     public static void remove(String channelId) {
+        BeeAuthBO authBO = channelAuthBO.get(channelId);
+        if (null != authBO && authBO.getChannel() != null
+                && (authBO.getChannel().isActive() || authBO.getChannel().isOpen())) {
+            try {
+                authBO.getChannel().close();
+            } catch (Throwable t) {
+                log.error("close channel -> exception", t);
+            }
+        }
         channelAuthBO.remove(channelId);
     }
 
@@ -57,6 +69,9 @@ public class NtSocketContext {
     }
 
     public static void saveContext(String channelId, AppUserDO userDO, ChannelHandlerContext ctx) {
+
+
+
         channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel(), userDO.getId()));
         userIdChannelId.put(userDO.getId(), channelId);
         log.info("WSS -> save context, channelAuthDO.size={} userIdChannelId.size={}",
