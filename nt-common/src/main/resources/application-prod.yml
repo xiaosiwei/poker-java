@@ -4,24 +4,27 @@ spring:
     url: jdbc:mysql://a8b1a6f7c8b1403b91a65617a48a1778in01.internal.ap-southeast-3.mysql.rds.myhuaweicloud.com/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
     username: newtoken_sto
     password: Uif%d.n#38d8$@
-  druid:
-    test-on-borrow: false
-    test-while-idle: true
-    test-on-return: false
-    validation-query: select 1
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
   redis:
     open: true
     database: 4
     host: redis-48223285-083f-4198-9c7c-0f1991fd5387.ap-southeast-3.dcs.myhuaweicloud.com
     port: 6666
     password: JB@jfi67.
-    connect-timeout: 10000
-    timeout: 10000
+    connect-timeout: 5000
+    timeout: 5000
     jedis:
       pool:
-        max-active: 10
+        max-active: 64
         max-wait: -1
-        max-idle: 10
+        max-idle: 8
         min-idle: 2
 mybatis-plus:
   mapper-locations: classpath*:mapper/*Mapper.xml

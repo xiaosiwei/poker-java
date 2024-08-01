@@ -4,11 +4,6 @@ spring:
     url: jdbc:mysql://127.0.0.1:3306/newtoken?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
     username: root
     password: Woshini@88
-  druid:
-    test-on-borrow: false
-    test-while-idle: true
-    test-on-return: false
-    validation-query: select 1
   redis:
     open: true
     database: 4

@@ -26,7 +26,13 @@ public class RedissonConfig {
         Config config = new Config();
         //单机模式
         SingleServerConfig singleServerConfig = config.useSingleServer();
-        singleServerConfig.setAddress("redis://" + host + ":" + port);
+        singleServerConfig.setAddress("redis://" + host + ":" + port)
+                .setConnectionPoolSize(32)
+                .setSubscriptionConnectionPoolSize(20)
+                .setConnectionMinimumIdleSize(5)
+                .setConnectTimeout(5000)
+                .setIdleConnectionTimeout(5000)
+                .setTimeout(3000);
         if (StringUtils.isNotBlank(password)) {
             singleServerConfig.setPassword(password);
         }
