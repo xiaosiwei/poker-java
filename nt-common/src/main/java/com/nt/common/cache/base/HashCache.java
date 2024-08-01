@@ -27,7 +27,7 @@ public abstract class HashCache<V> extends BaseCache<V> {
         String result = hashOperations.get(prefix(), key);
         if (StringUtils.isNotBlank(result)) {
             BaseHashCacheDTO cacheDTO = JSON.parseObject(result, BaseHashCacheDTO.class);
-            log.info("get auth info -> key = {}, data={}, cacheDTO={}", key, result, JSON.toJSONString(cacheDTO));
+//            log.info("get auth info -> key = {}, data={}, cacheDTO={}", key, result, JSON.toJSONString(cacheDTO));
             if (cacheDTO.hasExpired() || StringUtils.isBlank(cacheDTO.getData())) {
                 this.remove(key);
                 return null;
