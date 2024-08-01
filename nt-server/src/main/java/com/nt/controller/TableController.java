@@ -22,7 +22,7 @@ public class TableController {
 
     @PostMapping("/serialNo")
     @ApiOperation(value = "获取桌子消息ID")
-    public RespModel tableSerialNo(@RequestBody TableSerialNoReqVO reqVO) {
-        BeehiveUtils.getTableSerialNo(host, reqVO);
+    public Long tableSerialNo(@RequestBody TableSerialNoReqVO reqVO) {
+        return BeehiveUtils.getTableSerialNo(host, reqVO);
     }
 }
