@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN" packages="pl.tkowalcz.tjahzi.log4j2">
+<Configuration status="WARN">
     <Appenders>
-        <Loki name="loki">
-            <host>192.168.0.240</host>
-            <port>3100</port>
-            <ThresholdFilter level="INFO"/>
-            <PatternLayout>
-                <Pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [ID:%X{logId}] %t [%p] %c{1} (%F:%L) %msg%n</Pattern>
-            </PatternLayout>
-            <Label name="server" value="${sys:loki.app.name}"/>
-            <Label name="logId" pattern="%X{logId}"/>
-            <Label name="timestamp" pattern="%d{yyyy-MM-dd HH:mm:ss.SSS}"/>
-        </Loki>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+        </Console>
         <RollingFile name="RF_INFO" fileName="logs/info.log"
                      filePattern="logs/his/info-%d{yyyy-MM-dd}-%i.log.gz">
             <Filters>
@@ -39,11 +31,11 @@
             </Policies>
             <DefaultRolloverStrategy max="30"/>
         </RollingFile>
-    </Appenders>
 
+    </Appenders>
     <Loggers>
-        <Root level="INFO">
-            <AppenderRef ref="loki"/>
+        <Root level="info">
+            <AppenderRef ref="Console"/>
             <AppenderRef ref="RF_INFO"/>
             <AppenderRef ref="RF_ERROR"/>
         </Root>

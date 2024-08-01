@@ -183,11 +183,11 @@
             <version>3.23.9</version>
         </dependency>
 
-        <dependency>
-            <groupId>pl.tkowalcz.tjahzi</groupId>
-            <artifactId>log4j2-appender-nodep</artifactId>
-            <version>0.9.17</version>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>pl.tkowalcz.tjahzi</groupId>-->
+<!--            <artifactId>log4j2-appender-nodep</artifactId>-->
+<!--            <version>0.9.17</version>-->
+<!--        </dependency>-->
 
     </dependencies>
 
