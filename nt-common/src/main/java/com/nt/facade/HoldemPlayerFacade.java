@@ -1,7 +1,6 @@
 package com.nt.facade;
 
 import com.nt.common.cache.GameActionExpireCache;
-import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
@@ -379,9 +378,6 @@ public class HoldemPlayerFacade {
         }
     }
 
-    @Resource
-    private PlayerStandUpExpireCache playerStandUpExpireCache;
-
     public JoinResVO buyIn(AppUserDO userDO, BuyInReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId(), 2, 5)) {
             if (!lock.getSuccess()) {
@@ -638,7 +634,7 @@ public class HoldemPlayerFacade {
         if (oldTableId.compareTo(newTableId) > 0) {
             tableRepository.subCurrentPlayerNum(oldTableId, 1);
             tableRepository.addCurrentPlayerNum(newTableId, 1);
-        } else if (oldTableId.compareTo(newTableId) < 0){
+        } else if (oldTableId.compareTo(newTableId) < 0) {
             tableRepository.addCurrentPlayerNum(newTableId, 1);
             if (oldTableId > 0) {
                 tableRepository.subCurrentPlayerNum(oldTableId, 1);
@@ -649,7 +645,7 @@ public class HoldemPlayerFacade {
 
     private void checkPreTable(PlayerDO playerDO, Long newTableId) {
         Long oldTableId = playerDO.getTableId() == null ? -1L : playerDO.getTableId();
-        if (oldTableId< 0) {
+        if (oldTableId < 0) {
             return;
         }
         if (PlayerStatus.LEAVE.equalByCode(playerDO.getStatus()) || PlayerStatus.VIEW.equalByCode(playerDO.getStatus())) {
