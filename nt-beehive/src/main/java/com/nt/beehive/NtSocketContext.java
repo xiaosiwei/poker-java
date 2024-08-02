@@ -60,13 +60,16 @@ public class NtSocketContext {
     }
 
     public static void saveContext(String channelId, AppUserDO userDO, ChannelHandlerContext ctx) {
-        Channel channel = getChannel(userDO.getId());
-        if (null != channel && (channel.isOpen() || channel.isActive())) {
-            try {
-                channel.closeFuture().sync();
-            } catch (Throwable t) {
-                log.error("save context ->  try close old channel ", t);
-            }
+        Channel oldChannel = getChannel(userDO.getId());
+        if (null != oldChannel && (oldChannel.isOpen() || oldChannel.isActive())) {
+            // 获取 EventLoopGroup 的一个 Executor
+            ctx.executor().submit(() -> {
+                try {
+                    oldChannel.close().sync();
+                } catch (Throwable t) {
+                    log.error("save context ->  try close old channel ", t);
+                }
+            });
         }
         remove(userDO.getId());
         channelAuthBO.put(channelId, new BeeAuthBO(userDO.getToken(), ctx.channel(), userDO.getId()));
