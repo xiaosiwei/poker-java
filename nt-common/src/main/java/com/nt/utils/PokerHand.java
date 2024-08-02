@@ -1,6 +1,9 @@
 package com.nt.utils;
 
+import com.google.common.collect.Lists;
 import com.nt.model.bo.game.Card;
+import io.lettuce.core.ScriptOutputType;
+import jodd.util.MathUtil;
 import lombok.Data;
 
 import java.util.*;
@@ -102,18 +105,23 @@ public class PokerHand implements Comparable<PokerHand> {
         List<Card.Rank> thisRanks = getSortedRanks(thisCards);
         List<Card.Rank> otherRanks = getSortedRanks(otherCards);
 
+        // 先暂时这样写，有点low
+        Integer tmpRank;
         int thisHigherPairRank = findNOfAKindRank(thisCards, 2);
-        int otherHigherPairRank = findNOfAKindRank(otherCards, 2);
-
-        List<Card.Rank> remainingThisRanks = thisRanks.stream()
-                .filter(rank -> rank.ordinal() != thisHigherPairRank)
-                .collect(Collectors.toList());
-        List<Card.Rank> remainingOtherRanks = otherRanks.stream()
-                .filter(rank -> rank.ordinal() != otherHigherPairRank)
-                .collect(Collectors.toList());
-
         int thisLowerPairRank = findNOfAKindRank(thisCards, 2, thisHigherPairRank);
+        if (thisHigherPairRank < thisLowerPairRank) {
+            tmpRank = thisHigherPairRank;
+            thisHigherPairRank = thisLowerPairRank;
+            thisLowerPairRank = tmpRank;
+        }
+
+        int otherHigherPairRank = findNOfAKindRank(otherCards, 2);
         int otherLowerPairRank = findNOfAKindRank(otherCards, 2, otherHigherPairRank);
+        if (otherHigherPairRank < otherLowerPairRank) {
+            tmpRank = otherHigherPairRank;
+            otherHigherPairRank = otherLowerPairRank;
+            otherLowerPairRank = tmpRank;
+        }
 
         // Compare higher pairs first
         int higherPairComparison = Integer.compare(thisHigherPairRank, otherHigherPairRank);
@@ -141,6 +149,29 @@ public class PokerHand implements Comparable<PokerHand> {
         // If all ranks are equal, it's a tie
         return 0;
     }
+
+//    public static void main(String[] args) {
+//        List<Card> comCards = Lists.newArrayList();
+//        comCards.add(new Card(Card.Rank.FIVE, Card.Suit.HEARTS));
+//        comCards.add(new Card(Card.Rank.FIVE, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.KING, Card.Suit.SPADES));
+//        comCards.add(new Card(Card.Rank.KING, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.QUEEN, Card.Suit.CLUBS));
+//
+//        List<Card> thisCards = Lists.newArrayList();
+//        thisCards.add(new Card(Card.Rank.TWO, Card.Suit.HEARTS));
+//        thisCards.add(new Card(Card.Rank.TEN, Card.Suit.HEARTS));
+//        thisCards.addAll(comCards);
+//
+//        List<Card> otherCards = Lists.newArrayList();
+//        otherCards.add(new Card(Card.Rank.ACE, Card.Suit.SPADES));
+//        otherCards.add(new Card(Card.Rank.FOUR, Card.Suit.DIAMONDS));
+//        otherCards.addAll(comCards);
+//
+//        PokerHand thisHand = new PokerHand(thisCards, HandRank.TWO_PAIR);
+//        PokerHand otherHand = new PokerHand(otherCards, HandRank.TWO_PAIR);
+//        System.out.println(thisHand.compareTo(otherHand));
+//    }
 
 
     private int compareOnePair(List<Card> thisCards, List<Card> otherCards) {
