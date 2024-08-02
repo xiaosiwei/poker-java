@@ -86,25 +86,54 @@ public class PokerHand implements Comparable<PokerHand> {
     private int compareFourOfAKind(List<Card> thisCards, List<Card> otherCards) {
         int thisFourRank = findNOfAKindRank(thisCards, 4);
         int otherFourRank = findNOfAKindRank(otherCards, 4);
-        return Integer.compare(thisFourRank, otherFourRank);
+        if (thisFourRank != otherFourRank) {
+            return Integer.compare(thisFourRank, otherFourRank);
+        }
+        return compareHighKicker(thisCards, otherCards, Arrays.asList(thisFourRank), Arrays.asList(otherFourRank));
     }
 
     private int compareFullHouse(List<Card> thisCards, List<Card> otherCards) {
         int thisThreeRank = findNOfAKindRank(thisCards, 3);
         int otherThreeRank = findNOfAKindRank(otherCards, 3);
-        return Integer.compare(thisThreeRank, otherThreeRank);
+
+        // 三条不相等
+        if (thisThreeRank != otherThreeRank) {
+            return Integer.compare(thisThreeRank, otherThreeRank);
+        }
+
+        // 判断两条
+        int thisTwoRank = findNOfAKindRank(thisCards, 2, thisThreeRank);
+        int otherTwoRank = findNOfAKindRank(otherCards, 2, otherThreeRank);
+        return Integer.compare(thisTwoRank, otherTwoRank);
     }
 
     private int compareThreeOfAKind(List<Card> thisCards, List<Card> otherCards) {
         int thisThreeRank = findNOfAKindRank(thisCards, 3);
         int otherThreeRank = findNOfAKindRank(otherCards, 3);
-        return Integer.compare(thisThreeRank, otherThreeRank);
+        if (thisThreeRank != otherThreeRank) {
+            return Integer.compare(thisThreeRank, otherThreeRank);
+        }
+
+        return compareHighKicker(thisCards, otherCards, Arrays.asList(thisThreeRank), Arrays.asList(otherThreeRank));
+    }
+
+    private int compareHighKicker(List<Card> thisCards, List<Card> otherCards,
+                                  List<Integer> thisRanks, List<Integer> otherRanks) {
+        // If both Two Pairs have the same ranks for both pairs, compare the kickers
+        List<Card.Rank> thisKickers = getKickers(getSortedRanks(thisCards), thisRanks);
+        List<Card.Rank> otherKickers = getKickers(getSortedRanks(otherCards), otherRanks);
+
+        for (int i = 0; i < thisKickers.size(); i++) {
+            int kickerComparison = thisKickers.get(i).compareTo(otherKickers.get(i));
+            if (kickerComparison != 0) {
+                return kickerComparison;
+            }
+        }
+
+        return 0;
     }
 
     private int compareTwoPair(List<Card> thisCards, List<Card> otherCards) {
-        List<Card.Rank> thisRanks = getSortedRanks(thisCards);
-        List<Card.Rank> otherRanks = getSortedRanks(otherCards);
-
         // 先暂时这样写，有点low
         Integer tmpRank;
         int thisHigherPairRank = findNOfAKindRank(thisCards, 2);
@@ -136,40 +165,30 @@ public class PokerHand implements Comparable<PokerHand> {
         }
 
         // If both Two Pairs have the same ranks for both pairs, compare the kickers
-        List<Card.Rank> thisKickers = getKickers(thisRanks, thisHigherPairRank, thisLowerPairRank);
-        List<Card.Rank> otherKickers = getKickers(otherRanks, otherHigherPairRank, otherLowerPairRank);
-
-        for (int i = 0; i < thisKickers.size(); i++) {
-            int kickerComparison = thisKickers.get(i).compareTo(otherKickers.get(i));
-            if (kickerComparison != 0) {
-                return kickerComparison;
-            }
-        }
-
-        // If all ranks are equal, it's a tie
-        return 0;
+        return compareHighKicker(thisCards, otherCards,
+                Arrays.asList(thisHigherPairRank, thisLowerPairRank), Arrays.asList(otherHigherPairRank, otherLowerPairRank));
     }
 
 //    public static void main(String[] args) {
 //        List<Card> comCards = Lists.newArrayList();
-//        comCards.add(new Card(Card.Rank.FIVE, Card.Suit.HEARTS));
-//        comCards.add(new Card(Card.Rank.FIVE, Card.Suit.CLUBS));
-//        comCards.add(new Card(Card.Rank.KING, Card.Suit.SPADES));
-//        comCards.add(new Card(Card.Rank.KING, Card.Suit.CLUBS));
-//        comCards.add(new Card(Card.Rank.QUEEN, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.JACK, Card.Suit.HEARTS));
+//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.SPADES));
+//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
 //
 //        List<Card> thisCards = Lists.newArrayList();
-//        thisCards.add(new Card(Card.Rank.TWO, Card.Suit.HEARTS));
-//        thisCards.add(new Card(Card.Rank.TEN, Card.Suit.HEARTS));
+//        thisCards.add(new Card(Card.Rank.KING, Card.Suit.HEARTS));
+//        thisCards.add(new Card(Card.Rank.SIX, Card.Suit.HEARTS));
 //        thisCards.addAll(comCards);
 //
 //        List<Card> otherCards = Lists.newArrayList();
 //        otherCards.add(new Card(Card.Rank.ACE, Card.Suit.SPADES));
-//        otherCards.add(new Card(Card.Rank.FOUR, Card.Suit.DIAMONDS));
+//        otherCards.add(new Card(Card.Rank.QUEEN, Card.Suit.DIAMONDS));
 //        otherCards.addAll(comCards);
 //
-//        PokerHand thisHand = new PokerHand(thisCards, HandRank.TWO_PAIR);
-//        PokerHand otherHand = new PokerHand(otherCards, HandRank.TWO_PAIR);
+//        PokerHand thisHand = new PokerHand(thisCards, HandRank.FOUR_OF_A_KIND);
+//        PokerHand otherHand = new PokerHand(otherCards, HandRank.FOUR_OF_A_KIND);
 //        System.out.println(thisHand.compareTo(otherHand));
 //    }
 
@@ -181,19 +200,7 @@ public class PokerHand implements Comparable<PokerHand> {
             return Integer.compare(thisPairRank, otherPairRank);
         }
 
-        // If pairs are equal, compare kickers
-        List<Card.Rank> thisKickers = getKickers(getSortedRanks(thisCards), thisPairRank);
-        List<Card.Rank> otherKickers = getKickers(getSortedRanks(otherCards), otherPairRank);
-
-        for (int i = 0; i < thisKickers.size(); i++) {
-            int kickerComparison = thisKickers.get(i).compareTo(otherKickers.get(i));
-            if (kickerComparison != 0) {
-                return kickerComparison;
-            }
-        }
-
-        // If all kickers are equal, it's a tie
-        return 0;
+        return compareHighKicker(thisCards, otherCards, Arrays.asList(thisPairRank), Arrays.asList(otherPairRank));
     }
 
 
@@ -221,8 +228,8 @@ public class PokerHand implements Comparable<PokerHand> {
         return -1; // No set of n found
     }
 
-    private List<Card.Rank> getKickers(List<Card.Rank> ranks, int... excludedRanks) {
-        Set<Integer> excludedSet = Arrays.stream(excludedRanks).boxed().collect(Collectors.toSet());
+    private List<Card.Rank> getKickers(List<Card.Rank> ranks, List<Integer> excludedRanks) {
+        Set<Integer> excludedSet = excludedRanks.stream().collect(Collectors.toSet());
         return ranks.stream()
                 .filter(rank -> !excludedSet.contains(rank.ordinal()))
                 .limit(3) // Limit to 3 kickers
