@@ -3,12 +3,14 @@ package com.nt.redis.listener;
 import com.nt.common.cache.GameActionExpireCache;
 import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.game.GameStatus;
+import com.nt.common.enums.game.PlayerStatus;
 import com.nt.common.enums.game.holdem.HoldemPlayerAction;
 import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.facade.HoldemPlayerFacade;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.req.game.PlayerActionReqVO;
 import com.nt.model.req.game.holdem.BuyIncrReqVO;
+import com.nt.repository.game.PlayerRepository;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.service.GamingDataService;
@@ -40,6 +42,9 @@ public class RedisKeyExpirationListener implements MessageListener {
     @Resource
     private GamingDataService gamingDataService;
 
+    @Resource
+    private PlayerRepository playerRepository;
+
     @Override
     public void onMessage(Message message, byte[] pattern) {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
@@ -61,6 +66,11 @@ public class RedisKeyExpirationListener implements MessageListener {
         Long userId = StringUtils.isNumeric(userIdStr) ? Long.parseLong(userIdStr) : null;
         log.info("redis expire key -> stand up expire key, userId={}", userId);
         if (null == userId) {
+            return;
+        }
+        PlayerDO playerDO = playerRepository.getByUserId(userId);
+        if (!PlayerStatus.STAND_UP.equalByCode(playerDO.getStatus())) {
+            log.info("redis expire key -> stand up expire key, user already sit down, ignore this message, userId={}", userId);
             return;
         }
         holdemPlayerFacade.leaveTable(userId, null);

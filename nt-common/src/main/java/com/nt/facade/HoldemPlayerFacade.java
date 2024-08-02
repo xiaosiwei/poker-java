@@ -1,6 +1,7 @@
 package com.nt.facade;
 
 import com.nt.common.cache.GameActionExpireCache;
+import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.WalletBizTypeEnum;
 import com.nt.common.enums.WalletTypeEnum;
@@ -377,6 +378,9 @@ public class HoldemPlayerFacade {
             throw new APIRuntimeException(IResponseStatusMsg.APIEnum.SERVER_ERROR);
         }
     }
+
+    @Resource
+    private PlayerStandUpExpireCache playerStandUpExpireCache;
 
     public JoinResVO buyIn(AppUserDO userDO, BuyInReqVO request) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId(), 2, 5)) {
