@@ -24,6 +24,7 @@ public class MainInterceptor implements HandlerInterceptor {
         //写入日志ID
         ThreadContext.put("logId", requestId);
         RequestContext.set(ServletUtils.getClientIp(request), System.currentTimeMillis(), requestId);
+        log.info("[http request] request begin,  method:{}, uri:{}", request.getMethod(), request.getRequestURI());
         return true;
     }
 
@@ -31,7 +32,7 @@ public class MainInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
-        log.info("[api time stat] method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
+        log.info("[http request] request completed, method:{}, uri:{}, resp:{}, cost:{}ms", request.getMethod(), request.getRequestURI(), response.getStatus(),
                 System.currentTimeMillis() - RequestContext.getReqTime());
         RequestContext.remove();
         ThreadContext.remove("logId");
