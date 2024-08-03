@@ -380,7 +380,7 @@ public class HoldemPlayerFacade {
     }
 
     public JoinResVO buyIn(AppUserDO userDO, BuyInReqVO request) {
-        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId(), 2, 5)) {
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userDO.getId())) {
             if (!lock.getSuccess()) {
                 log.warn("buy in，lock fail, userId={}", userDO.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
@@ -448,7 +448,7 @@ public class HoldemPlayerFacade {
     }
 
     public JoinResVO view(AppUserDO userLogin, TableInfoReqVO request) {
-        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId(), 2, 5)) {
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId())) {
             if (!lock.getSuccess()) {
                 log.warn("view，lock fail, userId={}", userLogin.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
@@ -661,7 +661,7 @@ public class HoldemPlayerFacade {
     }
 
     public void changeSeat(AppUserDO userLogin, ChangeSeatReqVO reqVO) {
-        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId(), 2, 5)) {
+        try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.USER_ID, userLogin.getId())) {
             if (!lock.getSuccess()) {
                 log.warn("change seat，lock fail, userId={}", userLogin.getId());
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);

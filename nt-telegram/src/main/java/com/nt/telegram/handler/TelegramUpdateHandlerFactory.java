@@ -49,8 +49,7 @@ public class TelegramUpdateHandlerFactory implements InitializingBean {
         ExecutorService executorService = getExecutor(telegramBotDO);
         executorService.execute(() -> {
             String chatId = TelegramUtil.getChatId(update);
-            try(AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.TELEGRAM_CHAT_ID, chatId,
-                    5, 10)) {
+            try(AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.TELEGRAM_CHAT_ID, chatId)) {
                 if (!lock.getSuccess()) {
                     return;
                 }
