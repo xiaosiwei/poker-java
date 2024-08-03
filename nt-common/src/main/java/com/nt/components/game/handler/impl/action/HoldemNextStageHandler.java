@@ -99,9 +99,10 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
                 break;
             }
             if (i == 8) {
-                i = 1;
+                i = 0;
             }
         }
         return isPassing;
     }
+
 }
