@@ -16,6 +16,7 @@ import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
 import com.nt.repository.game.*;
 import com.nt.repository.game.domain.*;
 import com.nt.service.GamingDataService;
+import com.nt.utils.AsyncUtils;
 import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -192,6 +193,8 @@ public class GamingDataServiceImpl implements GamingDataService {
                         handlerBO = this.getFromDB(gameId);
                         if (null != handlerBO) {
                             gamingDataCache.put(gameId.toString(), handlerBO);
+                            //每次获取新的数据都尝试异步清理多余的数据
+                            AsyncUtils.execute(() -> gamingDataCache.clearExpireKey());
                         }
                     }
                 }
