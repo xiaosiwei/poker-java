@@ -36,7 +36,7 @@ public abstract class ActionHandler<T extends ActionHandlerBO> {
     public void doHandler(T handlerBO){
         long start = System.currentTimeMillis();
         boolean ht = this.preHandler(handlerBO);
-        log.info("Responsibility chain -> {}, method:{}, cost:{}", this.getClass().getSimpleName(), "preHandler", System.currentTimeMillis() - start);
+        log.info("Responsibility chain -> {}, method:{}, ht={}, cost:{}", this.getClass().getSimpleName(), "preHandler", ht, System.currentTimeMillis() - start);
 
         if (ht) {
             long begin = System.currentTimeMillis();

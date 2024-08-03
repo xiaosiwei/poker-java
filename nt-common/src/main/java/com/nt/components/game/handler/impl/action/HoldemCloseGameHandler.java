@@ -21,6 +21,7 @@ public class HoldemCloseGameHandler extends ActionHandler<HoldemActionHandlerBO>
 
     @Override
     public boolean preHandler(HoldemActionHandlerBO handlerBO) {
+        log.info("game close pre handler，gameId={}", handlerBO.getGameDO().getId());
         return needCloseGame(handlerBO);
     }
 

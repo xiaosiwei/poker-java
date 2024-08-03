@@ -138,6 +138,7 @@ public class HoldemPlayerFacade {
             }
         } catch (Throwable t) {
             if (t instanceof APIRuntimeException) {
+                log.error("api runtime exception", t);
                 throw (APIRuntimeException) t;
             }
             log.error("unknow exception", t);
