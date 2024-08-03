@@ -24,13 +24,13 @@ public class GameActionExpireCache extends ObjectCache<Long> {
 
     @Override
     protected Long timeout() {
-        return 10L; //10秒有效期
+        return 15L; //10秒有效期
     }
 
     public void set(String key, Long value, Long timeout) {
         valueOperations.set(getKey(key), super.toJSON(value));
         if (null != timeout) {
-            redisTemplate.expire(getKey(key), timeout + EXT_SECONDS, TimeUnit.SECONDS);
+            redisTemplate.expire(getKey(key), timeout, TimeUnit.SECONDS);
         }
     }
 

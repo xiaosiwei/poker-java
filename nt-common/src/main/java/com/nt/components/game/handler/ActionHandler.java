@@ -13,7 +13,7 @@ import java.util.List;
 @Slf4j
 public abstract class ActionHandler<T extends ActionHandlerBO> {
 
-    public static final Long ACTION_EXPIRE_SECONDS = 10L;
+    public static final Long ACTION_EXPIRE_SECONDS = 15L;
 
     public static final Long INCR_EXPIRE_SECONDS = 30L;
 
