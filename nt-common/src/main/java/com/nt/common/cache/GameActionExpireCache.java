@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
  **/
 @Component
 @Slf4j
-public class GameActionExpireCache extends ObjectCache<Integer> {
+public class GameActionExpireCache extends ObjectCache<Long> {
 
     private static final Long EXT_SECONDS = 3L; //比前端超时延长3秒
 
@@ -27,7 +27,7 @@ public class GameActionExpireCache extends ObjectCache<Integer> {
         return 10L; //10秒有效期
     }
 
-    public void set(String key, Integer value, Long timeout) {
+    public void set(String key, Long value, Long timeout) {
         valueOperations.set(getKey(key), super.toJSON(value));
         if (null != timeout) {
             redisTemplate.expire(getKey(key), timeout + EXT_SECONDS, TimeUnit.SECONDS);
@@ -36,14 +36,14 @@ public class GameActionExpireCache extends ObjectCache<Integer> {
 
 
     @Override
-    public Integer get(String key) {
+    public Long get(String key) {
         String value = valueOperations.get(getKey(key));
         return !StringUtils.isNumeric(value) ? null : fromJSON(value, supportClazz);
     }
 
     @Override
-    protected Integer fromJSON(String json, Class<Integer> clazz) {
-        return Integer.parseInt(json);
+    protected Long fromJSON(String json, Class<Long> clazz) {
+        return Long.parseLong(json);
     }
 
     public String getPrefixKey() {

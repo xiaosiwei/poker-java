@@ -2,6 +2,7 @@ package com.nt.helper.processor;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Lists;
+import com.nt.common.cache.GameActionExpireCache;
 import com.nt.common.cache.PlayerStandUpExpireCache;
 import com.nt.common.enums.RedisLockTypeEnum;
 import com.nt.common.enums.game.GameStatus;
@@ -69,6 +70,9 @@ public class HoldemTableProcessor implements ITableProcessor {
     @Resource
     private PlayerStandUpExpireCache playerStandUpExpireCache;
 
+    @Resource
+    private GameActionExpireCache gameActionExpireCache;
+
     @Override
     public void startGame(TableDO tableDO) {
         // 判断桌上有两人以上处理准备状态
@@ -132,6 +136,8 @@ public class HoldemTableProcessor implements ITableProcessor {
             } else {
                 if (gameBO.getCurSeatNo() != -1 && CollectionUtils.isNotEmpty(gameBO.getCurActs())) {
                     HoldemNextActionVO nextActionVO = HoldemActionHandler.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());
+                    Long expireMills = gameActionExpireCache.get(gameDO.getId().toString());
+                    nextActionVO.setExpireMills(expireMills == null ? System.currentTimeMillis() : expireMills);
                     result.setCurAction(nextActionVO);
                 }
             }
