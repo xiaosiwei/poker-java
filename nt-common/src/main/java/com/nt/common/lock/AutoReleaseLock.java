@@ -39,6 +39,8 @@ public class AutoReleaseLock implements AutoCloseable {
                 if (lock.isHeldByCurrentThread()) {
                     lock.unlock();
                     log.info("release lock, key={}, cost:{}", lock.getName(), System.currentTimeMillis() - this.beginMills);
+                } else {
+                    log.info("release lock, lock long time, key={}, cost:{}", lock.getName(), System.currentTimeMillis() - this.beginMills);
                 }
             }
         } catch (Throwable t) {
