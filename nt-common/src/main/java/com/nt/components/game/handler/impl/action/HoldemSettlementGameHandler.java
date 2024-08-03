@@ -168,6 +168,9 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     private List<HoldemGameRewardPoolBO> calculateRewardPool(HoldemActionHandlerBO handlerBO) {
         //玩家本局对局结算情况
         List<HoldemGamePlayerResBO> playerResList = calculate(handlerBO.getRelationList());
+        //过滤掉0注
+        playerResList = playerResList.stream().filter(res -> res.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                .collect(Collectors.toList());
 
         List<HoldemGameRewardPoolBO> resList = new ArrayList<>();
         int poolNo = 1;
