@@ -430,7 +430,7 @@ public class HoldemPlayerFacade {
                 HoldemTableActionMsgVO tableAct = new HoldemTableActionMsgVO();
                 tableAct.setAct(TableAction.BUY_IN.getCode());
                 tableAct.setAmt(request.getBuyInAmount());
-                tableAct.setAfterAmt(request.getBuyInAmount());
+                tableAct.setAfterAmt(playerDO.getChipAmount());
                 tableAct.setPlayerId(playerDO.getId());
                 tableAct.setSeatNo(playerDO.getSeatNo());
                 msgVO.getTableActList().add(tableAct);
