@@ -16,16 +16,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.methods.menubutton.GetChatMenuButton;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.menubutton.MenuButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
-import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
@@ -82,6 +83,7 @@ public class StartCommandHandler extends ITelegramHandler {
         // 只有是 /start开头，才发送底部菜单
         if (getMessageText(update).startsWith(TelegramConst.COMMAND_START)) {
             sendBottomKeyboard(telegramBotDO, update);
+            sendMenuButton(telegramBotDO, update);
         }
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
@@ -99,6 +101,16 @@ public class StartCommandHandler extends ITelegramHandler {
 
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
+    }
+
+    private void sendMenuButton(AppTelegramBotDO telegramBotDO, Update update) {
+        GetChatMenuButton getChatMenuButton = GetChatMenuButton.builder().chatId(getChatId(update)).build();
+        try {
+            MenuButton menuButton = telegramBotSender.execute(getChatMenuButton);
+            log.info("Menu button: {}", menuButton);
+        } catch (TelegramApiException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
