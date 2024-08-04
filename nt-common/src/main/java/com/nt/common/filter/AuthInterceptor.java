@@ -92,7 +92,7 @@ public class AuthInterceptor implements Ordered {
         }
         if (StringUtils.isEmpty(token)) {
             if (authRequired.required()) {
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOGIN_REQUIRED);
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.USER_EXPIRE);
             }
             log.error("ntoken is empty ");
             return;

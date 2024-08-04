@@ -91,7 +91,7 @@ public class AdminAuthInterceptor implements Ordered {
         }
         if (StringUtils.isEmpty(token)) {
             if (authRequired.required()) {
-                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOGIN_REQUIRED);
+                throw new APIRuntimeException(IResponseStatusMsg.APIEnum.USER_EXPIRE);
             }
             log.error("admin_token is empty");
             return;
