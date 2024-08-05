@@ -1,9 +1,11 @@
 package com.nt.service.impl;
 
 import com.nt.common.enums.telegram.TelegramBotStatusEnum;
+import com.nt.common.enums.telegram.TelegramTextEnum;
 import com.nt.common.exception.APIRuntimeException;
 import com.nt.common.exception.IResponseStatusMsg;
 import com.nt.components.TelegramRequest;
+import com.nt.components.TelegramSenderCommon;
 import com.nt.repository.telegram.AppTelegramBotRepository;
 import com.nt.repository.telegram.domain.AppTelegramBotDO;
 import com.nt.service.AppTelegramBotService;
@@ -11,6 +13,11 @@ import com.nt.utils.SimpleSnowflake;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.telegram.telegrambots.meta.api.methods.menubutton.SetChatMenuButton;
+import org.telegram.telegrambots.meta.api.objects.menubutton.MenuButton;
+import org.telegram.telegrambots.meta.api.objects.menubutton.MenuButtonWebApp;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -21,6 +28,8 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
 
     @Value("${newtoken.app.apiDomain:https://www.swordsartist001.digital}")
     private String domain;
+    @Value("${newtoken.app.url}")
+    private String APP_URL;
 
     @Resource
     private AppTelegramBotRepository appTelegramBotRepository;
@@ -53,6 +62,19 @@ public class AppTelegramBotServiceImpl implements AppTelegramBotService {
         telegramRequest.removeCallback(telegramBotDO.getToken());
         //调用telegram接口进行绑定
         telegramRequest.bindCallback(telegramBotDO.getToken(), domain, telegramBotDO.getUsername(), telegramBotDO.getCallbackKey());
+
+        // 创建按钮
+        TelegramSenderCommon telegramSenderCommon = new TelegramSenderCommon(telegramBotDO.getToken(), telegramBotDO.getUsername());
+        WebAppInfo webAppInfo = WebAppInfo.builder()
+                .url(String.format(APP_URL, telegramBotDO.getUsername()))
+                .build();
+        MenuButtonWebApp menuButtonWebApp = MenuButtonWebApp.builder().text("新币德州").webAppInfo(webAppInfo).build();
+        SetChatMenuButton setChatMenuButton = SetChatMenuButton.builder().menuButton(menuButtonWebApp).build();
+        try {
+            telegramSenderCommon.execute(setChatMenuButton);
+        } catch (TelegramApiException e) {
+            log.error("【Agent初始化异常】创建MenuButton失败!", e);
+        }
         return telegramBotDO;
     }
 

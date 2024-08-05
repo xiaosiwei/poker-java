@@ -83,7 +83,6 @@ public class StartCommandHandler extends ITelegramHandler {
         // 只有是 /start开头，才发送底部菜单
         if (getMessageText(update).startsWith(TelegramConst.COMMAND_START)) {
             sendBottomKeyboard(telegramBotDO, update);
-            sendMenuButton(telegramBotDO, update);
         }
 
         AppTelegramConfigDO telegramConfigDO = telegramService.initAndReturn(telegramBotDO, telegramUserId, getChatId(update), nick, invitedCode);
@@ -101,16 +100,6 @@ public class StartCommandHandler extends ITelegramHandler {
 
         //保存新的消息
         this.saveHomeMsg(getChatId(update), message);
-    }
-
-    private void sendMenuButton(AppTelegramBotDO telegramBotDO, Update update) {
-        GetChatMenuButton getChatMenuButton = GetChatMenuButton.builder().chatId(getChatId(update)).build();
-        try {
-            MenuButton menuButton = telegramBotSender.execute(getChatMenuButton);
-            log.info("Menu button: {}", menuButton);
-        } catch (TelegramApiException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     // /start 只有首页会出现底部菜单，所以不做工具类了，先直接写在这儿
