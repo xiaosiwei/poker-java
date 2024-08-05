@@ -1,5 +1,6 @@
 package com.nt.model.bo.game.holdem;
 
+import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.model.bo.game.AbstractPlayerBO;
 import com.nt.model.bo.game.Card;
 import io.swagger.annotations.ApiModelProperty;
@@ -23,4 +24,7 @@ public class HoldemGamePlayerBO extends AbstractPlayerBO {
 
     @ApiModelProperty("保险赔付金额")
     private BigDecimal IncrOddsAmount = BigDecimal.ZERO;
+
+    @ApiModelProperty("保险状态")
+    private Integer incrStatus;
 }

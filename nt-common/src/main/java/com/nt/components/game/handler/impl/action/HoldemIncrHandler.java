@@ -7,6 +7,7 @@ import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.Card;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
+import com.nt.model.bo.game.holdem.HoldemRewardPoolBO;
 import com.nt.model.res.Holdem.HoldemIncrActionVO;
 import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
@@ -14,6 +15,7 @@ import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,36 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
+        //计算是否需要保险之前先刷新奖池
+        handlerBO.calculateRewardPool();
+        handlerBO.getGameBO().getRewardPoolList()
+                .sort(Comparator.comparing(HoldemRewardPoolBO::getAmount).reversed());
+        HoldemRewardPoolBO poolBO = handlerBO.getGameBO().getRewardPoolList().get(0);
+        //只允许存在比牌玩家
+        boolean p1 = poolBO.getPlayerIds().size() == 2;
+        //至少存在一个ALL IN
+        List<GamePlayerRelationDO> poolPlayers = handlerBO.getRelationList().stream()
+                .filter(playerRes -> poolBO.getPlayerIds().contains(playerRes.getPlayerId()))
+                .collect(Collectors.toList());
+
+        boolean p2 = false;
+        for (GamePlayerRelationDO poolPlayer : poolPlayers) {
+            if (BizPlayerStatus.ALL_IN.equalByCode(poolPlayer.getBizPlayerStatus())) {
+                p2 = true;
+                break;
+            }
+        }
+
+        if (!p1 || !p2) {
+            handlerBO.getGameBO().setIncrStatus(IncrStatus.NON.getCode());
+            return;
+        }
+
+
+
+
+
+
         //未进行FOLD
         List<GamePlayerRelationDO> unFoldPlayers = handlerBO.getRelationList().stream()
                 .filter(playerRes -> !BizPlayerStatus.FOLD.equalByCode(playerRes.getBizPlayerStatus()))
