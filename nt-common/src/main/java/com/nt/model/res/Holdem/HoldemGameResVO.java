@@ -1,6 +1,7 @@
 package com.nt.model.res.Holdem;
 
 import com.nt.model.bo.game.Card;
+import com.nt.model.bo.game.holdem.HoldemRewardPoolBO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -36,4 +37,7 @@ public class HoldemGameResVO {
     private BigDecimal currentBetAmount = BigDecimal.ZERO;
     @ApiModelProperty("当前加注金额")
     private BigDecimal currentRaise = BigDecimal.ZERO;
+
+    @ApiModelProperty("当前奖池列表")
+    private List<HoldemRewardPoolBO> pools;
 }

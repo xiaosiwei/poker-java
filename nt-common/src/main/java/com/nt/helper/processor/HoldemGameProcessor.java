@@ -70,6 +70,16 @@ public class HoldemGameProcessor implements IGameProcessor {
         return result;
     }
 
+    public HoldemGameResVO buildGameRes(HoldemActionHandlerBO handlerBO) {
+        HoldemGameResVO result = new HoldemGameResVO();
+        HoldemGameBO gameBO = handlerBO.getGameBO();
+        BeanUtils.copyProperties(gameBO, result);
+        result.setId(handlerBO.getGameDO().getId());
+        result.setStatus(handlerBO.getGameDO().getStatus());
+        result.setPools(gameBO.getRewardPoolList());
+        return result;
+    }
+
     @Override
     public void startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
         HoldemGameResVO lastGame = getLastGameResVO(tableDO.getId());// 上一场游戏信息
@@ -114,6 +124,7 @@ public class HoldemGameProcessor implements IGameProcessor {
                 handlerBO.getRunningData().setPlayerAction(HoldemPlayerAction.ANTE);
                 holdemPreActionHandler.doHandler(handlerBO);
             }
+            handlerBO.calculateRewardPool();
         }
         // 小盲
         for (PlayerDO playerDO : handlerBO.getPlayerList()) {

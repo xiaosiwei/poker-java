@@ -1,5 +1,6 @@
 package com.nt.model.res.Holdem;
 
+import com.nt.model.bo.game.holdem.HoldemRewardPoolBO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -25,6 +26,9 @@ public class HoldemWssMsgVO {
 
     @ApiModelProperty("轮次翻转")
     private HoldemWssStageMsgVO stageAct;
+
+    @ApiModelProperty("奖池列表(分池列表)")
+    private List<HoldemRewardPoolBO> pools;
 
     @ApiModelProperty("胜利者消息，只有游戏结束时才会出现")
     private HoldemWssWinnerMsgVO winAct;

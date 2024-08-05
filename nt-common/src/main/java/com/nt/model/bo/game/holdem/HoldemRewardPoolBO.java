@@ -16,7 +16,7 @@ import java.util.Map;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class HoldemGameRewardPoolBO {
+public class HoldemRewardPoolBO {
 
     @ApiModelProperty("奖池金额")
     private BigDecimal amount = BigDecimal.ZERO;

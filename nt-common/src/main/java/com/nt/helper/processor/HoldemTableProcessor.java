@@ -123,7 +123,7 @@ public class HoldemTableProcessor implements ITableProcessor {
 
             HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(gameDO.getId(), null);
 
-            result.setGameResVO(gameProcessor.buildGameRes(handlerBO.getGameDO()));
+            result.setGameResVO(gameProcessor.buildGameRes(handlerBO));
 
             List<HoldemPlayerResVO> resVOList = HoldemPlayerProcessor.buildHoldemPlayerResVO(handlerBO.getPlayerList(),
                     handlerBO.getRelationList(), handlerBO.getGameBO().getCommunityCards());

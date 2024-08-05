@@ -2,14 +2,16 @@ package com.nt.model.bo.game;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.common.enums.game.BizPlayerStatus;
-import com.nt.model.bo.game.holdem.HoldemGameBO;
-import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
-import com.nt.model.bo.game.holdem.HoldemTableBO;
-import com.nt.model.bo.game.holdem.HoldemTableRuleBO;
+import com.nt.model.bo.game.holdem.*;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,6 +20,7 @@ import java.util.stream.Collectors;
  * @Date 2024/7/5
  **/
 @Data
+@Slf4j
 public class HoldemActionHandlerBO extends ActionHandlerBO {
 
     //需要从 tableDO 里面序列化出来
@@ -66,6 +69,82 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
         if (null != relationDO) {
             this.playerBO = JSON.parseObject(this.relationDO.getBizValue(), HoldemGamePlayerBO.class);
         }
+    }
+
+    public void calculateRewardPool() {
+        // 先刷新playerBO的数据到relationDO
+        this.getRelationDO().setBizValue(JSON.toJSONString(this.getPlayerBO()));
+        // 玩家本局对局结算情况
+        List<HoldemGamePlayerResBO> playerResList = calculate(this.getRelationList());
+        // 过滤掉0注
+        playerResList = playerResList.stream().filter(res -> res.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                .collect(Collectors.toList());
+        List<HoldemRewardPoolBO> resList = new ArrayList<>();
+        int poolNo = 0;
+        while (true) {
+            HoldemRewardPoolBO poolBO = new HoldemRewardPoolBO();
+            poolBO.setPoolNo(++poolNo);
+            HoldemRewardPoolBO rewardPoolBO = calculateRewardPool(poolBO, playerResList);
+            if (null == rewardPoolBO || BigDecimal.ZERO.compareTo(rewardPoolBO.getAmount()) >= 0) {
+                break;
+            }
+            resList.add(rewardPoolBO);
+        }
+        //更新奖池
+        this.gameBO.setRewardPoolList(resList);
+    }
+
+    private static List<HoldemGamePlayerResBO> calculate(List<GamePlayerRelationDO> boList) {
+        if (CollectionUtils.isNotEmpty(boList)) {
+            List<HoldemGamePlayerResBO> playerResBOS = boList.stream().map(relationBO -> {
+                HoldemGamePlayerBO playerBO = JSON.parseObject(relationBO.getBizValue(), HoldemGamePlayerBO.class);
+                log.info("cal reward pool -> cal plaResList, playerBo={}", JSON.toJSONString(playerBO));
+                HoldemGamePlayerResBO resBO = new HoldemGamePlayerResBO();
+                resBO.setPlayerId(relationBO.getPlayerId());
+                resBO.setAmount(playerBO.getCurrentBet());
+                resBO.setIsFold(BizPlayerStatus.FOLD.equalByCode(relationBO.getBizPlayerStatus()));
+                log.info("cal reward pool -> cal plaResList, resBo={}", JSON.toJSONString(resBO));
+                return resBO;
+            }).collect(Collectors.toList());
+            log.info("cal reward pool -> cal plaResList, relationList={}, resList={}", JSON.toJSONString(boList), JSON.toJSONString(playerResBOS));
+            return playerResBOS;
+        }
+        return new ArrayList<>();
+    }
+
+    private static HoldemRewardPoolBO calculateRewardPool(HoldemRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
+        //只处理金额大于0的数据
+        if (playerResList.isEmpty()) { //已经处理完成
+            return null;
+        }
+        //金额从小到大排序
+        playerResList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
+        BigDecimal avgAmount = playerResList.get(0).getAmount();
+        log.info("cal reward pool -> begin cal pool, curAvgAmount={}", avgAmount);
+        for (HoldemGamePlayerResBO playerRes : playerResList) {
+            if (!playerRes.getIsFold()) { //玩家没有弃牌
+                poolBO.getPlayerIds().add(playerRes.getPlayerId());
+            }
+            //更新奖池金额
+            poolBO.setAmount(poolBO.getAmount().add(avgAmount));
+            //更新奖池中投注金额
+            poolBO.getAmountMap().put(playerRes.getPlayerId(), avgAmount);
+            //玩家原始统计数据金额
+            playerRes.setAmount(playerRes.getAmount().subtract(avgAmount));
+        }
+
+        //剔除所有余额为0的
+        playerResList.removeAll(playerResList.stream().filter(playerRes -> BigDecimal.ZERO.compareTo(playerRes.getAmount()) >= 0)
+                .collect(Collectors.toList()));
+        // 没有参与比拼，则继续合并到下面的奖池
+        while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
+            log.info("cal reward pool -> this pool has no user, merge to next pool,  playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
+            if (null == calculateRewardPool(poolBO, playerResList)) {
+                break;
+            }
+        }
+        log.info("cal reward pool -> final pool info, curAvgAmount={}", JSON.toJSONString(poolBO));
+        return poolBO;
     }
 
 }

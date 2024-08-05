@@ -56,6 +56,10 @@ public class HoldemNextStageHandler extends ActionHandler<HoldemActionHandlerBO>
         msgVO.setStage(nextStage.getCode());
         msgVO.setCommunityCards(handlerBO.getGameBO().getCommunityCards());
         handlerBO.getRunningData().getWssVO().setStageAct(msgVO);
+        //轮次翻转，需要重新计算奖池
+        handlerBO.calculateRewardPool();
+        //设置奖池信息
+        handlerBO.getRunningData().getWssVO().setPools(handlerBO.getGameBO().getRewardPoolList());
     }
 
     @Override
