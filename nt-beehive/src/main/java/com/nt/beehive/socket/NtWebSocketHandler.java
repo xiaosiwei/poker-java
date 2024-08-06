@@ -9,6 +9,7 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import io.netty.handler.timeout.IdleState;
 import io.netty.handler.timeout.IdleStateEvent;
+import io.netty.util.ReferenceCountUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -38,17 +39,20 @@ public class NtWebSocketHandler extends SimpleChannelInboundHandler<TextWebSocke
 
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, TextWebSocketFrame msg) throws Exception {
-        // 处理消息接收逻辑
-        String channelId = ctx.channel().id().asLongText();
-        BeeAuthBO authBO = NtSocketContext.getAuthBO(channelId);
-        if (null == authBO) {
-            log.info("WSS -> receive message, has no authBO, channelId={}, msg={}", channelId, msg.text());
-            ctx.close();
-            return;
+        try {
+            // 处理消息接收逻辑
+            String channelId = ctx.channel().id().asLongText();
+            BeeAuthBO authBO = NtSocketContext.getAuthBO(channelId);
+            if (null == authBO) {
+                log.info("WSS -> receive message, has no authBO, channelId={}, msg={}", channelId, msg.text());
+                ctx.close();
+                return;
+            }
+            log.info("WSS -> receive message, userId={}, token={}, channelId={}", authBO.getUserId(), authBO.getToken(), channelId);
+            userPingCache.addPing(authBO.getUserId()); //记录最近PING时间
+        } finally {
+            ReferenceCountUtil.release(msg);
         }
-        log.info("WSS -> receive message, userId={}, token={}, channelId={}", authBO.getUserId(), authBO.getToken(), channelId);
-        userPingCache.addPing(authBO.getUserId()); //记录最近PING时间
-        ctx.fireChannelRead(msg.retain());
     }
 
     @Override

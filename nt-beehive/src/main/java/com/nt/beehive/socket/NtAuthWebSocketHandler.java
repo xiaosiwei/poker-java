@@ -7,12 +7,15 @@ import com.nt.common.cache.UserPingCache;
 import com.nt.repository.user.domain.AppUserDO;
 import com.nt.utils.ServletUtils;
 import com.nt.utils.StringBizUtils;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.*;
 import io.netty.handler.codec.http.websocketx.WebSocketFrame;
+import io.netty.util.CharsetUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -93,9 +96,14 @@ public class NtAuthWebSocketHandler extends ChannelInboundHandlerAdapter {
     }
 
     private void response401(ChannelHandlerContext ctx) {
+        ByteBuf content = Unpooled.copiedBuffer("Unauthorized", CharsetUtil.UTF_8);
         DefaultFullHttpResponse response = new DefaultFullHttpResponse(
-                HttpVersion.HTTP_1_1, HttpResponseStatus.UNAUTHORIZED);
-        ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
+                HttpVersion.HTTP_1_1, HttpResponseStatus.UNAUTHORIZED, content);
+        try {
+            ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
+        } catch (Exception e) {
+            response.release();
+        }
     }
 
 }

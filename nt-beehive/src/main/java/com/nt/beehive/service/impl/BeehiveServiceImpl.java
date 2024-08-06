@@ -10,6 +10,7 @@ import com.nt.model.res.beehive.IsLivesResVO;
 import com.nt.utils.ParaUtils;
 import com.nt.utils.Work;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelFutureListener;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -102,7 +103,22 @@ public class BeehiveServiceImpl implements BeehiveService {
                 log.warn("WS -> mess send，user is not online, userId={}, message={}", userId, JSON.toJSONString(reqVO));
                 return;
             }
-            channel.writeAndFlush(new TextWebSocketFrame(JSON.toJSONString(reqVO)));
+
+            String data = JSON.toJSONString(reqVO);
+
+            if (!channel.isActive()) {
+                log.warn("WS -> Channel is not active, userId={}, message={}", userId, data);
+                return;
+            }
+            TextWebSocketFrame frame = new TextWebSocketFrame(data);
+            channel.writeAndFlush(frame).addListener((ChannelFutureListener) future -> {
+                if (future.isSuccess()) {
+                    log.info("WS -> Message send success, userId={}, message={}", userId, data);
+                } else {
+                    log.warn("WS -> Message send failed, userId={}, message={}", userId, data, future.cause());
+                }
+            });
+            channel.writeAndFlush(new TextWebSocketFrame());
             log.warn("WS -> mess send success, userId={}, message={}", userId, JSON.toJSONString(reqVO));
         } catch (Throwable t) {
             log.error("WS -> mess send exception", t);
