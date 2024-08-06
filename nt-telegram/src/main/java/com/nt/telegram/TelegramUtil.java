@@ -35,7 +35,7 @@ public class TelegramUtil {
             List<InlineKeyboardButton> row = new ArrayList<>();
             buttonInfo.forEach((k, v) -> row.add(InlineKeyboardButton.builder()
                     .text(k)
-                    .url(v).build()));
+                    .webApp(WebAppInfo.builder().url(v).build()).build()));
             rowsInline.add(row);
         }
         markupInline.setKeyboard(rowsInline);
