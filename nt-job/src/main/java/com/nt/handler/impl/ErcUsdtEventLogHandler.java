@@ -126,7 +126,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         }
 
         List<String> recptAddrList = dataList.stream().map(UsdtTransferEventBO::getTo).collect(Collectors.toList());
-
+        log.info("recptHashList:{}", JSON.toJSONString(recptAddrList));
         List<String> hashList = chainUserWalletService.existAddr(recptAddrList);
 
         if (CollectionUtils.isEmpty(hashList)) {
