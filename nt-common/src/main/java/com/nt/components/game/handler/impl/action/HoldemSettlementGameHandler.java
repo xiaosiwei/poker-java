@@ -107,6 +107,11 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         GameSettlementBO settlementBO = new GameSettlementBO();
         Map<Long, BigDecimal> chipAmountMap = new HashMap<>();
         for (HoldemRewardPoolBO rewardPoolBO : handlerBO.getGameBO().getRewardPoolList()) {
+            //如果奖池的注额、和比对玩家都是同一个人，那么奖池无需参与分成
+            if (isOwnerPool(rewardPoolBO)) {
+                continue;
+            }
+
             rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
                 if (chipAmountMap.containsKey(playerId)) {
                     chipAmountMap.put(playerId, chipAmountMap.get(playerId).add(amount));
@@ -119,13 +124,16 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         //分红按照比例分摊到每个池子(HoldemGameRewardPoolBO.dividendAmount)
         for (HoldemRewardPoolBO rewardPoolBO : handlerBO.getGameBO().getRewardPoolList()) {
             rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
-                BigDecimal totalDividend = dividendMap.get(playerId);
-                if (null != totalDividend) {
-                    BigDecimal totalAmount = chipAmountMap.get(playerId);
-                    //分红金额求和
-                    BigDecimal dividend = amount.divide(totalAmount, 4, RoundingMode.UP)
-                            .multiply(totalDividend);
-                    rewardPoolBO.setDividendAmount(rewardPoolBO.getDividendAmount().add(dividend));
+                //如果奖池的注额、和比对玩家都是同一个人，那么奖池无需参与分成
+                if (!isOwnerPool(rewardPoolBO)) {
+                    BigDecimal totalDividend = dividendMap.get(playerId);
+                    if (null != totalDividend) {
+                        BigDecimal totalAmount = chipAmountMap.get(playerId);
+                        //分红金额求和
+                        BigDecimal dividend = amount.divide(totalAmount, 4, RoundingMode.UP)
+                                .multiply(totalDividend);
+                        rewardPoolBO.setDividendAmount(rewardPoolBO.getDividendAmount().add(dividend));
+                    }
                 }
             });
         }
@@ -164,6 +172,15 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                     .build());
         });
         return settlementBO;
+    }
+
+    private static boolean isOwnerPool(HoldemRewardPoolBO rewardPoolBO) {
+        if (rewardPoolBO.getPlayerIds().size() == 1 && rewardPoolBO.getAmountMap().size() == 1) {
+            if (rewardPoolBO.getAmountMap().containsKey(rewardPoolBO.getPlayerIds().get(0))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void calculateWinner(HoldemActionHandlerBO handlerBO) {

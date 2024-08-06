@@ -4,7 +4,9 @@ import com.nt.model.bo.game.Card;
 import com.nt.model.res.BaseActionVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,7 +42,33 @@ public class HoldemIncrActionVO extends BaseActionVO {
     @ApiModelProperty("赔率：incrStatus=2时有值")
     private BigDecimal odds;
 
-    @ApiModelProperty("保险需要支付的金额：incrStatus=2时有值")
+    @ApiModelProperty("需要支付的金额：incrStatus=2时有值")
     private BigDecimal incrAmount;
+
+    @ApiModelProperty("底池金额")
+    private BigDecimal poolAmount;
+
+    @ApiModelProperty("玩家注额")
+    private BigDecimal playerBetAmount;
+
+    @ApiModelProperty("购买保险的可选项")
+    private List<IncrItem> incrItems;
+
+    @ApiModelProperty("文字提示")
+    private String remark;
+
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class IncrItem {
+
+        private Boolean enable;
+
+        private String title;
+
+        private BigDecimal amount;
+
+    }
 
 }

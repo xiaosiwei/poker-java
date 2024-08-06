@@ -1,10 +1,11 @@
 package com.nt.model.bo.game.holdem;
 
-import com.nt.common.enums.game.holdem.IncrStatus;
 import com.nt.model.bo.game.AbstractPlayerBO;
 import com.nt.model.bo.game.Card;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -23,8 +24,32 @@ public class HoldemGamePlayerBO extends AbstractPlayerBO {
     private BigDecimal incrPayAmount = BigDecimal.ZERO;
 
     @ApiModelProperty("保险赔付金额")
-    private BigDecimal IncrOddsAmount = BigDecimal.ZERO;
+    private BigDecimal incrOddsAmount = BigDecimal.ZERO;
 
-    @ApiModelProperty("保险状态")
-    private Integer incrStatus;
+    @ApiModelProperty("转牌圈保险")
+    private Incr flopIncr;
+
+    @ApiModelProperty("河牌圈保险")
+    private Incr riverIncr;
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class Incr {
+
+        @ApiModelProperty("outs")
+        private List<Card> outs;
+
+        @ApiModelProperty("保险支付金额")
+        private BigDecimal payAmt = BigDecimal.ZERO;
+
+        @ApiModelProperty("保险赔付金额")
+        private BigDecimal oddsAmt = BigDecimal.ZERO;
+
+        @ApiModelProperty("赔率")
+        private BigDecimal odds;
+
+        @ApiModelProperty("保险状态")
+        private Integer incrStatus;
+    }
 }

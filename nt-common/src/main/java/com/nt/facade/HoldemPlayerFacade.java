@@ -564,6 +564,7 @@ public class HoldemPlayerFacade {
 
                 HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(request.getGameId(), playerDO.getId());
                 handlerBO.getRunningData().setIncrStatus(request.getIncrStatus());
+                handlerBO.getRunningData().setAmount(request.getAmount());
                 actionHandlerFactory.getHoldemBuyIncrHandler().doHandler(handlerBO);
             }
         } catch (Throwable t) {

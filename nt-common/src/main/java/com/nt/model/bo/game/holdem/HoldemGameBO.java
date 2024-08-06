@@ -22,23 +22,21 @@ public class HoldemGameBO extends AbstractGameBO {
      * @see com.nt.common.enums.game.holdem.IncrStatus
      */
     private Integer incrStatus;
+
     /**
-     * 保险赔率
+     * 保险金额
      */
-    private BigDecimal incrOdds;
+    private BigDecimal incrPayAmount = BigDecimal.ZERO;
 
     /**
      * 赔付金额
      */
-    private BigDecimal oddsAmount;
+    private BigDecimal oddsAmount = BigDecimal.ZERO;
     /**
      * 保险玩家ID
      */
     private Long incrPlayerId;
-    /**
-     * 保险金额
-     */
-    private BigDecimal incrAmount;
+
     /**
      * @see Card
      */

@@ -63,6 +63,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
         INCUR_ROUND(5031, "保险阶段，当前不允许操作!"),
         IN_OTHER_TABLE(5032, "你已在其它桌，请返回大厅!"),
         ALREADY_SIT_DOWN(5033, "你已在本桌坐下，如有问题，请手动请刷新!"),
+
+        INCR_DATA_ERROR(5034, "保险数据异常，无法操作!"),
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

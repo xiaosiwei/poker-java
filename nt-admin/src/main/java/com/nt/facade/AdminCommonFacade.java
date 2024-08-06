@@ -716,7 +716,7 @@ public class AdminCommonFacade {
 
             // 保险、下注总额
             HoldemGameBO holdemGameBO = JacksonUtils.parseObject(gameDO.getBizValue(), HoldemGameBO.class);
-            resVO.setTotalInsuranceAmount(holdemGameBO.getIncrAmount());
+            resVO.setTotalInsuranceAmount(holdemGameBO.getIncrPayAmount());
             resVO.setPot(holdemGameBO.getPot());
 
             // 模式、级别、大盲、小盲、枪口、前注

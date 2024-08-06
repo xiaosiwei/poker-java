@@ -15,6 +15,7 @@ import com.nt.helper.processor.HoldemPlayerProcessor;
 import com.nt.model.bo.game.GameSettlementBO;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.HoldemActionRuntimeBO;
+import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
 import com.nt.model.res.Holdem.HoldemGameStageVO;
@@ -141,7 +142,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             Map<Long, PlayerDO> playerDOMap = handlerBO.getPlayerList().stream().collect(Collectors.toMap(PlayerDO::getId, ply -> ply));
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
             this.doWinner(playerDOMap, winners);
-            this.doIncr(handlerBO, playerDOMap, winners);
+            //计算保险
+            this.doIncr(handlerBO, playerDOMap);
             //保位离场处理
             this.standUpPlayer(handlerBO);
             //离场处理
@@ -349,36 +351,35 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         return gameAct;
     }
 
-    private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap,
-                        List<GameSettlementBO.GameWinnerInfo> winners) {
-        if (IncrStatus.DONE.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
-            boolean isWinner = false;
-            for (GameSettlementBO.GameWinnerInfo winner : winners) {
-                if (winner.getPlayerId().equals(handlerBO.getGameBO().getIncrPlayerId())) {
-                    isWinner = true;
-                    break;
-                }
+    private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap) {
+        for (GamePlayerRelationDO relationDO : handlerBO.getRelationList()) {
+            HoldemGamePlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
+            if (playerBO.getFlopIncr() != null) {
+                this.calPlayerIncrAmount(playerBO, playerBO.getFlopIncr(), handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()));
             }
-            log.info("settlement，do incr，playerId={}, isWinner={}", handlerBO.getGameBO().getIncrPlayerId(), isWinner);
-            PlayerDO playerDO = playerDOMap.get(handlerBO.getGameBO().getIncrPlayerId());
-            BigDecimal incrAmount = handlerBO.getGameBO().getIncrAmount();
-            handlerBO.getPlayerBO().setIncrPayAmount(incrAmount);
-            if (isWinner) {
-                log.info("settlement，do incr，user is winner，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}",
-                        handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount);
-                playerDO.setChipAmount(playerDO.getChipAmount().subtract(incrAmount));
-            } else {
-                BigDecimal odds = handlerBO.getGameBO().getIncrOdds();
-                BigDecimal oddsAmt = incrAmount.multiply(odds);
-                log.info("settlement，do incr，user is loser，playerId={}, isWinner={}，curChipAmt={}, incrAmt={}, oddsAmt={}",
-                        handlerBO.getGameBO().getIncrPlayerId(), isWinner, playerDO.getChipAmount(), incrAmount, oddsAmt);
-                //更新保险赔付金额
-                handlerBO.getGameBO().setOddsAmount(oddsAmt);
-                //买中，更新可用额度：剩余带入 = 当前带入 + 保险获利 - 保险成本
-                playerDO.setChipAmount(playerDO.getChipAmount().add(oddsAmt).subtract(incrAmount));
-                handlerBO.getPlayerBO().setIncrOddsAmount(oddsAmt);
+            if (playerBO.getRiverIncr() != null) {
+                this.calPlayerIncrAmount(playerBO, playerBO.getRiverIncr(), handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()));
+            }
+            //刷回数据
+            relationDO.setBizValue(JSON.toJSONString(playerBO));
+        }
+    }
+
+    private void calPlayerIncrAmount(HoldemGamePlayerBO playerBO, HoldemGamePlayerBO.Incr incr, HoldemGameBO gameBO, PlayerDO playerDO) {
+        if (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus())
+                || IncrStatus.NO_MATCHED.equalByCode(incr.getIncrStatus())) {
+            log.info("settlement，player buy incr，playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
+            gameBO.setIncrPayAmount(gameBO.getIncrPayAmount().add(incr.getPayAmt()));
+            playerDO.setChipAmount(playerDO.getChipAmount().subtract(incr.getPayAmt()));
+            playerBO.setIncrPayAmount(playerBO.getIncrPayAmount().add(incr.getPayAmt()));
+            if (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus())) {
+                gameBO.setOddsAmount(gameBO.getOddsAmount().add(incr.getOddsAmt()));
+                playerDO.setChipAmount(playerDO.getChipAmount().add(incr.getOdds()));
+                playerBO.setIncrOddsAmount(playerBO.getIncrOddsAmount().add(incr.getOddsAmt()));
+                log.info("settlement，player buy incr，and it matched, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
             }
         }
+        log.info("settlement，player give up incr, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
     }
 
     private void doWinner(Map<Long, PlayerDO> playerDOMap,

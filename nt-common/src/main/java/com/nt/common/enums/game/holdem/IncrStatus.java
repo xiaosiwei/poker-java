@@ -13,6 +13,10 @@ public enum IncrStatus {
     BUYING(2, "购买保险中"),
     DONE(3, "投保完成"),
     GIVE_UP(4, "放弃购买"),
+
+    MATCHED(5, "买中保险"),
+
+    NO_MATCHED(6, "未买中保险"),
     ;
     private Integer code;
 
