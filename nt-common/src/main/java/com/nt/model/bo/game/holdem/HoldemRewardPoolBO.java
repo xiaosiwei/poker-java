@@ -36,9 +36,14 @@ public class HoldemRewardPoolBO {
 
 
     public BigDecimal getPlayerBetAmount(Long playerId) {
+        PlayerBet playerBet = this.getPlayerBet(playerId);
+        return null == playerBet ? BigDecimal.ZERO : playerBet.getAmount();
+    }
+
+    public PlayerBet getPlayerBet(Long playerId) {
         for (PlayerBet playerBet : playerBetList) {
             if (playerBet.getPlayerId().compareTo(playerId) == 0) {
-                return playerBet.getAmount();
+                return playerBet;
             }
         }
         return null;
