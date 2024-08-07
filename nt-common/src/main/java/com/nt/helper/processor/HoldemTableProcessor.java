@@ -132,7 +132,11 @@ public class HoldemTableProcessor implements ITableProcessor {
             HoldemGameBO gameBO = JSON.parseObject(handlerBO.getGameDO().getBizValue(), HoldemGameBO.class);
             if (IncrStatus.BUYING.equalByCode(gameBO.getIncrStatus())) { //正在购买保险
                 HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(handlerBO);
-                result.setIncrAction(incrActionVO);
+                if (null != incrActionVO) {
+                    Long expireMills = gameActionExpireCache.get(gameDO.getId().toString());
+                    incrActionVO.setExpireMills(expireMills == null ? System.currentTimeMillis() : expireMills);
+                    result.setIncrAction(incrActionVO);
+                }
             } else {
                 if (gameBO.getCurSeatNo() != -1 && CollectionUtils.isNotEmpty(gameBO.getCurActs())) {
                     HoldemNextActionVO nextActionVO = HoldemActionHandler.buildHoldemNextActionVO(handlerBO, handlerBO.getGameBO().getCurSeatNo());

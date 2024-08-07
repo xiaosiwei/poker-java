@@ -11,6 +11,7 @@ import com.nt.components.game.handler.impl.action.HoldemNextStageHandler;
 import com.nt.facade.WssFacade;
 import com.nt.model.bo.game.HoldemActionHandlerBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
+import com.nt.model.res.Holdem.HoldemGameStageVO;
 import com.nt.model.res.Holdem.HoldemIncrActionVO;
 import com.nt.model.res.Holdem.HoldemWssStageMsgVO;
 import com.nt.repository.game.domain.PlayerDO;
@@ -95,20 +96,24 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
 
     @Override
     public void afterHandler(HoldemActionHandlerBO handlerBO) {
-
-        List<PlayerDO> leavePlayers;
+        HoldemGameStageVO stageVO = handlerBO.getRunningData().getWssVO();
+        List<PlayerDO> leavePlayers = null;
         //游戏结算
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
             leavePlayers = this.doSettlement(handlerBO);
+        } else if (null != stageVO.getIncrAct()) {
+            //保险动作超时缓存
+            gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), stageVO.getIncrAct().getExpireMills(), INCR_EXPIRE_SECONDS);
+            log.info("buy incr -> save incr action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
         } else {
-            throw new RuntimeException("惊天大BUG -> 都买完保险了，还不结束游戏!!!!!!!!!");
+            throw new RuntimeException("buy incr -> big bug, no incr and not close game!!!!!!!!!");
         }
 
-        if (null != handlerBO.getRunningData().getWssVO()) {
+        if (null != stageVO) {
             List<Long> extUserIds = CollectionUtils.isEmpty(leavePlayers) ? new ArrayList<>()
                     : leavePlayers.stream().map(PlayerDO::getUserId).collect(Collectors.toList());
             // 发送基础消息
-            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, handlerBO.getRunningData().getWssVO());
+            wssFacade.send4HoldemWithExtUsers(handlerBO.getTableDO().getId(), extUserIds, stageVO);
         }
     }
 
