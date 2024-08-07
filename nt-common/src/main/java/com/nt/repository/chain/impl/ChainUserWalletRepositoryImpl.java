@@ -38,6 +38,8 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
     public ChainUserWalletDO getByAddrAndProtocol(String addr, Integer protocol) {
         LambdaQueryWrapper<ChainUserWalletDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ChainUserWalletDO::getAddr, addr);
+        wrapper.gt(ChainUserWalletDO::getUserId, 0L);
+        wrapper.eq(ChainUserWalletDO::getStatus, 1);
         if (Objects.nonNull(protocol)) {
             wrapper.eq(ChainUserWalletDO::getProtocol, protocol);
         }
@@ -81,6 +83,8 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         LambdaQueryWrapper<ChainUserWalletDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.in(ChainUserWalletDO::getHexAddr, hexAddr);
         wrapper.eq(ChainUserWalletDO::getProtocol, protocolType);
+        wrapper.gt(ChainUserWalletDO::getUserId, 0L);
+        wrapper.eq(ChainUserWalletDO::getStatus, 1);
         return getOne(wrapper);
     }
 
@@ -107,6 +111,8 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
 
     private LambdaQueryWrapper<ChainUserWalletDO> buildWrapperByParam(ChainUserWalletQueryParam param) {
         LambdaQueryWrapper<ChainUserWalletDO> result = new LambdaQueryWrapper<>();
+        result.gt(ChainUserWalletDO::getUserId, 0L); //大于0
+        result.eq(ChainUserWalletDO::getStatus, 1); //已经分配
         result.eq(Objects.nonNull(param.getAdminUserId()), ChainUserWalletDO::getAdminUserId, param.getAdminUserId());
         result.eq(Objects.nonNull(param.getUserId()), ChainUserWalletDO::getUserId, param.getUserId());
         result.eq(Objects.nonNull(param.getProtocol()), ChainUserWalletDO::getProtocol, param.getProtocol());
