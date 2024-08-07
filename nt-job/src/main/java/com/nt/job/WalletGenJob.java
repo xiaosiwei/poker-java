@@ -63,7 +63,7 @@ public class WalletGenJob {
             }
             log.info("[Wallet Gen] gen complete, protocol:{} complete, cost={}", protocolType.name(), System.currentTimeMillis() - begin);
         } catch (Throwable t) {
-            log.warn("[Wallet Gen] exception", t);
+            log.error("[Wallet Gen] exception", t);
         }
     }
 
