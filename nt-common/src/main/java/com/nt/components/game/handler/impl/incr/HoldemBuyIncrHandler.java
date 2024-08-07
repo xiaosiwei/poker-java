@@ -87,8 +87,8 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
             HoldemIncrActionVO incrActionVO = HoldemIncrHandler.doIncr(handlerBO);
             if (null != incrActionVO) {
                 incrActionVO.setRemark(remark);
-                //新的保险消息
-                handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
+//                //新的保险消息
+//                handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
             }
         }
     }

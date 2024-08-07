@@ -39,7 +39,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     @Override
     public void handleAction(HoldemActionHandlerBO handlerBO) {
-
+        doIncr(handlerBO);
     }
 
     @Override
