@@ -80,7 +80,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
             update.setUserId(userId);
             update.setStatus(1);
             update.setUpdateTime(LocalDateTime.now());
-            chainUserWalletRepository.updateById(walletDO);
+            chainUserWalletRepository.updateById(update);
             walletDO.setAdminUserId(adminUserId);
             walletDO.setUserId(userId);
             walletDO.setStatus(1);
