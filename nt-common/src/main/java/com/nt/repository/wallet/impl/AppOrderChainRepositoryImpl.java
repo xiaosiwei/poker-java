@@ -33,13 +33,16 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
     }
 
     @Override
-    public boolean updateStatusById(Long id, String transHash, Integer oldStatus, Integer newStatus, String remark) {
+    public boolean updateStatusById(Long id, String from, String transHash, Integer oldStatus, Integer newStatus, String remark) {
         LambdaQueryWrapper<ChainChainOrderDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ChainChainOrderDO::getId, id);
         wrapper.eq(ChainChainOrderDO::getStatus, oldStatus);
         ChainChainOrderDO update = new ChainChainOrderDO();
         update.setStatus(newStatus);
         update.setUpdateTime(LocalDateTime.now());
+        if (StringUtils.isNotBlank(from)) {
+            update.setFromAddr(from);
+        }
         if (StringUtils.isNotBlank(remark)) {
             update.setRemark(remark);
         }
@@ -48,6 +51,8 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
             update.setTransHash(transHash);
         }
         return this.update(update, wrapper);
+
+
     }
 
     @Override

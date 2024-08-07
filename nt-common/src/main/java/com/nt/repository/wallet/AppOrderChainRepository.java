@@ -13,7 +13,7 @@ public interface AppOrderChainRepository extends IService<ChainChainOrderDO> {
 
     ChainChainOrderDO getByOrderNo(Long orderNo);
 
-    boolean updateStatusById(Long id, String transHash, Integer oldStatus, Integer newStatus, String remark);
+    boolean updateStatusById(Long id, String from, String transHash, Integer oldStatus, Integer newStatus, String remark);
 
     List<OrderChainBO> getMinProcessingId();
 

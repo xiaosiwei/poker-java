@@ -14,6 +14,7 @@ import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppConfigService;
 import com.nt.service.AppOrderService;
 import com.nt.utils.ChainUtils;
+import com.nt.utils.HexUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
@@ -76,13 +77,6 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
                 eventLog.getTransactionHash(), ChainEventType.ERC_USDT_TRANS);
     }
 
-//    public static void main(String[] args) {
-//        KeyPair keyPair = new KeyPair("fd8f6084b292cb45de7db4fe31a5741317dc6237496ae373868c08fc16f01091");
-//        System.out.println(keyPair.toPublicKey());
-//        System.out.println(keyPair.toHexAddress());
-//        System.out.println(keyPair.toBase58CheckAddress());
-//    }
-
     @Override
     protected boolean consume(ChainEventLogDO values) {
         UsdtTransferEventBO eventBO = JSON.parseObject(values.getContent(), UsdtTransferEventBO.class);
@@ -99,7 +93,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
             for (ChainChainOrderDO orderChainDO : orderChainDOList) {
                 if (orderChainDO.getAmount().compareTo(eventBO.getAmount()) == 0) { //金额相同
                     //更新订单状态为完成
-                    appOrderService.updateStatus(orderChainDO.getOrderNo(), values.getTransactionHash(), OrderChainStatusEnum.SUCCESS);
+                    appOrderService.updateStatus(orderChainDO.getOrderNo(), HexUtils.hexToBase58(eventBO.getFrom()), eventBO.getTransactionHash(), OrderChainStatusEnum.SUCCESS, "");
                     success = true;
                     break;
                 }

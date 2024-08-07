@@ -33,6 +33,8 @@ public interface AppOrderService {
 
     boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status, String remark);
 
+    boolean updateStatus(Long orderNo, String from, String transHash, OrderChainStatusEnum status, String remark);
+
     boolean orderFail(Long orderNo, String remark);
 
     boolean orderException(Long orderNo, String remark);

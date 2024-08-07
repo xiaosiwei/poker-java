@@ -3,6 +3,8 @@ package com.nt.utils;
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.tron.trident.utils.Base58Check;
+import org.tron.trident.utils.Numeric;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -18,6 +20,16 @@ import java.util.stream.Collectors;
 
 @Slf4j
 public class HexUtils {
+
+    public static String hexToBase58(String hexAddress) {
+        byte[] addressBytes = Numeric.hexStringToByteArray(hexAddress);
+        return Base58Check.bytesToBase58(addressBytes);
+    }
+
+    public static String base58ToHex(String base58Address) {
+        byte[] addressBytes = Base58Check.base58ToBytes(base58Address);
+        return Numeric.toHexString(addressBytes);
+    }
 
     public static String md5Hex(String input) {
         try {

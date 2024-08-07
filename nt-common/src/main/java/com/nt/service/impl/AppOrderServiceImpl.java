@@ -77,11 +77,16 @@ public class AppOrderServiceImpl implements AppOrderService {
 
     @Override
     public boolean updateStatus(Long orderNo, String transHash, OrderChainStatusEnum status, String remark) {
+        return this.updateStatus(orderNo, null, transHash, status, remark);
+    }
+
+    @Override
+    public boolean updateStatus(Long orderNo, String from, String transHash, OrderChainStatusEnum status, String remark) {
         ChainChainOrderDO orderChainDO = appOrderChainRepository.getByOrderNo(orderNo);
         if (null == orderChainDO) {
             throw new RuntimeException("invalid order no!!!");
         }
-        if (!appOrderChainRepository.updateStatusById(orderChainDO.getId(), transHash, orderChainDO.getStatus(), status.getCode(), remark)) {
+        if (!appOrderChainRepository.updateStatusById(orderChainDO.getId(), from, transHash, orderChainDO.getStatus(), status.getCode(), remark)) {
             throw new RuntimeException("order status update fail!!!");
         }
         return true;
