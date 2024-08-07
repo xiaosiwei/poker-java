@@ -40,6 +40,7 @@ public class WalletGenJob {
             return;
         }
         try {
+            log.warn("[Wallet Gen]start....");
             this.genWallet(ProtocolTypeEnum.ERC);
             this.genWallet(ProtocolTypeEnum.TRC);
         } catch (Throwable t) {
@@ -51,6 +52,7 @@ public class WalletGenJob {
 
     private void genWallet(ProtocolTypeEnum protocolType) {
         try {
+            log.info("[Wallet Gen] start:{}", protocolType.name());
             long begin = System.currentTimeMillis();
             long freeCount = chainUserWalletService.countFree(protocolType);
             if (FREE_THRESHOLD >= freeCount) {
