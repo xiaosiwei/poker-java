@@ -127,8 +127,8 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
             }
             //更新奖池金额
             poolBO.setAmount(poolBO.getAmount().add(avgAmount));
-            //更新奖池中投注金额
-            poolBO.getAmountMap().put(playerRes.getPlayerId(), avgAmount);
+            //记录玩家在该池子的金额
+            poolBO.getPlayerBetList().add(new HoldemRewardPoolBO.PlayerBet(playerRes.getPlayerId(), avgAmount));
             //玩家原始统计数据金额
             playerRes.setAmount(playerRes.getAmount().subtract(avgAmount));
         }

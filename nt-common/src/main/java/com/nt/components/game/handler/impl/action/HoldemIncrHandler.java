@@ -166,7 +166,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                     .multiply(BigDecimal.valueOf(0.95))
                     .subtract(BigDecimal.ONE);
 
-            BigDecimal playerBet = poolBO.getAmountMap().get(leaderPlayer.getId());
+            BigDecimal playerBet = poolBO.getPlayerBetAmount(leaderPlayer.getId());
 
             actionVO.setOdds(odds);
             actionVO.setPoolAmount(poolBO.getAmount());

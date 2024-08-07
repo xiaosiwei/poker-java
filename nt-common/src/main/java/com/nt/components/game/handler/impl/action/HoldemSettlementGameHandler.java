@@ -112,18 +112,20 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                 continue;
             }
 
-            rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
-                if (chipAmountMap.containsKey(playerId)) {
-                    chipAmountMap.put(playerId, chipAmountMap.get(playerId).add(amount));
+            for (HoldemRewardPoolBO.PlayerBet playerBet : rewardPoolBO.getPlayerBetList()) {
+                if (chipAmountMap.containsKey(playerBet.getPlayerId())) {
+                    chipAmountMap.put(playerBet.getPlayerId(), chipAmountMap.get(playerBet.getPlayerId()).add(playerBet.getAmount()));
                 } else {
-                    chipAmountMap.put(playerId, amount);
+                    chipAmountMap.put(playerBet.getPlayerId(), playerBet.getAmount());
                 }
-            });
+            }
         }
         Map<Long, BigDecimal> dividendMap = this.calculateDividend(handlerBO.getTableRuleDO(), chipAmountMap, handlerBO.getRelationList().size());
         //分红按照比例分摊到每个池子(HoldemGameRewardPoolBO.dividendAmount)
         for (HoldemRewardPoolBO rewardPoolBO : handlerBO.getGameBO().getRewardPoolList()) {
-            rewardPoolBO.getAmountMap().forEach((playerId, amount) -> {
+            for (HoldemRewardPoolBO.PlayerBet playerBet : rewardPoolBO.getPlayerBetList()) {
+                Long playerId = playerBet.getPlayerId();
+                BigDecimal amount = playerBet.getAmount();
                 //如果奖池的注额、和比对玩家都是同一个人，那么奖池无需参与分成
                 if (!isOwnerPool(rewardPoolBO)) {
                     BigDecimal totalDividend = dividendMap.get(playerId);
@@ -135,7 +137,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                         rewardPoolBO.setDividendAmount(rewardPoolBO.getDividendAmount().add(dividend));
                     }
                 }
-            });
+            }
         }
 
         Map<Long, BigDecimal> winnerAmountMap = new HashMap<>();
@@ -175,8 +177,8 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
     }
 
     private static boolean isOwnerPool(HoldemRewardPoolBO rewardPoolBO) {
-        if (rewardPoolBO.getPlayerIds().size() == 1 && rewardPoolBO.getAmountMap().size() == 1) {
-            if (rewardPoolBO.getAmountMap().containsKey(rewardPoolBO.getPlayerIds().get(0))) {
+        if (rewardPoolBO.getPlayerIds().size() == 1 && rewardPoolBO.getPlayerBetList().size() == 1) {
+            if (rewardPoolBO.getPlayerBetList().get(0).getPlayerId().compareTo(rewardPoolBO.getPlayerIds().get(0)) == 0) {
                 return true;
             }
         }
