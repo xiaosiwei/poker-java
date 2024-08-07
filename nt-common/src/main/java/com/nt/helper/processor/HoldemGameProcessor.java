@@ -29,6 +29,7 @@ import com.nt.utils.JacksonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -81,6 +82,7 @@ public class HoldemGameProcessor implements IGameProcessor {
     }
 
     @Override
+    @Transactional(rollbackFor = Throwable.class)
     public void startGame(TableDO tableDO, HoldemTableRuleResVO tableRuleResVO, List<PlayerDO> playerList) {
         HoldemGameResVO lastGame = getLastGameResVO(tableDO.getId());// 上一场游戏信息
         HoldemGameBO gameBO = initGameBO(lastGame, playerList, tableRuleResVO);
