@@ -54,7 +54,7 @@ public class ChainEventLogJob implements InitializingBean {
             return;
         }
         try {
-            log.warn("[Log sync] start...");
+            log.info("[Log sync] start...");
             long begin = System.currentTimeMillis();
             CountDownLatch countDownLatch = new CountDownLatch(handlerMap.keySet().size());
             for (AbstractEventLogHandler<?> handler : handlerMap.values()) {
@@ -62,6 +62,7 @@ public class ChainEventLogJob implements InitializingBean {
                     try {
                         ThreadContext.put("logId", StringBizUtils.simpleUUID());
                         handler.syncLogFromChain();
+                        log.info("[Log sync] completed, class={}", handler.getClass().getSimpleName());
                     } catch (Throwable t) {
                         log.error("sync log exception!!!!", t);
                     } finally {
