@@ -97,8 +97,7 @@ public class ErcUsdtEventLogHandler extends AbstractEventLogHandler<UsdtTransfer
         boolean success = false;
         if (CollectionUtils.isNotEmpty(orderChainDOList)) {
             for (ChainChainOrderDO orderChainDO : orderChainDOList) {
-                ChargeUsdtOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), ChargeUsdtOrderBO.class);
-                if (orderBO.getAmount().compareTo(eventBO.getAmount()) == 0) { //金额相同
+                if (orderChainDO.getAmount().compareTo(eventBO.getAmount()) == 0) { //金额相同
                     //更新订单状态为完成
                     appOrderService.updateStatus(orderChainDO.getOrderNo(), values.getTransactionHash(), OrderChainStatusEnum.SUCCESS);
                     success = true;

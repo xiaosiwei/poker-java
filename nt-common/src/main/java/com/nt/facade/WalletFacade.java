@@ -159,11 +159,10 @@ public class WalletFacade {
             resVO.setOrderNo(orderChainDO.getOrderNo());
             resVO.setOrderType(orderChainDO.getOrderType());
             resVO.setTransHash(orderChainDO.getTransHash());
-            ChargeUsdtOrderBO orderBO = JSON.parseObject(orderChainDO.getBizParam(), ChargeUsdtOrderBO.class);
             resVO.setFromAddr(orderChainDO.getFromAddr());
-            resVO.setToAddr(orderBO.getAddr());
-            resVO.setAmount(orderBO.getAmount());
-            resVO.setProtocol(orderBO.getProtocol());
+            resVO.setToAddr(orderChainDO.getToAddr());
+            resVO.setAmount(orderChainDO.getAmount());
+            resVO.setProtocol(orderChainDO.getProtocol());
             resVO.setCreateTime(orderChainDO.getCreateTime());
             resVOList.add(resVO);
         }
