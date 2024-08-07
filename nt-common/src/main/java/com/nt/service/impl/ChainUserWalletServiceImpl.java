@@ -72,7 +72,8 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
                     walletDO.setWalletDir("");
                     walletDO.setPassword("");
                     walletDO.setAddr(keyPair.toBase58CheckAddress());
-                    walletDO.setHexAddr("0x".concat(keyPair.toHexAddress()));
+                    String hexAddress = keyPair.toHexAddress();
+                    walletDO.setHexAddr(hexAddress.startsWith("41") ? "0x".concat(hexAddress) : "0x41".concat(hexAddress));
                     walletDO.setPrivateKey(keyPair.toPrivateKey());
                     walletDO.setProtocol(protocolType.getCode());
                     walletDO.setAmount(BigDecimal.ZERO);

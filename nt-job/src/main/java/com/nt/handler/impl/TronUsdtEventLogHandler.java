@@ -86,8 +86,10 @@ public class TronUsdtEventLogHandler extends ErcUsdtEventLogHandler {
     protected UsdtTransferEventBO transferBO(TronEventLogDTO logDTO) {
         Map<String, String> result = logDTO.getResult();
         // tron hex地址，是41开头，而我们数据库实际需要 0x开头
-        String from = "0x" + result.get("from").substring(2);
-        String to = "0x" + result.get("to").substring(2);
+        String from = result.get("from");
+        String to = result.get("to");
+        from = from.startsWith("41") ? "0x".concat(from) : "0x41".concat(from);
+        to = to.startsWith("41") ? "0x".concat(to) : "0x41".concat(to);
         return buildUsdtTransferEventBO(ProtocolTypeEnum.TRC, from, to,
                 ChainUtils.toTronPlatformVal(new BigDecimal(result.get("value"))),
                 logDTO.getTransaction_id(), ChainEventType.TRC_USDT_TRANS);
