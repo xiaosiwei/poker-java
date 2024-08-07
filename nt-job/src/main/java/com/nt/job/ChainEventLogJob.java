@@ -54,6 +54,7 @@ public class ChainEventLogJob implements InitializingBean {
             return;
         }
         try {
+            log.warn("[Log sync] start...");
             long begin = System.currentTimeMillis();
             CountDownLatch countDownLatch = new CountDownLatch(handlerMap.keySet().size());
             for (AbstractEventLogHandler<?> handler : handlerMap.values()) {

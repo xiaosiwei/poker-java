@@ -36,6 +36,19 @@ public class HexUtils {
         }
     }
 
+    public static String getTrcHexAddr(String sourceHexAddr) {
+        if (sourceHexAddr.startsWith("0x41")) {
+            return sourceHexAddr;
+        }
+        if (sourceHexAddr.startsWith("0x")) {
+            return "0x41".concat(sourceHexAddr.substring(2));
+        }
+        if (sourceHexAddr.startsWith("41")) {
+            return "0x".concat(sourceHexAddr);
+        }
+        return "0x41".concat(sourceHexAddr);
+    }
+
     public static Long trans16To10(String hexStr) {
         return hexStr.startsWith("0x")
                 ? Long.parseLong(hexStr.substring(2), 16) : Long.parseLong(hexStr, 16);
