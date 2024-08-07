@@ -84,6 +84,27 @@ public class ChainUserWalletRepositoryImpl extends ServiceImpl<ChainUserWalletMa
         return getOne(wrapper);
     }
 
+    @Override
+    public ChainUserWalletDO getFreeOne(Integer protocolType) {
+        LambdaQueryWrapper<ChainUserWalletDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.lt(ChainUserWalletDO::getUserId, 0);
+        wrapper.eq(ChainUserWalletDO::getAdminUserId, -1);
+        wrapper.eq(ChainUserWalletDO::getProtocol, protocolType);
+        wrapper.eq(ChainUserWalletDO::getStatus, 0);
+        wrapper.last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
+    @Override
+    public long countFree(Integer protocolType) {
+        LambdaQueryWrapper<ChainUserWalletDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.lt(ChainUserWalletDO::getUserId, 0);
+        wrapper.eq(ChainUserWalletDO::getAdminUserId, -1);
+        wrapper.eq(ChainUserWalletDO::getProtocol, protocolType);
+        wrapper.eq(ChainUserWalletDO::getStatus, 0);
+        return count(wrapper);
+    }
+
     private LambdaQueryWrapper<ChainUserWalletDO> buildWrapperByParam(ChainUserWalletQueryParam param) {
         LambdaQueryWrapper<ChainUserWalletDO> result = new LambdaQueryWrapper<>();
         result.eq(Objects.nonNull(param.getAdminUserId()), ChainUserWalletDO::getAdminUserId, param.getAdminUserId());

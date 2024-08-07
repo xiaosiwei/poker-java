@@ -1,29 +1,18 @@
 package com.nt.job;
 
-import com.alibaba.fastjson2.JSON;
-import com.nt.common.enums.ChainEventType;
-import com.nt.handler.AbstractEventLogHandler;
-import com.nt.repository.chain.ChainEventLogRepository;
-import com.nt.repository.chain.ChainUserWalletRepository;
-import com.nt.repository.chain.domain.ChainEventLogDO;
-import com.nt.utils.AsyncUtils;
-import com.nt.utils.CountDownLatchUtils;
+import com.nt.common.enums.ProtocolTypeEnum;
+import com.nt.repository.chain.domain.ChainUserWalletDO;
+import com.nt.service.ChainUserWalletService;
+import com.nt.utils.SimpleSnowflake;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.logging.log4j.ThreadContext;
-import org.springframework.beans.factory.InitializingBean;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -32,10 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class WalletGenJob {
 
+    private static final Long FREE_THRESHOLD = 200L; //保持200个钱包空闲
+
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     @Resource
-    private ChainUserWalletRepository chainUserWalletRepository;
+    private ChainUserWalletService chainUserWalletService;
 
     /**
      * 每分钟执行一次，尝试自动生成钱包
@@ -49,11 +40,8 @@ public class WalletGenJob {
             return;
         }
         try {
-            long begin = System.currentTimeMillis();
-
-
-
-            log.info("[Wallet Gen] complete, cost={}", System.currentTimeMillis());
+            this.genWallet(ProtocolTypeEnum.ERC);
+            this.genWallet(ProtocolTypeEnum.TRC);
         } catch (Throwable t) {
             log.error("[Log sync]sync exception", t);
         } finally {
@@ -61,6 +49,21 @@ public class WalletGenJob {
         }
     }
 
+    private void genWallet(ProtocolTypeEnum protocolType) {
+        try {
+            long begin = System.currentTimeMillis();
+            long freeCount = chainUserWalletService.countFree(protocolType);
+            if (FREE_THRESHOLD >= freeCount) {
+                for (long i = 0L; i < FREE_THRESHOLD; i++) {
+                    ChainUserWalletDO walletDO = chainUserWalletService.generateWallet(-1L, -SimpleSnowflake.nextId(), protocolType, 0);
+                    log.info("[Wallet Gen] protocol={}, idx={}, id={}, addr={}", protocolType.name(), i, walletDO.getId(), walletDO.getAddr());
+                }
+            }
+            log.info("[Wallet Gen] gen complete, protocol:{} complete, cost={}", protocolType.name(), System.currentTimeMillis() - begin);
+        } catch (Throwable t) {
+            log.warn("[Wallet Gen] exception", t);
+        }
+    }
 
 
 }

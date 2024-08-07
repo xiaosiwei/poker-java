@@ -29,5 +29,9 @@ public interface ChainUserWalletRepository extends IService<ChainUserWalletDO> {
 
     ChainUserWalletDO getByHexAddress(String hexAddr, Integer protocolType);
 
+    ChainUserWalletDO getFreeOne(Integer protocolType);
+
+    long countFree(Integer protocolType);
+
 
 }

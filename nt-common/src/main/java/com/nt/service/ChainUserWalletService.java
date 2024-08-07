@@ -14,6 +14,12 @@ public interface ChainUserWalletService {
      */
     ChainUserWalletDO getByUserId(Long userId, ProtocolTypeEnum protocolType);
 
+    ChainUserWalletDO bindWallet(Long adminUserId, Long userId, ProtocolTypeEnum protocolType);
+
+    ChainUserWalletDO generateWallet(Long adminUserId, Long userId, ProtocolTypeEnum protocolType, Integer status);
+
+    long countFree(ProtocolTypeEnum protocolType);
+
     ChainUserWalletDO getByAddress(String addr, ProtocolTypeEnum protocolType);
 
     ChainUserWalletDO getByHexAddress(String hexAddr, ProtocolTypeEnum protocolType);

@@ -65,6 +65,8 @@ public interface IResponseStatusMsg extends IEnumItem<Integer, String> {
         ALREADY_SIT_DOWN(5033, "你已在本桌坐下，如有问题，请手动请刷新!"),
 
         INCR_DATA_ERROR(5034, "保险数据异常，无法操作!"),
+
+        CHAIN_WALLET_NOT_ENOUGH(5035, "链上钱包不足!"),
         FUCK_MSG(9999, "FUCK!!!"),
         ;
 

@@ -49,4 +49,7 @@ public class ChainUserWalletDO extends BaseDO {
     @ApiModelProperty("归集状态：0=未进行，1=归集中")
     private Integer gatherStatus;
 
+    @ApiModelProperty("状态：0=未分配，1=已分配")
+    private Integer status;
+
 }
