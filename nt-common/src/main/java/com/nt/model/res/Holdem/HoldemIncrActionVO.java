@@ -42,9 +42,6 @@ public class HoldemIncrActionVO extends BaseActionVO {
     @ApiModelProperty("赔率：incrStatus=2时有值")
     private BigDecimal odds;
 
-    @ApiModelProperty("需要支付的金额：incrStatus=2时有值")
-    private BigDecimal incrAmount;
-
     @ApiModelProperty("底池金额")
     private BigDecimal poolAmount;
 

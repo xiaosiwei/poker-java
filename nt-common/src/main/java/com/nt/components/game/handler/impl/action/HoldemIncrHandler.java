@@ -47,7 +47,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     }
 
-    public static HoldemIncrActionVO doIncr(HoldemActionHandlerBO handlerBO){
+    public static HoldemIncrActionVO doIncr(HoldemActionHandlerBO handlerBO) {
         //计算是否需要保险之前先刷新奖池
         handlerBO.calculateRewardPool();
         HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO);
@@ -157,23 +157,32 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         actionVO.setOtherCards4Out(otherCards4Out);
 
         if (outs.size() == 0) {
-            actionVO.setOdds(BigDecimal.ZERO);
-            //整数返回，向上取整
-            actionVO.setIncrAmount(BigDecimal.ZERO);
+            log.warn("incr check -> outs is empty, gameId={}", handlerBO.getGameDO().getId());
+            return null;
         } else {
             BigDecimal odds = BigDecimal.valueOf(handlerBO.getGameBO().getDeck().size())
                     .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(0.95))
                     .subtract(BigDecimal.ONE);
-
             BigDecimal playerBet = poolBO.getPlayerBetAmount(leaderPlayer.getId());
 
+            List<HoldemIncrActionVO.IncrItem> itemList = buildItems(handlerBO.getGameBO().getCurrentStage(), poolBO.getAmount(), playerBet, odds);
+            boolean allZero = true;
+            for (HoldemIncrActionVO.IncrItem incrItem : itemList) {
+                if (incrItem.getAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    allZero = false;
+                    break;
+                }
+            }
+            if (allZero) {
+                log.warn("incr check -> all pay amt is zero, ignore incr, gameId={}", handlerBO.getGameDO().getId());
+                return null;
+            }
             actionVO.setOdds(odds);
             actionVO.setPoolAmount(poolBO.getAmount());
             actionVO.setPlayerBetAmount(playerBet);
-            actionVO.setIncrItems(buildItems(handlerBO.getGameBO().getCurrentStage(), poolBO.getAmount(), playerBet, odds));
+            actionVO.setIncrItems(itemList);
         }
-
         return actionVO;
     }
 
@@ -181,11 +190,25 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         List<HoldemIncrActionVO.IncrItem> itemList = new ArrayList<>();
         //转牌阶段只允许最多购买1/3池
         // 1/2 满池 只允许河牌阶段购买
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage), "1/3池", poolAmount.multiply(BigDecimal.valueOf(0.33)).divide(odds, 0, RoundingMode.DOWN)));
-        itemList.add(new HoldemIncrActionVO.IncrItem(!HoldemGameStage.FLOP.equalByCode(gameStage), "1/2池", poolAmount.multiply(BigDecimal.valueOf(0.5)).divide(odds, 0, RoundingMode.DOWN)));
-        itemList.add(new HoldemIncrActionVO.IncrItem(!HoldemGameStage.FLOP.equalByCode(gameStage), "满池", poolAmount.divide(odds, 0, RoundingMode.DOWN)));
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage), "1/8池", poolAmount.multiply(BigDecimal.valueOf(0.125)).divide(odds, 0, RoundingMode.DOWN)));
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage), "保本", playerBet.divide(odds, 0, RoundingMode.DOWN)));
+        BigDecimal payAmt13 = poolAmount.multiply(BigDecimal.valueOf(0.34)).divide(odds, 0, RoundingMode.DOWN);
+        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmt13.compareTo(BigDecimal.ZERO) > 0,
+                "1/3池", payAmt13));
+
+        BigDecimal payAmt12 = poolAmount.multiply(BigDecimal.valueOf(0.5)).divide(odds, 0, RoundingMode.DOWN);
+        itemList.add(new HoldemIncrActionVO.IncrItem(!HoldemGameStage.FLOP.equalByCode(gameStage) && payAmt12.compareTo(BigDecimal.ZERO) > 0,
+                "1/2池", payAmt12));
+
+        BigDecimal payAmtAll = poolAmount.divide(odds, 0, RoundingMode.DOWN);
+        itemList.add(new HoldemIncrActionVO.IncrItem(!HoldemGameStage.FLOP.equalByCode(gameStage) && payAmtAll.compareTo(BigDecimal.ZERO) > 0,
+                "满池", payAmtAll));
+
+        BigDecimal payAmt18 = poolAmount.multiply(BigDecimal.valueOf(0.125)).divide(odds, 0, RoundingMode.DOWN);
+        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmt18.compareTo(BigDecimal.ZERO) > 0,
+                "1/8池", payAmt18));
+
+        BigDecimal payAmtBet = playerBet.divide(odds, 0, RoundingMode.DOWN);
+        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmtBet.compareTo(BigDecimal.ZERO) > 0,
+                "保本", payAmtBet));
         return itemList;
     }
 
