@@ -66,7 +66,7 @@ public class ChainUserWalletServiceImpl implements ChainUserWalletService {
     @Override
     public ChainUserWalletDO bindWallet(Long adminUserId, Long userId, ProtocolTypeEnum protocolType) {
         try (AutoReleaseLock lock = redisLock.tryLockAndWait(RedisLockTypeEnum.WALLET_BIND, protocolType.getCode())) {
-            if (lock.getSuccess()) {
+            if (!lock.getSuccess()) {
                 log.warn("bind wallet -> get lock fail");
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.LOCK_FAIL);
             }
