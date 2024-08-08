@@ -106,13 +106,11 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             }
         }
 
-        if (!p1 || !p2) {
-            if (!p1) {
-                handlerBO.getRunningData().getWssVO().getTips().setTips("最大奖池玩家不为2人，不触发保险!");
-            }
 
-            if (!p2) {
-                handlerBO.getRunningData().getWssVO().getTips().setTips("没有玩家全押, 不触发保险!");
+
+        if (!p1 || !p2) {
+            if (poolBO.getPlayerIds().size() > 2) {
+                handlerBO.getRunningData().getWssVO().getTips().setTips("最大奖池玩家不为2人，不触发保险!");
             }
 
             log.info("incr check -> the max pool can not buy incr, gameId={}, p1={}, p2={}", handlerBO.getGameDO().getId(), p1, p2);
