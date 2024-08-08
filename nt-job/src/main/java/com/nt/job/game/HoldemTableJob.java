@@ -91,9 +91,15 @@ public class HoldemTableJob {
             CountDownLatch countDownLatch = new CountDownLatch(tableDOList.size());
             for (TableDO tableDO : tableDOList) {
                 log.info("auto start game，begin check data,tableId={}, tableNo={}", tableDO.getId(), tableDO.getTableNo());
-                if (!tableHelper.checkTable(tableDO)) {
-                    countDownLatch.countDown();
+                try {
+                    if (!tableHelper.checkTable(tableDO)) {
+                        continue;
+                    }
+                } catch (Throwable t) {
+                    log.error("check table error, tableId=" + tableDO.getId(), t);
                     continue;
+                }finally {
+                    countDownLatch.countDown();
                 }
                 AsyncUtils.execute(() -> {
                     try {

@@ -18,10 +18,7 @@ import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
-import com.nt.model.res.Holdem.HoldemGameStageVO;
-import com.nt.model.res.Holdem.HoldemNextActionVO;
-import com.nt.model.res.Holdem.HoldemTableActionMsgVO;
-import com.nt.model.res.Holdem.HoldemWssGameActionMsgVO;
+import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerActionDO;
 import com.nt.repository.game.domain.PlayerDO;
@@ -143,7 +140,8 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             List<GameSettlementBO.GameWinnerInfo> winners = settlementBO.getWinners();
             this.doWinner(playerDOMap, winners);
             //计算保险
-            this.doIncr(handlerBO, playerDOMap);
+            HoldemWssWinnerMsgVO winWssMsg = handlerBO.getRunningData().getWssVO().getWinAct();
+            this.doIncr(handlerBO, playerDOMap, winWssMsg);
             //保位离场处理
             this.standUpPlayer(handlerBO);
             //离场处理
@@ -351,23 +349,33 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
         return gameAct;
     }
 
-    private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap) {
+    private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap, HoldemWssWinnerMsgVO winWssMsg) {
+        Map<Long, HoldemWssWinnerMsgVO.WinnerInfo> wssWinInfoMap = CollectionUtils.isEmpty(winWssMsg.getWinners()) ?
+                new HashMap<>() : winWssMsg.getWinners().stream().collect(Collectors.toMap(HoldemWssWinnerMsgVO.WinnerInfo::getPlayerId, win -> win));
         for (GamePlayerRelationDO relationDO : handlerBO.getRelationList()) {
             HoldemGamePlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
-            if (playerBO.getFlopIncr() != null) {
-                this.calPlayerIncrAmount(playerBO, playerBO.getFlopIncr(), handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()));
+
+            HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = wssWinInfoMap.get(relationDO.getPlayerId());
+            HoldemWssWinnerMsgVO.WinnerInfo flopIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getFlopIncr(), handlerBO.getGameBO(),
+                    playerDOMap.get(relationDO.getPlayerId()), winnerInfo);
+            if (null != flopIncrWin) {
+                winWssMsg.getIncrWins().add(flopIncrWin);
             }
-            if (playerBO.getRiverIncr() != null) {
-                this.calPlayerIncrAmount(playerBO, playerBO.getRiverIncr(), handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()));
+            HoldemWssWinnerMsgVO.WinnerInfo riverIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getRiverIncr(), handlerBO.getGameBO(),
+                    playerDOMap.get(relationDO.getPlayerId()), winnerInfo);
+            if (null != riverIncrWin) {
+                winWssMsg.getIncrWins().add(riverIncrWin);
             }
             //刷回数据
             relationDO.setBizValue(JSON.toJSONString(playerBO));
         }
     }
 
-    private void calPlayerIncrAmount(HoldemGamePlayerBO playerBO, HoldemGamePlayerBO.Incr incr, HoldemGameBO gameBO, PlayerDO playerDO) {
-        if (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus())
-                || IncrStatus.NO_MATCHED.equalByCode(incr.getIncrStatus())) {
+    private HoldemWssWinnerMsgVO.WinnerInfo calPlayerIncrAmount(HoldemGamePlayerBO playerBO, HoldemGamePlayerBO.Incr incr, HoldemGameBO gameBO,
+                                                                PlayerDO playerDO, HoldemWssWinnerMsgVO.WinnerInfo wssWinnerInfo) {
+
+        HoldemWssWinnerMsgVO.WinnerInfo incrWin = null;
+        if (null != incr && (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus()) || IncrStatus.NO_MATCHED.equalByCode(incr.getIncrStatus()))) {
             log.info("settlement，player buy incr，playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
             gameBO.setIncrPayAmount(gameBO.getIncrPayAmount().add(incr.getPayAmt()));
             playerDO.setChipAmount(playerDO.getChipAmount().subtract(incr.getPayAmt()));
@@ -377,13 +385,27 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
                 playerDO.setChipAmount(playerDO.getChipAmount().add(incr.getOdds()));
                 playerBO.setIncrOddsAmount(playerBO.getIncrOddsAmount().add(incr.getOddsAmt()));
                 log.info("settlement，player buy incr，and it matched, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
+
+                incrWin = new HoldemWssWinnerMsgVO.WinnerInfo();
+                incrWin.setPlayerId(playerDO.getId());
+                incrWin.setSeatNo(playerDO.getSeatNo());
+                incrWin.setAmt(incr.getOddsAmt());
+                incrWin.setAfterAmt(playerDO.getChipAmount());
             }
+            //获胜金额wss扣除保险的支付费用
+            if (null != wssWinnerInfo) {
+                wssWinnerInfo.setAmt(wssWinnerInfo.getAmt().subtract(incr.getPayAmt()));
+            }
+            log.info("settlement，player give up incr, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
         }
-        log.info("settlement，player give up incr, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
+        if (null != wssWinnerInfo) {
+            //更新消息推送的最终余额
+            wssWinnerInfo.setAfterAmt(playerDO.getChipAmount());
+        }
+        return incrWin;
     }
 
-    private void doWinner(Map<Long, PlayerDO> playerDOMap,
-                          List<GameSettlementBO.GameWinnerInfo> winners) {
+    private void doWinner(Map<Long, PlayerDO> playerDOMap, List<GameSettlementBO.GameWinnerInfo> winners) {
         if (CollectionUtils.isNotEmpty(winners)) {
             for (GameSettlementBO.GameWinnerInfo winner : winners) {
                 PlayerDO playerDO = playerDOMap.get(winner.getPlayerId());
