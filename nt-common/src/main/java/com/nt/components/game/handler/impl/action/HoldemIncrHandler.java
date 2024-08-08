@@ -214,7 +214,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         //转牌阶段只允许最多购买1/3池
         // 1/2 满池 只允许河牌阶段购买
         BigDecimal payAmt13 = poolAmount.multiply(BigDecimal.valueOf(0.34)).divide(odds, 0, RoundingMode.DOWN);
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmt13.compareTo(BigDecimal.ZERO) > 0,
+        itemList.add(new HoldemIncrActionVO.IncrItem(payAmt13.compareTo(BigDecimal.ZERO) > 0,
                 "1/3池", payAmt13));
 
         BigDecimal payAmt12 = poolAmount.multiply(BigDecimal.valueOf(0.5)).divide(odds, 0, RoundingMode.DOWN);
@@ -226,12 +226,11 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                 "满池", payAmtAll));
 
         BigDecimal payAmt18 = poolAmount.multiply(BigDecimal.valueOf(0.125)).divide(odds, 0, RoundingMode.DOWN);
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmt18.compareTo(BigDecimal.ZERO) > 0,
+        itemList.add(new HoldemIncrActionVO.IncrItem(payAmt18.compareTo(BigDecimal.ZERO) > 0,
                 "1/8池", payAmt18));
 
         BigDecimal payAmtBet = playerBet.divide(odds, 0, RoundingMode.DOWN);
-        itemList.add(new HoldemIncrActionVO.IncrItem(HoldemGameStage.FLOP.equalByCode(gameStage) && payAmtBet.compareTo(BigDecimal.ZERO) > 0,
-                "保本", payAmtBet));
+        itemList.add(new HoldemIncrActionVO.IncrItem(payAmtBet.compareTo(BigDecimal.ZERO) > 0, "保本", payAmtBet));
         return itemList;
     }
 
