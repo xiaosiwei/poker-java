@@ -17,7 +17,6 @@ import com.nt.model.res.Holdem.HoldemPlayerResVO;
 import com.nt.model.res.Holdem.SimplePlayerCard;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.utils.HandEvaluator;
-import com.nt.utils.JacksonUtils;
 import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -250,10 +249,13 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     private static HoldemPlayerResVO chooseLeaderByRank(HoldemPlayerResVO player1, HoldemPlayerResVO player2) {
-        log.info("choose leader -> player1={}, hand1.rank={}, player2={}, hand2.rank={}", player1.getId(), player1.getHandRank(), player2.getId(), player2.getHandRank());
-        if (player1.getHandRank().compareTo(player2.getHandRank()) > 0) {
+        log.info("choose leader -> player1={}, hand1.rank={}, player2={}, hand2.rank={}",
+                player1.getId(), player1.getPokerHand().getRank(), player2.getId(), player2.getPokerHand().getRank());
+//        int res = player1.getHandRank().compareTo(player2.getHandRank());
+        int res = player1.getPokerHand().compareTo(player2.getPokerHand());
+        if (res > 0) {
             return player1;
-        } else if (player1.getHandRank().compareTo(player2.getHandRank()) < 0) {
+        } else if (res < 0) {
             return player2;
         } else {
             return null;

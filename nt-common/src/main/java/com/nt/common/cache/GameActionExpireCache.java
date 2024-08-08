@@ -24,7 +24,7 @@ public class GameActionExpireCache extends ObjectCache<Long> {
 
     @Override
     protected Long timeout() {
-        return 15L; //10秒有效期
+        return 30L;
     }
 
     public void set(String key, Long value, Long timeout) {

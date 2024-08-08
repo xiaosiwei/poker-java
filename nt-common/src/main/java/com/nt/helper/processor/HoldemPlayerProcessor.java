@@ -81,7 +81,8 @@ public class HoldemPlayerProcessor {
             //设置牌型
             if (CollectionUtils.isNotEmpty(resVO.getHoldCards())) {
                 PokerHand hand = evaluator.evaluateHand(resVO.getHoldCards(), commCards);
-                resVO.setHandRank(hand.getRank());
+                resVO.setPokerHand(hand);
+//                resVO.setHandRank(hand.getRank());
             }
             result.add(resVO);
         }

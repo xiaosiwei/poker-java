@@ -57,8 +57,11 @@ public class HoldemPlayerResVO {
     @ApiModelProperty("持卡")
     private List<Card> holdCards;
 
-    @ApiModelProperty("持卡牌型")
-    private PokerHand.HandRank handRank;
+    @ApiModelProperty("最佳持卡")
+    private PokerHand pokerHand;
+
+//    @ApiModelProperty("持卡牌型")
+//    private PokerHand.HandRank handRank;
 
     @ApiModelProperty("持卡数: 如果holdCards为空，但此字段值为2，则给展示2张")
     private Integer holdCardNum;
