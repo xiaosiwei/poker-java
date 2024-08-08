@@ -39,4 +39,7 @@ public class HoldemWssMsgVO {
     @ApiModelProperty("下一个动作信息")
     private HoldemNextActionVO nextAct;
 
+    @ApiModelProperty("提示消息")
+    private HoldemTipsMessageVO tips = new HoldemTipsMessageVO();
+
 }

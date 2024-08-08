@@ -51,11 +51,10 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         //计算是否需要保险之前先刷新奖池
         handlerBO.calculateRewardPool();
         HoldemIncrActionVO incrActionVO = buildHoldemIncrActionVO(handlerBO);
-        if (null == incrActionVO || incrActionVO.getOdds().compareTo(BigDecimal.valueOf(0.1)) <= 0) {
+        if (null == incrActionVO) {
             //赔率小于0.1 或者 未达到触发保险条件 不推荐购买保险
             handlerBO.getGameBO().setIncrStatus(IncrStatus.NON.getCode());
-            log.info("incr check -> The game no need buy incr or the odds is to low，give up，gameId={}, odds={}",
-                    handlerBO.getGameDO().getId(), null == incrActionVO ? BigDecimal.valueOf(-1) : incrActionVO.getOdds());
+            log.info("incr check -> The game no need buy incr, give up，gameId={}", handlerBO.getGameDO().getId());
         } else {
             handlerBO.getGameBO().setIncrStatus(IncrStatus.BUYING.getCode());
             //设置超时时间
@@ -109,6 +108,14 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
         }
 
         if (!p1 || !p2) {
+            if (!p1) {
+                handlerBO.getRunningData().getWssVO().getTips().setTips("比牌玩家超过2人，不触发保险!");
+            }
+
+            if (!p2) {
+                handlerBO.getRunningData().getWssVO().getTips().setTips("没有玩家全押, 不触发保险!");
+            }
+
             log.info("incr check -> the max pool can not buy incr, gameId={}, p1={}, p2={}", handlerBO.getGameDO().getId(), p1, p2);
             return null;
         }
@@ -117,6 +124,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (leaderPlayer == null) {
             log.info("incr check -> the max pool can not buy incr, because has no leader, gameId={}", handlerBO.getGameDO().getId());
+            handlerBO.getRunningData().getWssVO().getTips().setTips("没有领先玩家, 不触发保险!");
             return null;
         }
         //另一个玩家就是临时失败者
@@ -165,12 +173,19 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (outs.size() == 0) {
             log.warn("incr check -> outs is empty, gameId={}", handlerBO.getGameDO().getId());
+            handlerBO.getRunningData().getWssVO().getTips().setTips("领先者outs为空, 不触发保险!");
             return null;
         } else {
             BigDecimal odds = BigDecimal.valueOf(handlerBO.getGameBO().getDeck().size())
                     .divide(BigDecimal.valueOf(outs.size()), 4, RoundingMode.DOWN)
                     .multiply(BigDecimal.valueOf(0.95))
                     .subtract(BigDecimal.ONE);
+
+            if (odds.compareTo(BigDecimal.valueOf(0.1)) <= 0) {
+                handlerBO.getRunningData().getWssVO().getTips().setTips("保险赔率过低, 不触发保险!");
+                return null;
+            }
+
             BigDecimal playerBet = poolBO.getPlayerBetAmount(leaderPlayer.getId());
 
             List<HoldemIncrActionVO.IncrItem> itemList = buildItems(handlerBO.getGameBO().getCurrentStage(), poolBO.getAmount(), playerBet, odds);
@@ -183,6 +198,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             }
             if (allZero) {
                 log.warn("incr check -> all pay amt is zero, ignore incr, gameId={}", handlerBO.getGameDO().getId());
+                handlerBO.getRunningData().getWssVO().getTips().setTips("奖池注额过低, 不触发保险!");
                 return null;
             }
             actionVO.setOdds(odds);
