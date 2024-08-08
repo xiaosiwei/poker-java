@@ -102,6 +102,7 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
         if (GameStatus.CLOSE.equalByCode(handlerBO.getGameDO().getStatus())) {
             leavePlayers = this.doSettlement(handlerBO);
         } else if (null != stageVO.getIncrAct()) {
+            gamingDataService.refresh(handlerBO, false);
             //保险动作超时缓存
             gameActionExpireCache.set(handlerBO.getGameDO().getId().toString(), stageVO.getIncrAct().getExpireMills(), INCR_EXPIRE_SECONDS);
             log.info("buy incr -> save incr action expire cache for game, gameId={}", handlerBO.getGameDO().getId());
