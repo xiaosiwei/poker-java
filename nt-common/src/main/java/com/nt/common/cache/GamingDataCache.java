@@ -19,7 +19,7 @@ public class GamingDataCache extends HashCache<ActionHandlerBO> {
 
     @Override
     protected Long timeout() {
-        return 5 * 60 * 1000L; //5分钟有效期
+        return 30 * 60 * 1000L; //30分钟有效期
     }
 
 }

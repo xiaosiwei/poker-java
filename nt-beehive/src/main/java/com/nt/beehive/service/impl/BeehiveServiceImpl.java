@@ -106,10 +106,11 @@ public class BeehiveServiceImpl implements BeehiveService {
 
             String data = JSON.toJSONString(reqVO);
 
-            if (!channel.isActive()) {
-                log.warn("WS -> Channel is not active, userId={}, message={}", userId, data);
-                return;
-            }
+//            if (!channel.isActive()) {
+//                log.warn("WS -> Channel is not active, userId={}, message={}", userId, data);
+//                return;
+//            }
+
             TextWebSocketFrame frame = new TextWebSocketFrame(data);
             channel.writeAndFlush(frame).addListener((ChannelFutureListener) future -> {
                 if (future.isSuccess()) {
