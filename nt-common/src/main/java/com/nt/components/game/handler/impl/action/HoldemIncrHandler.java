@@ -64,10 +64,17 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
             //更新gameBO
             handlerBO.getGameBO().setIncrPlayerId(incrActionVO.getPlayerId());
-            //保存会员保险数据
-            GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream().filter(rela -> rela.getPlayerId().compareTo(incrActionVO.getPlayerId()) == 0)
-                    .findFirst().get();
-            HoldemGamePlayerBO leaderPlayerBO = JacksonUtils.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
+
+            GamePlayerRelationDO relationDO;
+            HoldemGamePlayerBO leaderPlayerBO;
+            if (incrActionVO.getPlayerId().compareTo(handlerBO.getPlayerDO().getId()) == 0) { //保险用户是当前用户
+                relationDO = handlerBO.getRelationDO();
+                leaderPlayerBO = handlerBO.getPlayerBO();
+            } else {
+                relationDO = handlerBO.getRelationList().stream().filter(rela -> rela.getPlayerId().compareTo(incrActionVO.getPlayerId()) == 0)
+                        .findFirst().get();
+                leaderPlayerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
+            }
             HoldemGamePlayerBO.Incr incr = new HoldemGamePlayerBO.Incr(incrActionVO.getOuts(), BigDecimal.ZERO, BigDecimal.ZERO, incrActionVO.getOdds(), IncrStatus.BUYING.getCode());
             if (HoldemGameStage.FLOP.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
                 leaderPlayerBO.setFlopIncr(incr);
