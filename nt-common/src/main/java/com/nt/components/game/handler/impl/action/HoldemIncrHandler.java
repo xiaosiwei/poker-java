@@ -109,7 +109,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (!p1 || !p2) {
             if (!p1) {
-                handlerBO.getRunningData().getWssVO().getTips().setTips("比牌玩家超过2人，不触发保险!");
+                handlerBO.getRunningData().getWssVO().getTips().setTips("最大奖池玩家不为2人，不触发保险!");
             }
 
             if (!p2) {
