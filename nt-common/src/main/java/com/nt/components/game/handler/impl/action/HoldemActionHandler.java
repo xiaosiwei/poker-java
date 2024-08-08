@@ -382,7 +382,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             playerBO.setIncrPayAmount(playerBO.getIncrPayAmount().add(incr.getPayAmt()));
             if (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus())) {
                 gameBO.setOddsAmount(gameBO.getOddsAmount().add(incr.getOddsAmt()));
-                playerDO.setChipAmount(playerDO.getChipAmount().add(incr.getOdds()));
+                playerDO.setChipAmount(playerDO.getChipAmount().add(incr.getOddsAmt()));
                 playerBO.setIncrOddsAmount(playerBO.getIncrOddsAmount().add(incr.getOddsAmt()));
                 log.info("settlement，player buy incr，and it matched, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
 
