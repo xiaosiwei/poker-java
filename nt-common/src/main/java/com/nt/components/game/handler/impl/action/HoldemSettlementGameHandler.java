@@ -109,6 +109,9 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
         for (HoldemRewardPoolBO rewardPoolBO : handlerBO.getGameBO().getRewardPoolList()) {
             //如果奖池的注额、和比对玩家都是同一个人，那么奖池无需参与分成
             if (isOwnerPool(rewardPoolBO)) {
+                //记录一下胜利明细
+                rewardPoolBO.getPlayerWinList().add(
+                        new HoldemRewardPoolBO.PlayerWin(rewardPoolBO.getWinnerPlayerIds().get(0), rewardPoolBO.getAmount()));
                 continue;
             }
 
