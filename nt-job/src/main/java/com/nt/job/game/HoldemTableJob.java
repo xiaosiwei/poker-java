@@ -74,7 +74,7 @@ public class HoldemTableJob {
     @Scheduled(cron = "0/1 * * * * ?")
     @Async("cdsJobPool")
     public void startOneGame() {
-        //ThreadContext.put("logId", RandomCodeUtils.genCode(20));
+        ThreadContext.put("logId", RandomCodeUtils.genCode(20));
         if (!running.compareAndSet(false, true)) {
             log.warn("auto start game -> pre task is processing, skip this task");
             return;
