@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -13,6 +14,6 @@ import java.util.List;
 public class HoldemTipsMessageVO extends BaseActionVO {
 
     @ApiModelProperty("提示消息")
-    private String tips;
+    private List<String> tips = new ArrayList<>();
 
 }

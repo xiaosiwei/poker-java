@@ -51,10 +51,6 @@ public class HoldemIncrActionVO extends BaseActionVO {
     @ApiModelProperty("购买保险的可选项")
     private List<IncrItem> incrItems;
 
-    @ApiModelProperty("文字提示")
-    private String remark;
-
-
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

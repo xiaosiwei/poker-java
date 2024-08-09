@@ -54,7 +54,7 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
 
         HoldemGamePlayerBO.Incr incr = HoldemGameStage.FLOP.equals(gameStage) ? handlerBO.getPlayerBO().getFlopIncr() : handlerBO.getPlayerBO().getRiverIncr();
 
-        String remark = "";
+        String remark;
         if (IncrStatus.DONE.equalByCode(handlerBO.getRunningData().getIncrStatus())) {
             handlerBO.getGameBO().setIncrStatus(IncrStatus.DONE.getCode());
             HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(handlerBO);
@@ -67,14 +67,19 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
             //判断下一张牌是否出现在outs里
             if (incr.getOuts().contains(handlerBO.getGameBO().getDeck().get(0))) {
                 incr.setIncrStatus(IncrStatus.MATCHED.getCode());
+                remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]买中保险!!!";
             } else {
                 incr.setIncrStatus(IncrStatus.NO_MATCHED.getCode());
-                remark = "您上轮保险未命中，您可再次购买保险";
+                remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]保险未中!!!";
             }
         } else {
             incr.setIncrStatus(IncrStatus.GIVE_UP.getCode());
             handlerBO.getGameBO().setIncrStatus(IncrStatus.GIVE_UP.getCode());
+            remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]放弃保险!!!";
+            handlerBO.getRunningData().getWssVO().addTips(remark);
         }
+
+        handlerBO.getRunningData().getWssVO().addTips(remark);
 
         if (HoldemGameStage.FLOP.equals(gameStage)) {
             //轮次翻转
@@ -85,12 +90,7 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
             stageMsgVO.setCommunityCards(handlerBO.getGameBO().getCommunityCards());
             handlerBO.getRunningData().getWssVO().setStageAct(stageMsgVO);
             //继续保险逻辑
-            HoldemIncrActionVO incrActionVO = HoldemIncrHandler.doIncr(handlerBO);
-            if (null != incrActionVO) {
-                incrActionVO.setRemark(remark);
-//                //新的保险消息
-//                handlerBO.getRunningData().getWssVO().setIncrAct(incrActionVO);
-            }
+            HoldemIncrHandler.doIncr(handlerBO);
         }
     }
 

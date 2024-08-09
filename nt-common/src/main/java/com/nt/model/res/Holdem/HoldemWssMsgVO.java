@@ -42,4 +42,8 @@ public class HoldemWssMsgVO {
     @ApiModelProperty("提示消息")
     private HoldemTipsMessageVO tips = new HoldemTipsMessageVO();
 
+    public void addTips(String tips){
+        this.tips.getTips().add(tips);
+    }
+
 }

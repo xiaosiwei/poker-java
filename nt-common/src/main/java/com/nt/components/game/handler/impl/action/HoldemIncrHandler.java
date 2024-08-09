@@ -110,7 +110,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (!p1 || !p2) {
             if (poolBO.getPlayerIds().size() > 2) {
-                handlerBO.getRunningData().getWssVO().getTips().setTips("最大奖池玩家不为2人，不触发保险!");
+                handlerBO.getRunningData().getWssVO().addTips("最大奖池玩家不为2人，不触发保险!");
             }
 
             log.info("incr check -> the max pool can not buy incr, gameId={}, p1={}, p2={}", handlerBO.getGameDO().getId(), p1, p2);
@@ -121,7 +121,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (leaderPlayer == null) {
             log.info("incr check -> the max pool can not buy incr, because has no leader, gameId={}", handlerBO.getGameDO().getId());
-            handlerBO.getRunningData().getWssVO().getTips().setTips("没有领先玩家, 不触发保险!");
+            handlerBO.getRunningData().getWssVO().addTips("没有领先玩家, 不触发保险!");
             return null;
         }
         //另一个玩家就是临时失败者
@@ -170,7 +170,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         if (outs.size() == 0) {
             log.warn("incr check -> outs is empty, gameId={}", handlerBO.getGameDO().getId());
-            handlerBO.getRunningData().getWssVO().getTips().setTips("领先者outs为空, 不触发保险!");
+            handlerBO.getRunningData().getWssVO().addTips("领先者outs为空, 不触发保险!");
             return null;
         } else {
             BigDecimal odds = BigDecimal.valueOf(handlerBO.getGameBO().getDeck().size())
@@ -179,7 +179,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                     .subtract(BigDecimal.ONE);
 
             if (odds.compareTo(BigDecimal.valueOf(0.1)) <= 0) {
-                handlerBO.getRunningData().getWssVO().getTips().setTips("保险赔率过低, 不触发保险!");
+                handlerBO.getRunningData().getWssVO().addTips("保险赔率过低, 不触发保险!");
                 return null;
             }
 
@@ -198,7 +198,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
             }
             if (allZero || allDisable) {
                 log.warn("incr check -> all pay amt is zero or disable, ignore incr, gameId={}", handlerBO.getGameDO().getId());
-                handlerBO.getRunningData().getWssVO().getTips().setTips("奖池注额过低, 不触发保险!");
+                handlerBO.getRunningData().getWssVO().addTips("奖池注额过低, 不触发保险!");
                 return null;
             }
             actionVO.setOdds(odds);
