@@ -389,9 +389,16 @@ public class AdminCommonFacade {
             param.setTelegramUserId(param.getTelegramId());
         }
         List<Long> queryUserIds = queryUserIds(param);
+        if(
+                (Objects.nonNull(param.getTelegramId())||StringUtils.length(param.getName()) > 4)
+        &&org.apache.commons.collections4.CollectionUtils.isEmpty(queryUserIds)
+        )
+        {
+            return new PageResponseVO<>();
+        }
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
-        BeanUtils.copyProperties(request, queryParam);
+        BeanUtils.copyProperties(param, queryParam);
         queryParam.setUserIds(queryUserIds);
         queryParam.setOrderType(orderChainType);
         IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
@@ -626,6 +633,7 @@ public class AdminCommonFacade {
         queryParam.setId(request.getParam().getTableId());
         queryParam.setWalletType(param.getWalletType());
         queryParam.setStatus(param.getStatus());
+        queryParam.setTableNo(param.getTableNo());
 
         // 因为模式和级别问题，暂时先内存分页
         List<TableDO> tableDOS = tableRepository.listByParam(queryParam);

@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 public class AdminHoldemTableListRequestVO extends AdminBaseRequestVO {
     @ApiModelProperty("精确搜索桌子ID")
     private Long tableId;
+    @ApiModelProperty("精确搜索房号")
+    private Integer tableNo;
     @ApiModelProperty("模式")
     private Integer tableType;
     @ApiModelProperty("级别")

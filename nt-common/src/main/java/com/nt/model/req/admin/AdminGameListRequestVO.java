@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @ApiModel(value = "AdminGameListRequestVO", description = "游戏记录列表请求实体")
 public class AdminGameListRequestVO extends AdminBaseRequestVO {
+    @ApiModelProperty("场次ID")
+    private Long id;
     @ApiModelProperty("桌子ID")
     private Long tableId;
     @ApiModelProperty("钱包类型")

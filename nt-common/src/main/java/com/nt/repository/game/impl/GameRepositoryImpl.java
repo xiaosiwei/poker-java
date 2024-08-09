@@ -68,6 +68,7 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
 
     private LambdaQueryWrapper<GameDO> buildWrapperByParam(GameQueryParam param) {
         LambdaQueryWrapper<GameDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Objects.nonNull(param.getId()), GameDO::getId, param.getId());
         wrapper.eq(Objects.nonNull(param.getStatus()), GameDO::getStatus, param.getStatus());
         wrapper.eq(Objects.nonNull(param.getTableId()), GameDO::getTableId, param.getTableId());
         wrapper.eq(Objects.nonNull(param.getWalletType()), GameDO::getWalletType, param.getWalletType());
