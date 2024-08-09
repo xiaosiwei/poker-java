@@ -25,7 +25,11 @@ public abstract class AsyncUtils {
         String requestId = RequestContext.getRequestId();
         executorService.execute(() -> {
             try {
-                ThreadContext.put("logId", StringUtils.isBlank(requestId) ? RandomCodeUtils.genCode(20) : requestId);
+                String logId = ThreadContext.get("logId");
+                if (StringUtils.isBlank(logId)) {
+                    logId = StringUtils.isBlank(requestId) ? RandomCodeUtils.genCode(20) : requestId;
+                }
+                ThreadContext.put("logId", logId);
                 task.doTask();
             } catch (Exception e) {
                 logger.error("[task execute error]", e);
