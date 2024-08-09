@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @ApiModel(value = "GameQueryParam", description = "数据库请求参数")
@@ -18,4 +19,6 @@ public class GameQueryParam extends GameDO {
     private LocalDateTime startUpdateTime;
     @ApiModelProperty("最后更新时间 - 结束")
     private LocalDateTime endUpdateTime;
+    @ApiModelProperty("桌ID列表")
+    private List<Long> tableIds;
 }

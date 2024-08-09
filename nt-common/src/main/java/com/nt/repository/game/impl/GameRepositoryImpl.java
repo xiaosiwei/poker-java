@@ -10,7 +10,9 @@ import com.nt.model.query.GameQueryParam;
 import com.nt.repository.game.GameRepository;
 import com.nt.repository.game.domain.GameDO;
 import com.nt.repository.game.mapper.GameMapper;
+import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -76,6 +78,7 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
         wrapper.le(Objects.nonNull(param.getEndCreateTime()), GameDO::getCreateTime, param.getEndCreateTime());
         wrapper.ge(Objects.nonNull(param.getStartUpdateTime()), GameDO::getUpdateTime, param.getStartUpdateTime());
         wrapper.le(Objects.nonNull(param.getEndUpdateTime()), GameDO::getUpdateTime, param.getEndUpdateTime());
+        wrapper.in(CollectionUtils.isNotEmpty(param.getTableIds()), GameDO::getTableId, param.getTableIds());
         return wrapper;
     }
 }
