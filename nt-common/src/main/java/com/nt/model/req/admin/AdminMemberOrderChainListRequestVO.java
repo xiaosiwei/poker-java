@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "AdminMemberWithdrawListRequestVO", description = "用户提现列表请求实体")
 public class AdminMemberOrderChainListRequestVO extends AdminBaseRequestVO {
     @ApiModelProperty("单号")
-    private String orderNo;
+    private Long orderNo;
     @ApiModelProperty("用户电报ID")
     private Long telegramId;
     @ApiModelProperty("用户昵称")

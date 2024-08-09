@@ -389,9 +389,16 @@ public class AdminCommonFacade {
             param.setTelegramUserId(param.getTelegramId());
         }
         List<Long> queryUserIds = queryUserIds(param);
+        if(
+                (Objects.nonNull(param.getTelegramId())||StringUtils.length(param.getName()) > 4)
+        &&org.apache.commons.collections4.CollectionUtils.isEmpty(queryUserIds)
+        )
+        {
+            return new PageResponseVO<>();
+        }
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
-        BeanUtils.copyProperties(request, queryParam);
+        BeanUtils.copyProperties(param, queryParam);
         queryParam.setUserIds(queryUserIds);
         queryParam.setOrderType(orderChainType);
         IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
