@@ -17,10 +17,7 @@ import com.nt.repository.game.TableRuleRepository;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.repository.game.domain.TableRuleDO;
-import com.nt.utils.AsyncUtils;
-import com.nt.utils.CountDownLatchUtils;
-import com.nt.utils.JacksonUtils;
-import com.nt.utils.StringBizUtils;
+import com.nt.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.logging.log4j.ThreadContext;
@@ -77,7 +74,9 @@ public class HoldemTableJob {
     @Scheduled(cron = "0/1 * * * * ?")
     @Async("cdsJobPool")
     public void startOneGame() {
-        ThreadContext.put("logId", StringBizUtils.simpleUUID());
+        String requestId = RandomCodeUtils.genCode(20);
+        ThreadContext.put("logId", requestId);
+        RequestContext.set("127.0.0.1", System.currentTimeMillis(), requestId);
         if (!running.compareAndSet(false, true)) {
             log.warn("auto start game -> pre task is processing, skip this task");
             return;
@@ -93,13 +92,13 @@ public class HoldemTableJob {
                 log.info("auto start game，begin check data,tableId={}, tableNo={}", tableDO.getId(), tableDO.getTableNo());
                 try {
                     if (!tableHelper.checkTable(tableDO)) {
+                        countDownLatch.countDown();
                         continue;
                     }
                 } catch (Throwable t) {
                     log.error("check table error, tableId=" + tableDO.getId(), t);
-                    continue;
-                }finally {
                     countDownLatch.countDown();
+                    continue;
                 }
                 AsyncUtils.execute(() -> {
                     try {
