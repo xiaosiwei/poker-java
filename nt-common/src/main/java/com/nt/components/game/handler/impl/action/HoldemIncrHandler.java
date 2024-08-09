@@ -187,14 +187,17 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
             List<HoldemIncrActionVO.IncrItem> itemList = buildItems(handlerBO.getGameBO().getCurrentStage(), poolBO.getAmount(), playerBet, odds);
             boolean allZero = true;
+            boolean allDisable = true;
             for (HoldemIncrActionVO.IncrItem incrItem : itemList) {
                 if (incrItem.getAmount().compareTo(BigDecimal.ZERO) > 0) {
                     allZero = false;
-                    break;
+                }
+                if (incrItem.getEnable()) {
+                    allDisable = false;
                 }
             }
-            if (allZero) {
-                log.warn("incr check -> all pay amt is zero, ignore incr, gameId={}", handlerBO.getGameDO().getId());
+            if (allZero || allDisable) {
+                log.warn("incr check -> all pay amt is zero or disable, ignore incr, gameId={}", handlerBO.getGameDO().getId());
                 handlerBO.getRunningData().getWssVO().getTips().setTips("奖池注额过低, 不触发保险!");
                 return null;
             }
