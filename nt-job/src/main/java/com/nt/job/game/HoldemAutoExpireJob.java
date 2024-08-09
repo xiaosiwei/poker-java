@@ -85,7 +85,7 @@ public class HoldemAutoExpireJob {
                 log.error("auto expire job -> expire game act error", t);
             }
         }
-        log.info("auto expire job -> expire stand up, completed,cost={}", System.currentTimeMillis() - begin);
+        log.info("auto expire job -> expire game act, completed,cost={}", System.currentTimeMillis() - begin);
     }
 
     private void expire4StandUp() {
