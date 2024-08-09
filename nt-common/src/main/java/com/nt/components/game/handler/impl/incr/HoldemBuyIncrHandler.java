@@ -54,7 +54,7 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
 
         HoldemGamePlayerBO.Incr incr = HoldemGameStage.FLOP.equals(gameStage) ? handlerBO.getPlayerBO().getFlopIncr() : handlerBO.getPlayerBO().getRiverIncr();
 
-        String remark;
+        String remark = HoldemGameStage.FLOP.equals(gameStage) ? "转牌阶段，" : "河牌阶段，";
         if (IncrStatus.DONE.equalByCode(handlerBO.getRunningData().getIncrStatus())) {
             handlerBO.getGameBO().setIncrStatus(IncrStatus.DONE.getCode());
             HoldemIncrActionVO incrActionVO = HoldemIncrHandler.buildHoldemIncrActionVO(handlerBO);
@@ -67,15 +67,15 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
             //判断下一张牌是否出现在outs里
             if (incr.getOuts().contains(handlerBO.getGameBO().getDeck().get(0))) {
                 incr.setIncrStatus(IncrStatus.MATCHED.getCode());
-                remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]买中保险!!!";
+                remark = remark + "玩家[" + handlerBO.getPlayerDO().getName() + "]买中保险!!!";
             } else {
                 incr.setIncrStatus(IncrStatus.NO_MATCHED.getCode());
-                remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]保险未中!!!";
+                remark = remark + "玩家[" + handlerBO.getPlayerDO().getName() + "]保险未中!!!";
             }
         } else {
             incr.setIncrStatus(IncrStatus.GIVE_UP.getCode());
             handlerBO.getGameBO().setIncrStatus(IncrStatus.GIVE_UP.getCode());
-            remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]放弃保险!!!";
+            remark = remark + "玩家[" + handlerBO.getPlayerDO().getName() + "]放弃保险!!!";
         }
 
         handlerBO.getRunningData().getWssVO().addTips(remark);
