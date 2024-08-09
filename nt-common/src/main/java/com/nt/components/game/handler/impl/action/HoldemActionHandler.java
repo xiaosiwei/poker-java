@@ -411,7 +411,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     private void fixPoolWinAmt(Long playerId, HoldemGamePlayerBO.Incr incr, List<HoldemRewardPoolBO> pools) {
-        if (CollectionUtils.isNotEmpty(pools)) {
+        if (CollectionUtils.isEmpty(pools)) {
             return;
         }
         for (HoldemRewardPoolBO pool : pools) {
