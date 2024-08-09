@@ -60,11 +60,8 @@ public class HoldemAutoExpireJob {
             return;
         }
         try {
-            long begin = System.currentTimeMillis();
-            log.error("auto expire job -> start...");
             this.expire4StandUp();
             this.expire4GameAct();
-            log.error("auto expire job -> completed, cost={}", System.currentTimeMillis() - begin);
         } catch (Throwable t) {
             log.error("auto expire job -> exception", t);
         } finally {
@@ -78,6 +75,7 @@ public class HoldemAutoExpireJob {
         if (CollectionUtils.isEmpty(gameDOList)) {
             return;
         }
+        long begin = System.currentTimeMillis();
         for (GameDO gameDO : gameDOList) {
             try {
                 if (null == actionExpireCache.get(gameDO.getId().toString())) {
@@ -87,6 +85,7 @@ public class HoldemAutoExpireJob {
                 log.error("auto expire job -> expire game act error", t);
             }
         }
+        log.info("auto expire job -> expire stand up, completed,cost={}", System.currentTimeMillis() - begin);
     }
 
     private void expire4StandUp() {
@@ -94,6 +93,7 @@ public class HoldemAutoExpireJob {
         if (CollectionUtils.isEmpty(playerDOList)) {
             return;
         }
+        long begin = System.currentTimeMillis();
         for (PlayerDO playerDO : playerDOList) {
             try {
                 if (null == playerStandUpExpireCache.get(playerDO.getUserId())) {
@@ -103,5 +103,6 @@ public class HoldemAutoExpireJob {
                 log.error("auto expire job -> expire player stand up error", t);
             }
         }
+        log.info("auto expire job -> expire stand up, completed,cost={}", System.currentTimeMillis() - begin);
     }
 }
