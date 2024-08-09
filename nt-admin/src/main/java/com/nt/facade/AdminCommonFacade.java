@@ -633,6 +633,7 @@ public class AdminCommonFacade {
         queryParam.setId(request.getParam().getTableId());
         queryParam.setWalletType(param.getWalletType());
         queryParam.setStatus(param.getStatus());
+        queryParam.setTableNo(param.getTableNo());
 
         // 因为模式和级别问题，暂时先内存分页
         List<TableDO> tableDOS = tableRepository.listByParam(queryParam);

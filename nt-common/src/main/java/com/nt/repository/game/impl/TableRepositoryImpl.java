@@ -129,6 +129,7 @@ public class TableRepositoryImpl extends ServiceImpl<TableMapper, TableDO> imple
     private LambdaQueryWrapper<TableDO> buildWrapperByParam(TableQueryParam param) {
         LambdaQueryWrapper<TableDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Objects.nonNull(param.getId()), TableDO::getId, param.getId());
+        wrapper.eq(Objects.nonNull(param.getTableNo()), TableDO::getTableNo, param.getTableNo());
         wrapper.eq(Objects.nonNull(param.getAdminUserId()), TableDO::getAdminUserId, param.getAdminUserId());
         wrapper.eq(Objects.nonNull(param.getStatus()), TableDO::getStatus, param.getStatus());
         wrapper.eq(Objects.nonNull(param.getWalletType()), TableDO::getWalletType, param.getWalletType());
