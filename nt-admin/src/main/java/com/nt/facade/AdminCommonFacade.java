@@ -486,6 +486,11 @@ public class AdminCommonFacade {
         return Lists.transform(appUserDOs, AppUserDO::getId);
     }
 
+    private List<Long> queryTableIds(TableQueryParam queryParam) {
+        List<TableDO> tableDOs = tableRepository.listByParam(queryParam);
+        return Lists.transform(tableDOs, TableDO::getId);
+    }
+
     public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
             AdminTokenDTO tokenDTO, PageRequestVO<AdminChainUserWalletListRequestVO> request) {
         pageParamValidate(request);
@@ -701,11 +706,22 @@ public class AdminCommonFacade {
         AdminGameListRequestVO param = request.getParam();
         authValidate(AdminServletUtils.getUserLogin(), param);
 
+        TableQueryParam tableQueryParam=new TableQueryParam();
+        tableQueryParam.setTableNo(param.getTableNo());
+        List<Long> tableIds = queryTableIds(tableQueryParam);
+
+        if(Objects.nonNull(param.getTableNo())&&org.apache.commons.collections4.CollectionUtils.isEmpty(tableIds)){
+            return new PageResponseVO<>();
+        }
+
+
+
         // 只查结束了的游戏
         GameQueryParam queryParam = new GameQueryParam();
         BeanUtils.copyProperties(param, queryParam);
         queryParam.setStatus(GameStatus.CLOSE.getCode());
         queryParam.setWalletType(param.getWalletType());
+        queryParam.setTableIds(tableIds);
         IPage<GameDO> gameDOIPage = gameRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
 
         PageResponseVO<AdminHoldemGameListResVO> result = new PageResponseVO<>();
@@ -736,6 +752,7 @@ public class AdminCommonFacade {
 //            HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
             resVO.setTableType(tableDO.getTableType());
             resVO.setTableScale(tableDO.getTableScale());
+            resVO.setTableNo(tableDO.getTableNo());
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
             HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
             resVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());
