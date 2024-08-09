@@ -47,16 +47,19 @@ public class HoldemProcessor {
             log.info("action auto expire -> action expire key, this game not exist or closed, gameId={}", gameId);
             return;
         }
-        GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream()
-                .filter(play -> play.getSeatNo().equals(handlerBO.getGameBO().getCurSeatNo()))
-                .findFirst().orElse(null);
-        if (null == relationDO) {
-            log.info("action auto expire -> action expire key, invalid seatNo, gameId={}", gameId);
-            return;
-        }
 
         if (IncrStatus.BUYING.equalByCode(handlerBO.getGameBO().getIncrStatus())) {
-            log.info("action auto expire -> action expire key, auto do give up incr , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
+
+            GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream()
+                    .filter(play -> play.getPlayerId().equals(handlerBO.getGameBO().getIncrPlayerId()))
+                    .findFirst().orElse(null);
+            if (null == relationDO) {
+                log.info("action auto expire -> auto give up incr, invalid playerId, gameId={}, incrPlayerId={}",
+                        gameId, handlerBO.getGameBO().getIncrPlayerId());
+                return;
+            }
+            log.info("action auto expire -> action expire key, auto do give up incr , gameId={}, playerId={}, seatNo={}",
+                    gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
             BuyIncrReqVO actionReqVO = new BuyIncrReqVO();
             actionReqVO.setIncrStatus(IncrStatus.GIVE_UP.getCode());
             actionReqVO.setAmount(BigDecimal.ZERO);
@@ -67,7 +70,15 @@ public class HoldemProcessor {
                 log.error("action auto expire -> auto do give up incr action fail", r);
             }
         } else {
-            log.info("action auto expire -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}", gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
+            GamePlayerRelationDO relationDO = handlerBO.getRelationList().stream()
+                    .filter(play -> play.getSeatNo().equals(handlerBO.getGameBO().getCurSeatNo()))
+                    .findFirst().orElse(null);
+            if (null == relationDO) {
+                log.info("action auto expire -> auto fold action, invalid seatNo, gameId={}", gameId);
+                return;
+            }
+            log.info("action auto expire -> action expire key, auto do fold action , gameId={}, playerId={}, seatNo={}",
+                    gameId, relationDO.getPlayerId(), relationDO.getSeatNo());
             List<Integer> curActs = handlerBO.getGameBO().getCurActs();
             PlayerActionReqVO actionReqVO = new PlayerActionReqVO();
             if (null != curActs && curActs.contains(HoldemPlayerAction.CHECK.getCode())) {
