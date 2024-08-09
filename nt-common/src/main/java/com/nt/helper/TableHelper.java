@@ -75,8 +75,9 @@ public class TableHelper {
 
         GameDO gameDO = gameRepository.getLastByTableId(tableDO.getId());
         if (null != gameDO) {
+            LocalDateTime lastUpdateTime = null == gameDO.getUpdateTime() ? gameDO.getCreateTime() : gameDO.getUpdateTime();
             // 默认5秒播放动画时间
-            LocalDateTime canStartTime = gameDO.getUpdateTime().plusSeconds(5);
+            LocalDateTime canStartTime = lastUpdateTime.plusSeconds(5);
             if (canStartTime.isAfter(LocalDateTime.now())) {
                 log.warn("auto start game -> need wait pre game completed, tableId={}", tableDO.getId());
                 return false;
