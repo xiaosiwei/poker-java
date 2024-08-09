@@ -76,7 +76,6 @@ public class HoldemBuyIncrHandler extends HoldemActionHandler {
             incr.setIncrStatus(IncrStatus.GIVE_UP.getCode());
             handlerBO.getGameBO().setIncrStatus(IncrStatus.GIVE_UP.getCode());
             remark = "玩家[" + handlerBO.getPlayerDO().getName() + "]放弃保险!!!";
-            handlerBO.getRunningData().getWssVO().addTips(remark);
         }
 
         handlerBO.getRunningData().getWssVO().addTips(remark);
