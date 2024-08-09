@@ -8,15 +8,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nt.common.enums.WalletTypeEnum;
 import com.nt.model.query.GameQueryParam;
 import com.nt.repository.game.GameRepository;
-import com.nt.repository.game.RoomRepository;
 import com.nt.repository.game.domain.GameDO;
-import com.nt.repository.game.domain.RoomDO;
 import com.nt.repository.game.mapper.GameMapper;
-import com.nt.repository.game.mapper.RoomMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 @Repository
@@ -58,6 +56,13 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
         wrapper.orderByDesc(GameDO::getId);
         wrapper.last("LIMIT 1");
         return getOne(wrapper);
+    }
+
+    @Override
+    public List<GameDO> listByStatus(Integer status) {
+        LambdaQueryWrapper<GameDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(GameDO::getStatus, status);
+        return list(wrapper);
     }
 
     private LambdaQueryWrapper<GameDO> buildWrapperByParam(GameQueryParam param) {

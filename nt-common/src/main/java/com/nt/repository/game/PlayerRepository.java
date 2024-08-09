@@ -27,4 +27,7 @@ public interface PlayerRepository extends IService<PlayerDO> {
     void updateStatus(List<Long> ids, Integer status);
 
     Map<Long, List<PlayerDO>> mapByTableIdsAndStatus(List<Long> tableIds, List<Integer> status);
+
+    List<PlayerDO> listByStatus(Integer status);
+
 }

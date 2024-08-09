@@ -328,7 +328,7 @@ public class HoldemPlayerFacade {
 //    }
 
     @Transactional(rollbackFor = Throwable.class)
-    public Boolean leaveTable(Long userId, Long tableId) {
+    public Boolean leaveTable(Long userId, Long tableId, PlayerStatus playerStatus) {
 
         if (null == tableId) {
             PlayerDO playerDO = playerRepository.getByUserId(userId);
@@ -351,6 +351,13 @@ public class HoldemPlayerFacade {
                 if (null == playerDO) {
                     return true;
                 }
+
+                if (null != playerStatus && !playerStatus.equalByCode(playerDO.getStatus())) {
+                    log.warn("leave tab, current player status is not des status, playerId={}, curStatus={}, requireStatus={}",
+                            playerDO.getId(), playerDO.getStatus(), playerStatus.getCode());
+                    return false;
+                }
+
                 if (PlayerStatus.ONLINE.equalByCode(playerDO.getStatus())) {
                     GameDO lastGame = gameRepository.getLastByTableId(tableId);
                     HoldemActionHandlerBO handlerBO = gamingDataService.getHoldemByGameId(lastGame.getId(), playerDO.getId());

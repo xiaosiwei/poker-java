@@ -20,4 +20,6 @@ public interface GameRepository extends IService<GameDO> {
 
     GameDO getLastByTableId(Long tableId);
 
+    List<GameDO> listByStatus(Integer status);
+
 }

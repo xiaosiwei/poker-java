@@ -109,4 +109,11 @@ public class PlayerRepositoryImpl extends ServiceImpl<PlayerMapper, PlayerDO> im
         return players.stream().collect(Collectors.groupingBy(PlayerDO::getTableId));
     }
 
+    @Override
+    public List<PlayerDO> listByStatus(Integer status) {
+        LambdaQueryWrapper<PlayerDO> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(PlayerDO::getStatus, status);
+        return list(queryWrapper);
+    }
+
 }
