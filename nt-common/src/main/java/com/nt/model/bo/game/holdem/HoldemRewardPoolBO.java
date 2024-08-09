@@ -34,6 +34,8 @@ public class HoldemRewardPoolBO {
     @ApiModelProperty("玩家注额明细")
     private List<PlayerBet> playerBetList = new ArrayList<>();
 
+    @ApiModelProperty("玩家胜利明细")
+    private List<PlayerWin> playerWinList = new ArrayList<>();
 
     public BigDecimal getPlayerBetAmount(Long playerId) {
         PlayerBet playerBet = this.getPlayerBet(playerId);
@@ -53,6 +55,17 @@ public class HoldemRewardPoolBO {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PlayerBet {
+
+        private Long playerId;
+
+        private BigDecimal amount;
+
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PlayerWin {
 
         private Long playerId;
 

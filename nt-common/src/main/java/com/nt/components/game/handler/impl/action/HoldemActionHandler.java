@@ -18,6 +18,7 @@ import com.nt.model.bo.game.HoldemActionRuntimeBO;
 import com.nt.model.bo.game.holdem.HoldemGameBO;
 import com.nt.model.bo.game.holdem.HoldemGamePlayerBO;
 import com.nt.model.bo.game.holdem.HoldemPlayerActionBO;
+import com.nt.model.bo.game.holdem.HoldemRewardPoolBO;
 import com.nt.model.res.Holdem.*;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerActionDO;
@@ -352,17 +353,18 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     private void doIncr(HoldemActionHandlerBO handlerBO, Map<Long, PlayerDO> playerDOMap, HoldemWssWinnerMsgVO winWssMsg) {
         Map<Long, HoldemWssWinnerMsgVO.WinnerInfo> wssWinInfoMap = CollectionUtils.isEmpty(winWssMsg.getWinners()) ?
                 new HashMap<>() : winWssMsg.getWinners().stream().collect(Collectors.toMap(HoldemWssWinnerMsgVO.WinnerInfo::getPlayerId, win -> win));
+
         for (GamePlayerRelationDO relationDO : handlerBO.getRelationList()) {
             HoldemGamePlayerBO playerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
 
             HoldemWssWinnerMsgVO.WinnerInfo winnerInfo = wssWinInfoMap.get(relationDO.getPlayerId());
-            HoldemWssWinnerMsgVO.WinnerInfo flopIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getFlopIncr(), handlerBO.getGameBO(),
-                    playerDOMap.get(relationDO.getPlayerId()), winnerInfo);
+            HoldemWssWinnerMsgVO.WinnerInfo flopIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getFlopIncr(),
+                    handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()), winnerInfo, handlerBO.getRunningData().getWssVO().getPools());
             if (null != flopIncrWin) {
                 winWssMsg.getIncrWins().add(flopIncrWin);
             }
-            HoldemWssWinnerMsgVO.WinnerInfo riverIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getRiverIncr(), handlerBO.getGameBO(),
-                    playerDOMap.get(relationDO.getPlayerId()), winnerInfo);
+            HoldemWssWinnerMsgVO.WinnerInfo riverIncrWin = this.calPlayerIncrAmount(playerBO, playerBO.getRiverIncr(),
+                    handlerBO.getGameBO(), playerDOMap.get(relationDO.getPlayerId()), winnerInfo, handlerBO.getRunningData().getWssVO().getPools());
             if (null != riverIncrWin) {
                 winWssMsg.getIncrWins().add(riverIncrWin);
             }
@@ -372,7 +374,7 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     private HoldemWssWinnerMsgVO.WinnerInfo calPlayerIncrAmount(HoldemGamePlayerBO playerBO, HoldemGamePlayerBO.Incr incr, HoldemGameBO gameBO,
-                                                                PlayerDO playerDO, HoldemWssWinnerMsgVO.WinnerInfo wssWinnerInfo) {
+                                                                PlayerDO playerDO, HoldemWssWinnerMsgVO.WinnerInfo wssWinnerInfo, List<HoldemRewardPoolBO> pools) {
 
         HoldemWssWinnerMsgVO.WinnerInfo incrWin = null;
         if (null != incr && (IncrStatus.MATCHED.equalByCode(incr.getIncrStatus()) || IncrStatus.NO_MATCHED.equalByCode(incr.getIncrStatus()))) {
@@ -396,6 +398,9 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             if (null != wssWinnerInfo) {
                 wssWinnerInfo.setAmt(wssWinnerInfo.getAmt().subtract(incr.getPayAmt()));
             }
+            //纠正奖池玩家实际赢取金额
+            this.fixPoolWinAmt(playerDO.getId(), incr, pools);
+
             log.info("settlement，player give up incr, playerId={}, incrInfo={}", playerDO.getId(), JSON.toJSONString(incr));
         }
         if (null != wssWinnerInfo) {
@@ -403,6 +408,23 @@ public class HoldemActionHandler extends ActionHandler<HoldemActionHandlerBO> {
             wssWinnerInfo.setAfterAmt(playerDO.getChipAmount());
         }
         return incrWin;
+    }
+
+    private void fixPoolWinAmt(Long playerId, HoldemGamePlayerBO.Incr incr, List<HoldemRewardPoolBO> pools) {
+        if (CollectionUtils.isNotEmpty(pools)) {
+            return;
+        }
+        for (HoldemRewardPoolBO pool : pools) {
+            if (pool.getPoolNo() != incr.getPoolNo() || CollectionUtils.isEmpty(pool.getPlayerWinList())) {
+                continue;
+            }
+            log.info("fix pool win amount -> playerId={}, poolNo={}, incrPayAmt={}", playerId, pool.getPoolNo(), incr.getPayAmt());
+            for (HoldemRewardPoolBO.PlayerWin playerWin : pool.getPlayerWinList()) {
+                if (playerWin.getPlayerId().compareTo(playerId) == 0) {
+                    playerWin.setAmount(playerWin.getAmount().subtract(incr.getPayAmt()));
+                }
+            }
+        }
     }
 
     private void doWinner(Map<Long, PlayerDO> playerDOMap, List<GameSettlementBO.GameWinnerInfo> winners) {

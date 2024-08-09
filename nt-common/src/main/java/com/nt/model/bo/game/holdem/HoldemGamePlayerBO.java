@@ -51,5 +51,8 @@ public class HoldemGamePlayerBO extends AbstractPlayerBO {
 
         @ApiModelProperty("保险状态")
         private Integer incrStatus;
+
+        @ApiModelProperty("奖池编号")
+        private Integer poolNo;
     }
 }

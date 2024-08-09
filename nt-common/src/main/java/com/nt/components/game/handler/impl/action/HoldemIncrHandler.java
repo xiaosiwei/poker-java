@@ -73,7 +73,8 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                         .findFirst().get();
                 leaderPlayerBO = JSON.parseObject(relationDO.getBizValue(), HoldemGamePlayerBO.class);
             }
-            HoldemGamePlayerBO.Incr incr = new HoldemGamePlayerBO.Incr(incrActionVO.getOuts(), BigDecimal.ZERO, BigDecimal.ZERO, incrActionVO.getOdds(), IncrStatus.BUYING.getCode());
+            HoldemGamePlayerBO.Incr incr = new HoldemGamePlayerBO.Incr(incrActionVO.getOuts(), BigDecimal.ZERO, BigDecimal.ZERO,
+                    incrActionVO.getOdds(), IncrStatus.BUYING.getCode(), incrActionVO.getPoolNo());
             if (HoldemGameStage.FLOP.equalByCode(handlerBO.getGameBO().getCurrentStage())) {
                 leaderPlayerBO.setFlopIncr(incr);
             } else {
@@ -134,6 +135,7 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
         HoldemIncrActionVO actionVO = new HoldemIncrActionVO();
         //获取胜利者
+        actionVO.setPoolNo(poolBO.getPoolNo());
         actionVO.setPlayerId(leaderPlayer.getId());
         actionVO.setSeatNo(leaderPlayer.getSeatNo());
         actionVO.setIncrStatus(IncrStatus.BUYING.getCode());

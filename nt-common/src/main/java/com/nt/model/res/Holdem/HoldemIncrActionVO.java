@@ -51,6 +51,9 @@ public class HoldemIncrActionVO extends BaseActionVO {
     @ApiModelProperty("购买保险的可选项")
     private List<IncrItem> incrItems;
 
+    @ApiModelProperty("奖池编号")
+    private Integer poolNo;
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

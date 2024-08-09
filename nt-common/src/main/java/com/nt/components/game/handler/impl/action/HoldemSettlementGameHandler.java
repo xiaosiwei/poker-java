@@ -152,6 +152,7 @@ public class HoldemSettlementGameHandler extends ActionHandler<HoldemActionHandl
                     winnerAmountMap.put(playerId, winnerAmountMap.get(playerId).add(avgAmount));
                 } else {
                     winnerAmountMap.put(playerId, avgAmount);
+                    rewardPoolBO.getPlayerWinList().add(new HoldemRewardPoolBO.PlayerWin(playerId, avgAmount));
                 }
             }
         }
