@@ -19,6 +19,7 @@ import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.utils.HandEvaluator;
 import com.nt.utils.PokerHand;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -86,6 +87,12 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
     }
 
     public static HoldemIncrActionVO buildHoldemIncrActionVO(HoldemActionHandlerBO handlerBO) {
+
+        if (CollectionUtils.isEmpty(handlerBO.getGameBO().getCommunityCards())) {
+            log.info("incr check -> comm cards is empty, ignore gameId={}", handlerBO.getGameDO().getId());
+            return null;
+        }
+
         handlerBO.getGameBO().getRewardPoolList()
                 .sort(Comparator.comparing(HoldemRewardPoolBO::getAmount).reversed());
 
