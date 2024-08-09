@@ -45,6 +45,7 @@ public class GameRepositoryImpl extends ServiceImpl<GameMapper, GameDO> implemen
     @Override
     public IPage<GameDO> pageByParam(GameQueryParam param, Integer page, Integer pageSize) {
         LambdaQueryWrapper<GameDO> wrapper = buildWrapperByParam(param);
+        wrapper.orderByDesc(GameDO::getCreateTime);
         IPage<GameDO> pageParam = new Page<>(page, pageSize);
         return page(pageParam, wrapper);
     }
