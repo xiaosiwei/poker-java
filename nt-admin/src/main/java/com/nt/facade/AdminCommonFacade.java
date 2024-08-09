@@ -384,6 +384,10 @@ public class AdminCommonFacade {
         authValidate(tokenDTO, request.getParam());
 
         AdminMemberOrderChainListRequestVO param = request.getParam();
+
+        if(Objects.nonNull(param.getTelegramId())){
+            param.setTelegramUserId(param.getTelegramId());
+        }
         List<Long> queryUserIds = queryUserIds(param);
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
