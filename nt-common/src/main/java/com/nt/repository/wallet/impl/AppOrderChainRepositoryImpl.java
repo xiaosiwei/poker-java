@@ -100,7 +100,6 @@ public class AppOrderChainRepositoryImpl extends ServiceImpl<AppOrderChainMapper
     @Override
     public IPage<ChainChainOrderDO> pageByParam(AppChainOrderQueryParam param, Integer page, Integer pageSize) {
         LambdaQueryWrapper<ChainChainOrderDO> wrapper = buildWrapperByParam(param);
-        wrapper.in(CollectionUtils.isNotEmpty(param.getUserIds()), ChainChainOrderDO::getUserId, param.getUserIds());
         IPage<ChainChainOrderDO> paramPage = new Page<>(page, pageSize);
         return this.page(paramPage, wrapper);
     }
