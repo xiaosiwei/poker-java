@@ -45,7 +45,7 @@ chain:
 
 cds:
   schedule:
-    enable: false
+    enable: true
 
 project:
   env: prod

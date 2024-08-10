@@ -23,9 +23,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
-@Component
+//@Component
 @Slf4j
-@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
+//@ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class ChainEventLogJob implements InitializingBean {
 
     private final Map<ChainEventType, AbstractEventLogHandler<?>> handlerMap = new HashMap<>();
