@@ -389,9 +389,16 @@ public class AdminCommonFacade {
             param.setTelegramUserId(param.getTelegramId());
         }
         List<Long> queryUserIds = queryUserIds(param);
+        if(
+                (Objects.nonNull(param.getTelegramId())||StringUtils.length(param.getName()) > 4)
+        &&org.apache.commons.collections4.CollectionUtils.isEmpty(queryUserIds)
+        )
+        {
+            return new PageResponseVO<>();
+        }
 
         AppChainOrderQueryParam queryParam = new AppChainOrderQueryParam();
-        BeanUtils.copyProperties(request, queryParam);
+        BeanUtils.copyProperties(param, queryParam);
         queryParam.setUserIds(queryUserIds);
         queryParam.setOrderType(orderChainType);
         IPage<ChainChainOrderDO> orderChainDOIPage = appOrderChainRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
@@ -477,6 +484,11 @@ public class AdminCommonFacade {
         }
         List<AppUserDO> appUserDOs = appUserRepository.listByParam(userQueryParam);
         return Lists.transform(appUserDOs, AppUserDO::getId);
+    }
+
+    private List<Long> queryTableIds(TableQueryParam queryParam) {
+        List<TableDO> tableDOs = tableRepository.listByParam(queryParam);
+        return Lists.transform(tableDOs, TableDO::getId);
     }
 
     public PageResponseVO<AdminChainUserWalletListResVO> getMemberChainWalletList(
@@ -626,6 +638,7 @@ public class AdminCommonFacade {
         queryParam.setId(request.getParam().getTableId());
         queryParam.setWalletType(param.getWalletType());
         queryParam.setStatus(param.getStatus());
+        queryParam.setTableNo(param.getTableNo());
 
         // 因为模式和级别问题，暂时先内存分页
         List<TableDO> tableDOS = tableRepository.listByParam(queryParam);
@@ -693,11 +706,22 @@ public class AdminCommonFacade {
         AdminGameListRequestVO param = request.getParam();
         authValidate(AdminServletUtils.getUserLogin(), param);
 
+        TableQueryParam tableQueryParam=new TableQueryParam();
+        tableQueryParam.setTableNo(param.getTableNo());
+        List<Long> tableIds = queryTableIds(tableQueryParam);
+
+        if(Objects.nonNull(param.getTableNo())&&org.apache.commons.collections4.CollectionUtils.isEmpty(tableIds)){
+            return new PageResponseVO<>();
+        }
+
+
+
         // 只查结束了的游戏
         GameQueryParam queryParam = new GameQueryParam();
         BeanUtils.copyProperties(param, queryParam);
         queryParam.setStatus(GameStatus.CLOSE.getCode());
         queryParam.setWalletType(param.getWalletType());
+        queryParam.setTableIds(tableIds);
         IPage<GameDO> gameDOIPage = gameRepository.pageByParam(queryParam, request.getPage(), request.getPageSize());
 
         PageResponseVO<AdminHoldemGameListResVO> result = new PageResponseVO<>();
@@ -728,6 +752,7 @@ public class AdminCommonFacade {
 //            HoldemTableBO tableBO = JacksonUtils.parseObject(tableDO.getBizValue(), HoldemTableBO.class);
             resVO.setTableType(tableDO.getTableType());
             resVO.setTableScale(tableDO.getTableScale());
+            resVO.setTableNo(tableDO.getTableNo());
             TableRuleDO tableRuleDO = tableRuleDOMap.get(tableDO.getTableRuleId());
             HoldemTableRuleBO tableRuleBO = JacksonUtils.parseObject(tableRuleDO.getBizValue(), HoldemTableRuleBO.class);
             resVO.setSmallBlindAmount(tableRuleBO.getSmallBlindAmount());

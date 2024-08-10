@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @ApiModel(value = "AdminHoldemGameListResVO", description = "游戏记录列表返回实体")
 public class AdminHoldemGameListResVO extends GameDO {
+    @ApiModelProperty("房号")
+    private Integer tableNo;
     @ApiModelProperty("桌子类型")
     private Integer tableType;
     @ApiModelProperty("本桌游戏规模")
