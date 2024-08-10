@@ -23,6 +23,10 @@
             <groupId>com.nt</groupId>
             <artifactId>nt-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-all</artifactId>
+        </dependency>
     </dependencies>
 
     <profiles>
