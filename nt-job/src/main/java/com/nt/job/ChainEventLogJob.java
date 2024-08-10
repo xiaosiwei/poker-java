@@ -7,13 +7,14 @@ import org.apache.logging.log4j.ThreadContext;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
-//@Component
+@Component
 @Slf4j
 @ConditionalOnProperty(name = "cds.schedule.enable", havingValue = "true")
 public class ChainEventLogJob {
