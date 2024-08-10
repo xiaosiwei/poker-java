@@ -153,22 +153,27 @@ public class HoldemTableJob {
             if (playerDO.getChipAmount().compareTo(minAmt) <= 0) {
                 holdemPlayerFacade.standUp(playerDO.getUserId(), tableId, true);
                 standardUserIds.add(playerDO.getUserId());
+                log.info("auto start game -> tableId={}, chip amount not enough, stand up user={}", tableId, playerDO.getUserId());
             }
         }
 
         //超时没有PING，强制站起
         List<UserPingBO> pingList = userPingCache.listPing(playerList.stream().map(PlayerDO::getUserId).collect(Collectors.toList()));
         Long current = System.currentTimeMillis();
-        List<UserPingBO> needStandUpList = pingList.stream().filter(userPingBO -> current.compareTo(userPingBO.getPingMills() + PING_TIME_OUT) > 0)
+        List<UserPingBO> activeList = pingList.stream().filter(userPingBO -> current.compareTo(userPingBO.getPingMills() + PING_TIME_OUT) <= 0)
                 .collect(Collectors.toList());
-        log.info("auto start game -> tableId={}, need stand up users={}", tableId, JSON.toJSONString(needStandUpList));
-        if (CollectionUtils.isNotEmpty(needStandUpList)) {
-            for (UserPingBO pingBO : needStandUpList) {
-                if (!standardUserIds.contains(pingBO.getUserId())) { //如果已经发起站起消息，则无需再次发起
-                    holdemPlayerFacade.standUp(pingBO.getUserId(), tableId, false);
-                    standardUserIds.add(pingBO.getUserId());
-                }
+
+        List<Long> activeUserIds = CollectionUtils.isEmpty(activeList) ? new ArrayList<>()
+                : activeList.stream().map(UserPingBO::getUserId).collect(Collectors.toList());
+
+        for (PlayerDO playerDO : playerList) {
+            if (activeUserIds.contains(playerDO.getUserId())
+                    && !standardUserIds.contains(playerDO.getUserId())) {
+                continue;
             }
+            holdemPlayerFacade.standUp(playerDO.getUserId(), tableId, false);
+            standardUserIds.add(playerDO.getUserId());
+            log.info("auto start game -> tableId={}, ping time out, stand up user={}", tableId, playerDO.getUserId());
         }
         return standardUserIds;
     }

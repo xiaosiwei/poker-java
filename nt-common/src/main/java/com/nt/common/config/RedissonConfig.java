@@ -1,10 +1,8 @@
 package com.nt.common.config;
 
-import com.esotericsoftware.kryo.Kryo;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
-import org.redisson.codec.FstCodec;
 import org.redisson.codec.Kryo5Codec;
 import org.redisson.config.Config;
 import org.redisson.config.SingleServerConfig;
@@ -24,6 +22,9 @@ public class RedissonConfig {
     @Value("${spring.redis.password}")
     private String password;
 
+    @Value("${spring.redis.database}")
+    private Integer redisDBNo;
+
     @Bean
     public RedissonClient getRedisson() {
         Config config = new Config();
@@ -32,6 +33,7 @@ public class RedissonConfig {
         SingleServerConfig singleServerConfig = config.useSingleServer();
         singleServerConfig.setAddress("redis://" + host + ":" + port)
                 .setConnectionPoolSize(32)
+                .setDatabase(redisDBNo)
                 .setSubscriptionConnectionPoolSize(20)
                 .setConnectionMinimumIdleSize(5)
                 .setConnectTimeout(5000)

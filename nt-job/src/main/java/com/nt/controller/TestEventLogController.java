@@ -1,9 +1,12 @@
 package com.nt.controller;
 
+import com.nt.common.cache.UserPingCache;
 import com.nt.utils.StringBizUtils;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.ThreadContext;
+import org.redisson.api.RMap;
+import org.redisson.api.RedissonClient;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -144,24 +147,16 @@ public class TestEventLogController {
 //        cryptoJob.doJob();
 //    }
 
-    @Resource
-    private ThreadPoolTaskExecutor cdsJobPool;
+//    @Resource
+//    private UserPingCache pingCache;
+//
+//    @Resource
+//    private RedissonClient redissonClient;
 
-    @GetMapping("/checkExecutor")
-    public void checkExecutor(){
-        BlockingQueue<Runnable> queue = cdsJobPool.getThreadPoolExecutor().getQueue();
-        ThreadContext.put("logId", StringBizUtils.simpleUUID());
-        log.error("hand task, total count:{}", null == queue ? 0 : queue.size());
-        for (Runnable runnable : queue) {
-            try {
-                runnable.run();
-            } catch (Throwable t) {
-                log.error("hand task, exception", t);
-            }finally {
-                log.info("hand task, class={}", runnable.getClass());
-            }
-
-        }
-    }
+//    @GetMapping("/test")
+//    public void checkExecutor(){
+//        RMap<String, String> map = redissonClient.getMap("PLAYER_PING");
+//        log.info("123123123123123123123");
+//    }
 
 }
