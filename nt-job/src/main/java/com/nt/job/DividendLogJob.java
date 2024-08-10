@@ -44,7 +44,7 @@ public class DividendLogJob {
     /**
      * 每5秒执行一次分成记录
      */
-    @Scheduled(cron = "0/5 * * * * ?")
+    @Scheduled(fixedDelay = 5000)
     @Async("cdsJobPool")
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
@@ -52,6 +52,7 @@ public class DividendLogJob {
             log.warn("[DividendLog]pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             log.warn("[DividendLog] start...");
             List<AppUserDividendLogDO> logList = dividendLogService.listByStatus(DividendLogStatus.INIT, 100);
@@ -78,6 +79,7 @@ public class DividendLogJob {
             log.error("[DividendLog]exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

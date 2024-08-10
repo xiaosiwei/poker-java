@@ -59,6 +59,7 @@ public class GatherOrderJob {
             log.warn("[Gather Order]pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             Work[] works = new Work[3];
             works[0] = this::doInit;
@@ -69,6 +70,7 @@ public class GatherOrderJob {
             log.error("[Gather Order]exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

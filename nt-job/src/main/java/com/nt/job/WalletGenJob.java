@@ -39,14 +39,15 @@ public class WalletGenJob {
             log.warn("[Wallet Gen]pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
-            log.warn("[Wallet Gen]start....");
             this.genWallet(ProtocolTypeEnum.ERC);
             this.genWallet(ProtocolTypeEnum.TRC);
         } catch (Throwable t) {
             log.error("[Log sync]sync exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

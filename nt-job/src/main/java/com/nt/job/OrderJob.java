@@ -51,6 +51,7 @@ public class OrderJob {
             log.warn("[hand orde] pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             List<OrderChainBO> orderChainBOList = appOrderService.getMinProcessingId();
             if (CollectionUtils.isEmpty(orderChainBOList)) {
@@ -80,6 +81,7 @@ public class OrderJob {
             log.error("[hand orde] exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

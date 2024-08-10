@@ -42,7 +42,7 @@ public class WalletChargeJob {
             log.warn("[Wallet char] pre task is processing, skip this task");
             return;
         }
-        log.warn("[Wallet char] start....");
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             List<AppUserWalletChargeDO> chargeList = appUserWalletChargeRepository.listByStatus(ChargeStatusEnum.INIT.code());
             if (CollectionUtils.isEmpty(chargeList)) {
@@ -57,6 +57,7 @@ public class WalletChargeJob {
             }
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

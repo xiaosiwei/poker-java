@@ -48,10 +48,10 @@ public class ChainEventLogJob implements InitializingBean {
             log.warn("[Log sync]pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             //先处理数据库内的日志
             this.doDBLog();
-            log.info("[Log sync] start...");
             for (AbstractEventLogHandler<?> handler : handlerList) {
                 long begin = System.currentTimeMillis();
                 try {
@@ -64,6 +64,7 @@ public class ChainEventLogJob implements InitializingBean {
             }
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

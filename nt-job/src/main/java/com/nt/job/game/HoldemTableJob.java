@@ -79,6 +79,7 @@ public class HoldemTableJob {
             log.warn("auto start game -> pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             //所以有人的，但是还未开始游戏的桌子
             List<TableDO> tableDOList = tableRepository.listAllHasUserTables(TableStatus.OPEN.getCode());
@@ -133,6 +134,7 @@ public class HoldemTableJob {
             log.error("auto start game -> exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 

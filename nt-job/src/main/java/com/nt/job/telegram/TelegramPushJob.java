@@ -58,7 +58,7 @@ public class TelegramPushJob {
         if (CollectionUtils.isEmpty(taskDOS)) {
             return;
         }
-
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         Map<Long, TelegramSenderCommon> senderMap = buildSenderMap(taskDOS);
         for (AppTelegramPushTaskDO taskDO : taskDOS) {
             // 如果模板关闭，则不推送
@@ -82,6 +82,7 @@ public class TelegramPushJob {
             taskRepository.updateById(updateTaskDO);
             log.info("[TelegramPushJob] Finish! TaskId:{}", taskDO.getId());
         }
+        log.info("nt job log end -> class={}", this.getClass().getSimpleName());
 
     }
 

@@ -59,6 +59,7 @@ public class HoldemAutoExpireJob {
             log.warn("auto expire job -> pre task is processing, skip this task");
             return;
         }
+        log.info("nt job log start -> class={}", this.getClass().getSimpleName());
         try {
             this.expire4StandUp();
             this.expire4GameAct();
@@ -66,6 +67,7 @@ public class HoldemAutoExpireJob {
             log.error("auto expire job -> exception", t);
         } finally {
             running.set(false);
+            log.info("nt job log end -> class={}", this.getClass().getSimpleName());
         }
     }
 
