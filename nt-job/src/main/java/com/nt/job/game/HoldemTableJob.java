@@ -98,7 +98,7 @@ public class HoldemTableJob {
                     countDownLatch.countDown();
                     continue;
                 }
-                AsyncUtils.execute(() -> {
+                JobAsyncUtils.execute(() -> {
                     try {
                         List<PlayerDO> playerList = playerRepository.listOnTableByTableId(tableDO.getId());
                         if (CollectionUtils.isEmpty(playerList)) {

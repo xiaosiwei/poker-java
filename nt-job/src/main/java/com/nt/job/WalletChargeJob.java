@@ -32,9 +32,9 @@ public class WalletChargeJob {
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     /**
-     * 【每秒执行一次】定时处理用户的充值数据
+     * 【每5秒执行一次】定时处理用户的充值数据
      */
-    @Scheduled(cron = "0/1 * * * * ?")
+    @Scheduled(cron = "0/5 * * * * ?")
     @Async("cdsJobPool")
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

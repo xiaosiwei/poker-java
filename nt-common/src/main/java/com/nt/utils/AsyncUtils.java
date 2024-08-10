@@ -14,7 +14,7 @@ public abstract class AsyncUtils {
 
     private static final Logger logger = LoggerFactory.getLogger(AsyncUtils.class);
 
-    private static final ExecutorService executorService = new ThreadPoolExecutor(20, 20, 60L, TimeUnit.SECONDS, new LinkedBlockingDeque<>(1024));
+    private static final ExecutorService executorService = new ThreadPoolExecutor(10, 20, 60L, TimeUnit.SECONDS, new LinkedBlockingDeque<>(1024));
 
     /**
      * 异步执行任务

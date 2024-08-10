@@ -31,7 +31,7 @@ public class WalletGenJob {
     /**
      * 每分钟执行一次，尝试自动生成钱包
      */
-    @Scheduled(cron = "0 0/1 * * * ?")
+    @Scheduled(cron = "0 0/3 * * * ?")
     @Async("cdsJobPool")
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

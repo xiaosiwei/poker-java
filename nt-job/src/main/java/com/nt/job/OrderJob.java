@@ -5,8 +5,8 @@ import com.nt.components.order.handler.OrderHandler;
 import com.nt.model.bo.OrderChainBO;
 import com.nt.repository.wallet.domain.ChainChainOrderDO;
 import com.nt.service.AppOrderService;
-import com.nt.utils.AsyncUtils;
 import com.nt.utils.CountDownLatchUtils;
+import com.nt.utils.JobAsyncUtils;
 import com.nt.utils.StringBizUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -60,11 +60,11 @@ public class OrderJob {
             long begin = System.currentTimeMillis();
 
             CountDownLatch countDownLatch = new CountDownLatch(orderChainBOList.size());
-            Semaphore semaphore = new Semaphore(8);
+            Semaphore semaphore = new Semaphore(3);
 
             for (OrderChainBO orderBO : orderChainBOList) {
                 semaphore.acquire();
-                AsyncUtils.execute(() -> {
+                JobAsyncUtils.execute(() -> {
                     try {
                         ChainChainOrderDO orderChainDO = appOrderService.getById(orderBO.getId());
                         this.getHandler(OrderChainType.byCode(orderChainDO.getOrderType())).doOrder(orderChainDO);

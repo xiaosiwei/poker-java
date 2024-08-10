@@ -53,6 +53,7 @@ public class DividendLogJob {
             return;
         }
         try {
+            log.warn("[DividendLog] start...");
             List<AppUserDividendLogDO> logList = dividendLogService.listByStatus(DividendLogStatus.INIT, 100);
             if (CollectionUtils.isEmpty(logList)) {
                 return;

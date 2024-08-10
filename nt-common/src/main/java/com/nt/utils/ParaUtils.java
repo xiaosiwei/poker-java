@@ -19,7 +19,7 @@ public class ParaUtils {
                 CountDownLatch countDownLatch = new CountDownLatch(works.length);
                 long begin = System.currentTimeMillis();
                 for (Work work : works) {
-                    AsyncUtils.execute(() -> {
+                    JobAsyncUtils.execute(() -> {
                         try {
                             work.work();
                         } finally {
