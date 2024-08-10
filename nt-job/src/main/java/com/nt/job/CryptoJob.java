@@ -15,6 +15,7 @@ import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Component
 @Slf4j
@@ -29,7 +30,7 @@ public class CryptoJob {
     /**
      * 10分钟执行一次，刷新汇率
      */
-    @Scheduled(cron = "0 0/10 * * * ?")
+    @Scheduled(fixedDelay = 600, initialDelay = 60, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doJob() {
         log.info("[CryptoJob]Start!!!");

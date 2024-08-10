@@ -13,6 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -29,9 +30,9 @@ public class WalletGenJob {
     private ChainUserWalletService chainUserWalletService;
 
     /**
-     * 每分钟执行一次，尝试自动生成钱包
+     * 每3分钟执行一次，尝试自动生成钱包
      */
-    @Scheduled(cron = "0 0/3 * * * ?")
+    @Scheduled(fixedDelay = 180, initialDelay = 45, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

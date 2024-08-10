@@ -32,6 +32,7 @@ import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Component
@@ -52,7 +53,7 @@ public class TelegramPushJob {
     /**
      * 5秒跑一次
      */
-    @Scheduled(cron = "0 0/1 * * * ?")
+    @Scheduled(fixedDelay = 60, initialDelay = 8, timeUnit = TimeUnit.SECONDS)
     public void doJob() {
         List<AppTelegramPushTaskDO> taskDOS = taskRepository.listWaiting();
         if (CollectionUtils.isEmpty(taskDOS)) {

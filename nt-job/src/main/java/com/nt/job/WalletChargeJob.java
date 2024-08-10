@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -32,9 +33,9 @@ public class WalletChargeJob {
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     /**
-     * 【每5秒执行一次】定时处理用户的充值数据
+     * 【每2秒执行一次】定时处理用户的充值数据
      */
-    @Scheduled(cron = "0/5 * * * * ?")
+    @Scheduled(fixedDelay = 2, initialDelay = 6, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

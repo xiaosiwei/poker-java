@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
@@ -43,7 +44,7 @@ public class OrderJob {
     /**
      * 每秒执行一次
      */
-    @Scheduled(cron = "0/1 * * * * ?")
+    @Scheduled(fixedDelay = 2, initialDelay = 4, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

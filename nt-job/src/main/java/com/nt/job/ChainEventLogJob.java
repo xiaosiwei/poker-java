@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -40,7 +41,7 @@ public class ChainEventLogJob implements InitializingBean {
     /**
      * 每2秒执行一次，轮询日志
      */
-    @Scheduled(cron = "0/2 * * * * ?")
+    @Scheduled(fixedDelay = 2, initialDelay = 5, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

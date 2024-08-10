@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -51,7 +52,7 @@ public class HoldemAutoExpireJob {
     /**
      * 5秒一次，兜底处理超时未执行的action，或者站起离桌场景
      */
-    @Scheduled(cron = "0/5 * * * * ?")
+    @Scheduled(fixedDelay = 5, initialDelay = 3, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void autoExpire() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

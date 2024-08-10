@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import javax.annotation.Resource;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
@@ -44,7 +45,7 @@ public class DividendLogJob {
     /**
      * 每5秒执行一次分成记录
      */
-    @Scheduled(fixedDelay = 5000)
+    @Scheduled(fixedDelay = 5, initialDelay = 12, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doJob() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());

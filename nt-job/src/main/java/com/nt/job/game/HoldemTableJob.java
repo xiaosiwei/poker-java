@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -71,7 +72,7 @@ public class HoldemTableJob {
      * 2. 动作阶段为已处理之前
      * 3. 尝试开始一场游戏
      */
-    @Scheduled(cron = "0/1 * * * * ?")
+    @Scheduled(fixedDelay = 1, initialDelay = 1, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void startOneGame() {
         ThreadContext.put("logId", RandomCodeUtils.genCode(20));
