@@ -1,15 +1,16 @@
 package com.nt.controller;
 
-import com.nt.job.admin.AdminSummaryJob;
-import com.nt.job.telegram.TelegramPushJob;
+import com.nt.utils.StringBizUtils;
 import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.logging.log4j.ThreadContext;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.concurrent.BlockingQueue;
 
 /**
  * @Author tutu
@@ -142,5 +143,25 @@ public class TestEventLogController {
 //    public void cryptoJob() {
 //        cryptoJob.doJob();
 //    }
+
+    @Resource
+    private ThreadPoolTaskExecutor cdsJobPool;
+
+    @GetMapping("/checkExecutor")
+    public void checkExecutor(){
+        BlockingQueue<Runnable> queue = cdsJobPool.getThreadPoolExecutor().getQueue();
+        ThreadContext.put("logId", StringBizUtils.simpleUUID());
+        log.error("hand task, total count:{}", null == queue ? 0 : queue.size());
+        for (Runnable runnable : queue) {
+            try {
+                runnable.run();
+            } catch (Throwable t) {
+                log.error("hand task, exception", t);
+            }finally {
+                log.info("hand task, class={}", runnable.getClass());
+            }
+
+        }
+    }
 
 }
