@@ -32,7 +32,7 @@ public class AdminSummaryJob {
     /**
      * 每天0点执行昨日数据汇总任务
      */
-    @Scheduled(cron = "0 0 0 * * ?", initialDelay = 5000)
+    @Scheduled(cron = "0 0 0 * * ?")
     @Async("cdsJobPool")
     public void doJob() {
         log.info("nt job log start -> class={}", this.getClass().getSimpleName());
