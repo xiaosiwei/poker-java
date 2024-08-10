@@ -63,7 +63,7 @@ public abstract class AbstractEventLogHandler<T extends BaseEventLogBO> {
     }
 
     private void consumeInner(List<T> valuesList) {
-        log.info("Event Log -> need to handle log list:{}", JSON.toJSONString(valuesList));
+//        log.info("Event Log -> need to handle log list:{}", JSON.toJSONString(valuesList));
         if (CollectionUtils.isEmpty(valuesList)) {
             return;
         }
