@@ -2,12 +2,13 @@ package com.nt.common.cache.base;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.model.dto.BaseHashCacheDTO;
-import com.nt.utils.AsyncUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RMap;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.HashOperations;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -16,15 +17,15 @@ import java.util.stream.Collectors;
 public abstract class HashCache<V> extends BaseCache<V> {
 
     @Autowired
-    private HashOperations<String, String, String> hashOperations;
+    private RedissonClient redissonClient;
 
     protected abstract String prefix();
 
     protected abstract Long timeout();
 
-
     public V get(String key) {
-        String result = hashOperations.get(prefix(), key);
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        String result = map.get(key);
         if (StringUtils.isNotBlank(result)) {
             BaseHashCacheDTO cacheDTO = JSON.parseObject(result, BaseHashCacheDTO.class);
 //            log.info("get auth info -> key = {}, data={}, cacheDTO={}", key, result, JSON.toJSONString(cacheDTO));
@@ -38,11 +39,12 @@ public abstract class HashCache<V> extends BaseCache<V> {
     }
 
     public List<V> multiGet(List<String> keys) {
-        List<String> valueList = hashOperations.multiGet(prefix(), keys);
-        if (CollectionUtils.isEmpty(valueList)) {
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        Map<String, String> resMap = map.getAll(new HashSet<>(keys));
+        if (MapUtils.isEmpty(resMap)) {
             return new ArrayList<>();
         } else {
-            List<BaseHashCacheDTO> cacheList = valueList.stream()
+            List<BaseHashCacheDTO> cacheList = resMap.values().stream()
                     .filter(Objects::nonNull)
                     .map(val -> JSON.parseObject(val, BaseHashCacheDTO.class)).collect(Collectors.toList());
 
@@ -52,7 +54,7 @@ public abstract class HashCache<V> extends BaseCache<V> {
                     .collect(Collectors.toList());
 
             if (CollectionUtils.isNotEmpty(expireList)) {
-                this.remove(expireList.stream().map(BaseHashCacheDTO::getKey).toArray());
+                this.remove(expireList.stream().map(BaseHashCacheDTO::getKey).toArray(String[]::new));
                 cacheList.removeAll(expireList);
             }
             return CollectionUtils.isEmpty(cacheList) ? new ArrayList<>()
@@ -65,7 +67,8 @@ public abstract class HashCache<V> extends BaseCache<V> {
             throw new IllegalArgumentException("value can not be null");
         }
         BaseHashCacheDTO hashCacheDTO = this.buildBaseHashCacheDTO(key, value);
-        hashOperations.put(prefix(), key, JSON.toJSONString(hashCacheDTO));
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        map.put(key, JSON.toJSONString(hashCacheDTO));
     }
 
     public void putAll(Map<String, V> valueMap) {
@@ -74,23 +77,26 @@ public abstract class HashCache<V> extends BaseCache<V> {
             BaseHashCacheDTO cacheDTO = this.buildBaseHashCacheDTO(key, vale);
             strValueMap.put(key, super.toJSON(cacheDTO));
         });
-        hashOperations.putAll(prefix(), strValueMap);
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        map.putAll(strValueMap);
     }
 
-    public void remove(Object... keys) {
+    public void remove(String... keys) {
         if (null == keys || keys.length < 1) {
             return;
         }
-        hashOperations.delete(prefix(), keys);
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        map.fastRemove(keys);
     }
 
     public List<String> keys() {
-        Set<String> keySet = hashOperations.keys(prefix());
-        return new ArrayList<>(keySet);
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        return new ArrayList<>(map.keySet());
     }
 
     public List<V> values() {
-        List<String> valueList = hashOperations.values(prefix());
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        List<String> valueList = new ArrayList<>(map.values());
         if (CollectionUtils.isEmpty(valueList)) {
             return new ArrayList<>();
         } else {
@@ -101,7 +107,8 @@ public abstract class HashCache<V> extends BaseCache<V> {
     }
 
     public void clearExpireKey() {
-        List<String> valueList = hashOperations.values(prefix());
+        RMap<String, String> map = redissonClient.getMap(prefix());
+        List<String> valueList = new ArrayList<>(map.values());
         if (CollectionUtils.isNotEmpty(valueList)) {
             List<BaseHashCacheDTO> resList = valueList.stream().map(value -> JSON.parseObject(value, BaseHashCacheDTO.class))
                     .collect(Collectors.toList());
@@ -111,7 +118,7 @@ public abstract class HashCache<V> extends BaseCache<V> {
                     expireKeys.add(cacheDTO.getKey());
                 }
             }
-            this.remove(expireKeys.toArray());
+            this.remove(expireKeys.toArray(new String[0]));
         }
     }
 

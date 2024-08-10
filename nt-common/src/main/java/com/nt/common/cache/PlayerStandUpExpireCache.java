@@ -3,9 +3,8 @@ package com.nt.common.cache;
 import com.nt.common.cache.base.ObjectCache;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RBucket;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.TimeUnit;
 
 /**
  * @Author tutu
@@ -34,7 +33,8 @@ public class PlayerStandUpExpireCache extends ObjectCache<Long> {
 
 
     public Long get(Long userId) {
-        String value = valueOperations.get(getKey(userId.toString()));
+        RBucket<String> bucket = redissonClient.getBucket(getKey(userId.toString()));
+        String value = bucket.get();
         return !StringUtils.isNumeric(value) ? null : fromJSON(value, supportClazz);
     }
 

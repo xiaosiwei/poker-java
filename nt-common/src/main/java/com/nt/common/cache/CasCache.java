@@ -1,10 +1,8 @@
 package com.nt.common.cache;
 
 import com.nt.common.cache.base.ObjectCache;
-import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RAtomicLong;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.TimeUnit;
 
 /**
  * 用来生成唯一自增key
@@ -22,9 +20,15 @@ public class CasCache extends ObjectCache<Long> {
     }
 
     @Override
+    public void set(String key, Long value) {
+        RAtomicLong atomicLong = redissonClient.getAtomicLong(getKey(key));
+        atomicLong.set(value);
+    }
+
+    @Override
     public Long get(String key) {
-        String value = valueOperations.get(getKey(key));
-        return StringUtils.isNumeric(value) ? Long.parseLong(value) : 0;
+        RAtomicLong atomicLong = redissonClient.getAtomicLong(getKey(key));
+        return atomicLong.get();
     }
 
     @Override
@@ -32,13 +36,8 @@ public class CasCache extends ObjectCache<Long> {
         return Long.valueOf(json);
     }
 
-    public Long increaseAndGet(String key, Integer num){
-        return valueOperations.increment(super.getKey(key), num);
-    }
-
-    public Long increaseAndGet(String key, Integer num, Long timeout){
-        Long value = valueOperations.increment(super.getKey(key), num);
-        redisTemplate.expire(super.getKey(key), timeout, TimeUnit.SECONDS);
-        return value;
+    public Long increaseAndGet(String key) {
+        RAtomicLong atomicLong = redissonClient.getAtomicLong(getKey(key));
+        return atomicLong.incrementAndGet();
     }
 }

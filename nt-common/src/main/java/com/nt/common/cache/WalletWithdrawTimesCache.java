@@ -2,6 +2,7 @@ package com.nt.common.cache;
 
 import com.nt.common.cache.base.ObjectCache;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RBucket;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -23,7 +24,8 @@ public class WalletWithdrawTimesCache extends ObjectCache<Integer> {
 
     @Override
     public Integer get(String key) {
-        String value = valueOperations.get(getKey(key));
+        RBucket<String> bucket = redissonClient.getBucket(getKey(key));
+        String value = bucket.get();
         return StringUtils.isNumeric(value) ? Integer.parseInt(value) : 0;
     }
 

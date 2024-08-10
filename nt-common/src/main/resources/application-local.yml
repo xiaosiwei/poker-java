@@ -31,7 +31,7 @@ mybatis-plus:
 # 测试环境关闭定时器
 cds:
   schedule:
-    enable: false
+    enable: true
 
 chain:
   endpoint: https://mainnet.infura.io/v3/e9bfd04f3d604000a9de80ed65d2ddde

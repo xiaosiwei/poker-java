@@ -3,9 +3,10 @@ package com.nt.common.cache;
 import com.nt.common.cache.base.ObjectCache;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RBucket;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 /**
  * @Author tutu
@@ -14,8 +15,6 @@ import java.util.concurrent.TimeUnit;
 @Component
 @Slf4j
 public class GameActionExpireCache extends ObjectCache<Long> {
-
-    private static final Long EXT_SECONDS = 3L; //比前端超时延长3秒
 
     @Override
     protected String prefix() {
@@ -28,16 +27,15 @@ public class GameActionExpireCache extends ObjectCache<Long> {
     }
 
     public void set(String key, Long value, Long timeout) {
-        valueOperations.set(getKey(key), super.toJSON(value));
-        if (null != timeout) {
-            redisTemplate.expire(getKey(key), timeout, TimeUnit.SECONDS);
-        }
+        RBucket<String> bucket = redissonClient.getBucket(getKey(key));
+        bucket.set(super.toJSON(value), Duration.ofSeconds(timeout));
     }
 
 
     @Override
     public Long get(String key) {
-        String value = valueOperations.get(getKey(key));
+        RBucket<String> bucket = redissonClient.getBucket(getKey(key));
+        String value = bucket.get();
         return !StringUtils.isNumeric(value) ? null : fromJSON(value, supportClazz);
     }
 

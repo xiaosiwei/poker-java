@@ -20,7 +20,7 @@ public abstract class SimpleSnowflake {
     public static synchronized long nextId() {
         if (DEF_POD_ID == 0) {
             CasCache casCache = SpringContext.getBean(CasCache.class);
-            DEF_POD_ID = casCache.increaseAndGet("SERVER_ID", 1);
+            DEF_POD_ID = casCache.increaseAndGet("SERVER_ID");
             if (DEF_POD_ID > 255) { //最大8位，不能超过255
                 casCache.set("SERVER_ID", 1L);
                 DEF_POD_ID = 1;

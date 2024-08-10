@@ -37,7 +37,7 @@ public class BeehiveController {
             reqVO.setMessageId(SimpleSnowflake.nextId());
         }
         //设置消息序号
-        Long serialNo = casCache.increaseAndGet("TABLE_SERIAL_NO:" + reqVO.getTableId(), 1);
+        Long serialNo = casCache.increaseAndGet("TABLE_SERIAL_NO:" + reqVO.getTableId());
         reqVO.setSerialNo(serialNo);
         //发送消息
         beehiveService.msgSend(reqVO);

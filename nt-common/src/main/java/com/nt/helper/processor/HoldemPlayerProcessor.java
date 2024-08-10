@@ -21,10 +21,7 @@ import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
 import com.nt.repository.game.domain.TableDO;
 import com.nt.service.AppUserWalletService;
-import com.nt.utils.AsyncUtils;
-import com.nt.utils.HandEvaluator;
-import com.nt.utils.PokerHand;
-import com.nt.utils.SimpleSnowflake;
+import com.nt.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
@@ -46,9 +43,6 @@ public class HoldemPlayerProcessor {
     private AppUserWalletService walletService;
     @Resource
     private HoldemPlayerStatRepository holdemPlayerStatRepository;
-
-    @Resource
-    private WssFacade wssFacade;
 
     @Resource
     private TableRepository tableRepository;
@@ -124,6 +118,7 @@ public class HoldemPlayerProcessor {
         msgVO.getTableActList().add(tableAct);
         log.info("player leave -> userId={}, tableId={}", playerDO.getUserId(), tableDO.getId());
         //发送离场wss消息
+        WssFacade wssFacade = SpringContext.getBean(WssFacade.class);
         wssFacade.send4HoldemWithExtUsers(tableDO.getId(), notifyMe ? Arrays.asList(playerDO.getUserId()) : null, msgVO);
     }
 
