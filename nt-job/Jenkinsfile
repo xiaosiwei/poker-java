@@ -43,6 +43,9 @@ pipeline {
                     remote.identityFile = '~/.ssh/id_rsa'  // Path to your private key file
 
                     sshCommand remote: remote, command: """
+                        rm -rf "${DEPLOY_DIR}logs/error.log"
+                        rm -rf "${DEPLOY_DIR}logs/info.log"
+
                         if [ ! -d "${DEPLOY_DIR}" ]; then
                             mkdir -p "${DEPLOY_DIR}"
                             echo "Created directory ${DEPLOY_DIR}"
