@@ -9,11 +9,12 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-//@Component
+@Component
 @Slf4j
 public class ChainEventFactory {
 
@@ -25,9 +26,17 @@ public class ChainEventFactory {
     @Autowired
     private ChainEventLogRepository chainEventLogRepository;
 
-    /**
-     * 每2秒执行一次，轮询日志
-     */
+    @PostConstruct
+    public void init() {
+        for (AbstractEventLogHandler<?> handler : handlerList) {
+            List<ChainEventType> eventTypes = handler.supportEvent();
+            for (ChainEventType eventType : eventTypes) {
+                handlerMap.put(eventType, handler);
+            }
+        }
+        log.info("init chain event factory....");
+    }
+
     public void doSync() {
         //先处理数据库内的日志
         this.doDBLog();
@@ -53,7 +62,7 @@ public class ChainEventFactory {
         for (ChainEventLogDO eventLogDO : logDOList) {
             try {
                 log.warn("[DB Log sync] begin，log={}", JSON.toJSONString(eventLogDO));
-                AbstractEventLogHandler<?> handler = getHandlerMap().get(ChainEventType.valueOf(eventLogDO.getEventType()));
+                AbstractEventLogHandler<?> handler = handlerMap.get(ChainEventType.valueOf(eventLogDO.getEventType()));
                 if (null == handler) {
                     log.warn("[Log sync] not support log type， log={}", JSON.toJSONString(eventLogDO));
                     ChainEventLogDO updated = new ChainEventLogDO();
@@ -64,22 +73,10 @@ public class ChainEventFactory {
                     handler.consumeLog(eventLogDO);
                 }
             } catch (Throwable t) {
-                log.error("DB [Log sync] exception, id=" + eventLogDO.getId(), t);
+                log.error("[DB Log sync] exception, id=" + eventLogDO.getId(), t);
             }
         }
-        log.info("DB [Log sync] completed...");
-    }
-
-    public Map<ChainEventType, AbstractEventLogHandler<?>> getHandlerMap() {
-        if (handlerMap.isEmpty()) {
-            for (AbstractEventLogHandler<?> handler : handlerList) {
-                List<ChainEventType> eventTypes = handler.supportEvent();
-                for (ChainEventType eventType : eventTypes) {
-                    handlerMap.put(eventType, handler);
-                }
-            }
-        }
-        return handlerMap;
+        log.info("[DB Log sync] completed...");
     }
 
 }
