@@ -27,7 +27,7 @@ public class ChainEventLogJob {
     /**
      * 每2秒执行一次，轮询日志
      */
-    @Scheduled(fixedDelay = 2, initialDelay = 5, timeUnit = TimeUnit.SECONDS)
+    @Scheduled(fixedDelay = 2, initialDelay = 30, timeUnit = TimeUnit.SECONDS)
     @Async("cdsJobPool")
     public void doChainLog() {
         ThreadContext.put("logId", StringBizUtils.simpleUUID());
