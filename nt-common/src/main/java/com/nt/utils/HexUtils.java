@@ -49,6 +49,9 @@ public class HexUtils {
     }
 
     public static String getTrcHexAddr(String sourceHexAddr) {
+        if (null == sourceHexAddr) {
+            return "";
+        }
         if (sourceHexAddr.startsWith("0x41")) {
             return sourceHexAddr;
         }
