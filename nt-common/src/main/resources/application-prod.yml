@@ -14,7 +14,7 @@ spring:
       connection-test-query: SELECT 1
   redis:
     open: true
-    database: 4
+    database: 1
     host: redis-48223285-083f-4198-9c7c-0f1991fd5387.ap-southeast-3.dcs.myhuaweicloud.com
     port: 6666
     password: JB@jfi67.

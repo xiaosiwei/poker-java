@@ -6,7 +6,7 @@ spring:
     password: Woshini@88
   redis:
     open: true
-    database: 4
+    database: 1
     host: 156.236.74.64
     port: 6666
     password: Woshini@88
