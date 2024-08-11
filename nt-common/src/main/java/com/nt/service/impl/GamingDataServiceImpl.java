@@ -206,7 +206,7 @@ public class GamingDataServiceImpl implements GamingDataService {
         return handlerBO;
     }
 
-    private HoldemActionHandlerBO toHoldem(ActionHandlerBO handlerBO, Long playerId) {
+    public static HoldemActionHandlerBO toHoldem(ActionHandlerBO handlerBO, Long playerId) {
         HoldemActionHandlerBO resultBO = new HoldemActionHandlerBO();
         BeanUtils.copyProperties(handlerBO, resultBO);
 //        resultBO.setTableBO(JSON.parseObject(resultBO.getTableDO().getBizValue(), HoldemTableBO.class));

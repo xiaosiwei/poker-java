@@ -5,6 +5,8 @@ import com.nt.common.enums.game.BizPlayerStatus;
 import com.nt.model.bo.game.holdem.*;
 import com.nt.repository.game.domain.GamePlayerRelationDO;
 import com.nt.repository.game.domain.PlayerDO;
+import com.nt.service.GamingDataService;
+import com.nt.service.impl.GamingDataServiceImpl;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -15,10 +17,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * @Author tutu
- * @Date 2024/7/5
- **/
 @Data
 @Slf4j
 public class HoldemActionHandlerBO extends ActionHandlerBO {
@@ -73,22 +71,38 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
 
     public void calculateRewardPool() {
         // 先刷新playerBO的数据到relationDO
-        this.getRelationDO().setBizValue(JSON.toJSONString(this.getPlayerBO()));
+        if(null != this.getPlayerBO()) {
+            this.getRelationDO().setBizValue(JSON.toJSONString(this.getPlayerBO()));
+        }
         // 玩家本局对局结算情况
         List<HoldemGamePlayerResBO> playerResList = calculate(this.getRelationList());
         // 过滤掉0注
         playerResList = playerResList.stream().filter(res -> res.getAmount().compareTo(BigDecimal.ZERO) > 0)
                 .collect(Collectors.toList());
         List<HoldemRewardPoolBO> resList = new ArrayList<>();
-        int poolNo = 0;
+        HoldemRewardPoolBO pre = null;
+
         while (true) {
-            HoldemRewardPoolBO poolBO = new HoldemRewardPoolBO();
-            poolBO.setPoolNo(++poolNo);
-            HoldemRewardPoolBO rewardPoolBO = calculateRewardPool(poolBO, playerResList);
-            if (null == rewardPoolBO || BigDecimal.ZERO.compareTo(rewardPoolBO.getAmount()) >= 0) {
+            HoldemRewardPoolBO rewardPoolBO = calculateRewardPool(playerResList);
+            if (null == rewardPoolBO) {
                 break;
             }
+            if (null == pre) {
+                pre = rewardPoolBO;
+            } else {
+                if (pre.getPlayerIds().isEmpty() || pre.equalPlayerIds(rewardPoolBO)) {
+                    //前一个奖池比拼玩家为0 || 两个奖池比拼玩家相同，则合并
+                    rewardPoolBO.merge(pre);
+                    resList.remove(pre);
+                    pre = rewardPoolBO;
+                }
+            }
             resList.add(rewardPoolBO);
+        }
+
+        int poolNo = 0;
+        for (HoldemRewardPoolBO poolBO : resList) {
+            poolBO.setPoolNo(++poolNo);
         }
         //更新奖池
         this.gameBO.setRewardPoolList(resList);
@@ -112,11 +126,15 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
         return new ArrayList<>();
     }
 
-    private static HoldemRewardPoolBO calculateRewardPool(HoldemRewardPoolBO poolBO, List<HoldemGamePlayerResBO> playerResList) {
+    private static HoldemRewardPoolBO calculateRewardPool(List<HoldemGamePlayerResBO> playerResList) {
+        //剔除所有余额为0的
+        playerResList.removeAll(playerResList.stream().filter(playerRes -> BigDecimal.ZERO.compareTo(playerRes.getAmount()) >= 0)
+                .collect(Collectors.toList()));
         //只处理金额大于0的数据
         if (playerResList.isEmpty()) { //已经处理完成
             return null;
         }
+        HoldemRewardPoolBO poolBO = new HoldemRewardPoolBO();
         //金额从小到大排序
         playerResList.sort(Comparator.comparing(HoldemGamePlayerResBO::getAmount));
         BigDecimal avgAmount = playerResList.get(0).getAmount();
@@ -137,18 +155,6 @@ public class HoldemActionHandlerBO extends ActionHandlerBO {
             //玩家原始统计数据金额
             playerRes.setAmount(playerRes.getAmount().subtract(avgAmount));
         }
-
-        //剔除所有余额为0的
-        playerResList.removeAll(playerResList.stream().filter(playerRes -> BigDecimal.ZERO.compareTo(playerRes.getAmount()) >= 0)
-                .collect(Collectors.toList()));
-        // 没有参与比拼，则继续合并到下面的奖池
-        while (CollectionUtils.isEmpty(poolBO.getPlayerIds())) {
-            log.info("cal reward pool -> this pool has no user, merge to next pool,  playerResList={}, poolBO={}", JSON.toJSONString(playerResList), JSON.toJSONString(poolBO));
-            if (null == calculateRewardPool(poolBO, playerResList)) {
-                break;
-            }
-        }
-        log.info("cal reward pool -> final pool info, curAvgAmount={}", JSON.toJSONString(poolBO));
         return poolBO;
     }
 

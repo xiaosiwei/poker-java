@@ -37,6 +37,34 @@ public class HoldemRewardPoolBO {
     @ApiModelProperty("玩家胜利明细")
     private List<PlayerWin> playerWinList = new ArrayList<>();
 
+    /**
+     * 判断两个奖池参与比拼玩家是否想同
+     */
+    public boolean equalPlayerIds(HoldemRewardPoolBO poolBO) {
+        if (this.playerIds.size() != poolBO.getPlayerIds().size()) {
+            return false;
+        }
+        for (Long playerId : playerIds) {
+            if (!poolBO.getPlayerIds().contains(playerId)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void merge(HoldemRewardPoolBO poolBO) {
+        this.amount = this.amount.add(poolBO.getAmount());
+        for (PlayerBet playerBet : poolBO.getPlayerBetList()) {
+            PlayerBet thisBet = this.getPlayerBet(playerBet.getPlayerId());
+            if (null == thisBet) {
+                thisBet = new PlayerBet(playerBet.getPlayerId(), playerBet.getAmount());
+                this.playerBetList.add(thisBet);
+            } else {
+                thisBet.setAmount(thisBet.getAmount().add(playerBet.getAmount()));
+            }
+        }
+    }
+
     public BigDecimal getPlayerBetAmount(Long playerId) {
         PlayerBet playerBet = this.getPlayerBet(playerId);
         return null == playerBet ? BigDecimal.ZERO : playerBet.getAmount();
