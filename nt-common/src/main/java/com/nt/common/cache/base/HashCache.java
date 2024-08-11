@@ -70,8 +70,6 @@ public abstract class HashCache<V> extends BaseCache<V> {
         BaseHashCacheDTO hashCacheDTO = this.buildBaseHashCacheDTO(key, value);
         RMap<String, String> map = redissonClient.getMap(prefix());
         map.put(key, JSON.toJSONString(hashCacheDTO));
-        //异步清理过期的KEY
-        AsyncUtils.execute(this::clearExpireKey);
     }
 
     public void putAll(Map<String, V> valueMap) {
