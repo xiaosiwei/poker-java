@@ -2,6 +2,7 @@ package com.nt.common.cache.base;
 
 import com.alibaba.fastjson2.JSON;
 import com.nt.model.dto.BaseHashCacheDTO;
+import com.nt.utils.AsyncUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
@@ -69,6 +70,8 @@ public abstract class HashCache<V> extends BaseCache<V> {
         BaseHashCacheDTO hashCacheDTO = this.buildBaseHashCacheDTO(key, value);
         RMap<String, String> map = redissonClient.getMap(prefix());
         map.put(key, JSON.toJSONString(hashCacheDTO));
+        //异步清理过期的KEY
+        AsyncUtils.execute(this::clearExpireKey);
     }
 
     public void putAll(Map<String, V> valueMap) {
