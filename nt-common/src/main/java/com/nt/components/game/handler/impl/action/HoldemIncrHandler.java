@@ -88,8 +88,9 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
 
     public static HoldemIncrActionVO buildHoldemIncrActionVO(HoldemActionHandlerBO handlerBO) {
 
-        if (CollectionUtils.isEmpty(handlerBO.getGameBO().getCommunityCards())) {
-            log.info("incr check -> comm cards is empty, ignore gameId={}", handlerBO.getGameDO().getId());
+        if (CollectionUtils.isEmpty(handlerBO.getGameBO().getCommunityCards())
+                || handlerBO.getGameBO().getCommunityCards().size() == 5) {
+            log.info("incr check -> comm cards is empty or full, ignore gameId={}", handlerBO.getGameDO().getId());
             return null;
         }
 
@@ -113,8 +114,6 @@ public class HoldemIncrHandler extends ActionHandler<HoldemActionHandlerBO> {
                 break;
             }
         }
-
-
 
         if (!p1 || !p2) {
             if (poolBO.getPlayerIds().size() > 2) {
