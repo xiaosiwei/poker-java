@@ -109,18 +109,14 @@ public abstract class HashCache<V> extends BaseCache<V> {
 
     public void clearExpireKey() {
         RMap<String, String> map = redissonClient.getMap(prefix());
-        List<String> valueList = new ArrayList<>(map.values());
-        if (CollectionUtils.isNotEmpty(valueList)) {
-            List<BaseHashCacheDTO> resList = valueList.stream().map(value -> JSON.parseObject(value, BaseHashCacheDTO.class))
-                    .collect(Collectors.toList());
-            List<String> expireKeys = new ArrayList<>();
-            for (BaseHashCacheDTO cacheDTO : resList) {
-                if (cacheDTO.hasExpired()) {
-                    expireKeys.add(cacheDTO.getKey());
-                }
+        List<String> needRemoveKeys = new ArrayList<>();
+        map.forEach((key, value) -> {
+            BaseHashCacheDTO cacheDTO = JSON.parseObject(value, BaseHashCacheDTO.class);
+            if (cacheDTO.hasExpired()) {
+                needRemoveKeys.add(key);
             }
-            this.remove(expireKeys.toArray(new String[0]));
-        }
+        });
+        map.fastRemove(needRemoveKeys.toArray(new String[0]));
     }
 
     private BaseHashCacheDTO buildBaseHashCacheDTO(String key, V value) {
