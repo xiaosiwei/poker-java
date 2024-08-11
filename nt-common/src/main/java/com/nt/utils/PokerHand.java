@@ -1,5 +1,6 @@
 package com.nt.utils;
 
+import com.google.common.collect.Lists;
 import com.nt.model.bo.game.Card;
 import lombok.Data;
 
@@ -57,19 +58,6 @@ public class PokerHand implements Comparable<PokerHand> {
     private int compareHighestCard(List<Card> thisCards, List<Card> otherCards) {
         List<Card.Rank> thisRanks = getSortedRanks(thisCards);
         List<Card.Rank> otherRanks = getSortedRanks(otherCards);
-
-        Boolean thisA2345 = HandEvaluator.isA2345(thisRanks);
-        Boolean otherA2345 = HandEvaluator.isA2345(otherRanks);
-
-        if (thisA2345 || otherA2345) {
-            if (!otherA2345) {
-                return -1;
-            }
-            if (!thisA2345) {
-                return 1;
-            }
-            return 0;
-        }
 
         for (int i = 0; i < thisRanks.size(); i++) {
             int rankComparison = thisRanks.get(i).compareTo(otherRanks.get(i));
@@ -168,24 +156,23 @@ public class PokerHand implements Comparable<PokerHand> {
 
 //    public static void main(String[] args) {
 //        List<Card> comCards = Lists.newArrayList();
-//        comCards.add(new Card(Card.Rank.JACK, Card.Suit.HEARTS));
-//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
-//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.SPADES));
-//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
-//        comCards.add(new Card(Card.Rank.EIGHT, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.ACE, Card.Suit.HEARTS));
+//        comCards.add(new Card(Card.Rank.TWO, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.THREE, Card.Suit.SPADES));
+//        comCards.add(new Card(Card.Rank.JACK, Card.Suit.CLUBS));
+//        comCards.add(new Card(Card.Rank.QUEEN, Card.Suit.CLUBS));
 //
 //        List<Card> thisCards = Lists.newArrayList();
+//        thisCards.add(new Card(Card.Rank.TEN, Card.Suit.HEARTS));
 //        thisCards.add(new Card(Card.Rank.KING, Card.Suit.HEARTS));
-//        thisCards.add(new Card(Card.Rank.SIX, Card.Suit.HEARTS));
-//        thisCards.addAll(comCards);
 //
 //        List<Card> otherCards = Lists.newArrayList();
-//        otherCards.add(new Card(Card.Rank.ACE, Card.Suit.SPADES));
-//        otherCards.add(new Card(Card.Rank.QUEEN, Card.Suit.DIAMONDS));
-//        otherCards.addAll(comCards);
+//        otherCards.add(new Card(Card.Rank.FOUR, Card.Suit.SPADES));
+//        otherCards.add(new Card(Card.Rank.FIVE, Card.Suit.DIAMONDS));
 //
-//        PokerHand thisHand = new PokerHand(thisCards, HandRank.FOUR_OF_A_KIND);
-//        PokerHand otherHand = new PokerHand(otherCards, HandRank.FOUR_OF_A_KIND);
+//        HandEvaluator evaluator = new HandEvaluator();
+//        PokerHand thisHand = evaluator.evaluateHand(thisCards, comCards);
+//        PokerHand otherHand = evaluator.evaluateHand(otherCards, comCards);
 //        System.out.println(thisHand.compareTo(otherHand));
 //    }
 
