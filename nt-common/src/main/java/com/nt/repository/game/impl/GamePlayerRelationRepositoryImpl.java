@@ -76,6 +76,8 @@ public class GamePlayerRelationRepositoryImpl extends ServiceImpl<GamePlayerRela
         LambdaUpdateWrapper<GamePlayerRelationDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(GamePlayerRelationDO::getPlayerId, playerId);
         wrapper.eq(GamePlayerRelationDO::getGameStatus, GameStatus.RUNNING.getCode());
+        wrapper.orderByDesc(GamePlayerRelationDO::getId);
+        wrapper.last("LIMIT 1");
         return getOne(wrapper);
     }
 

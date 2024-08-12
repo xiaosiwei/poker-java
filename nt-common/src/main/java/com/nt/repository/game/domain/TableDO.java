@@ -59,7 +59,6 @@ public class TableDO extends BaseDO {
     public String toSimpleString() {
         return "TableDO{" +
                 ", gameRound=" + gameRound +
-                ", tablePlayerNumLimit=" + tablePlayerNumLimit +
                 ", status=" + status +
                 '}';
     }
