@@ -13,6 +13,8 @@ public enum RedisLockTypeEnum {
     FAST_GAME_QUEUE(4, "nt:game:fast:%s", "快速场坐下锁"),
 
     WALLET_BIND(5, "nt:chain:wallet_bind:%s", "用户钱包绑定"),
+
+    STAT_SAVE(6, "nt:holdem:player_stat:%s", "德州用户统计数据创建"),
     ;
 
     private final Integer code;

@@ -96,14 +96,14 @@ public class HoldemPlayerProcessor {
                     WalletBizTypeEnum.HOLDEM_OUT, SimpleSnowflake.nextId() + "", playerDO.getChipAmount())) {
                 throw new APIRuntimeException(IResponseStatusMsg.APIEnum.WALLET_ADD_FAIL);
             }
+            //新增带出统计
+            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getAdminUserId(), tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
+                    tableDO.getWalletType(), BigDecimal.ZERO, playerDO.getChipAmount()));
             // 清理金额
             updated.setChipAmount(BigDecimal.ZERO);
             updated.setTotalChipAmount(BigDecimal.ZERO);
             playerDO.setChipAmount(BigDecimal.ZERO);
             playerDO.setTotalChipAmount(BigDecimal.ZERO);
-            //新增带出统计
-            AsyncUtils.execute(() -> holdemPlayerStatRepository.saveBuyInOutStat(tableDO.getAdminUserId(), tableDO.getId(), playerDO.getId(), playerDO.getUserId(),
-                    tableDO.getWalletType(), playerDO.getChipAmount(), BigDecimal.ZERO));
         }
         // 清理 游戏|业务数据
         updated.clearBiz();
